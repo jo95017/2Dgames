@@ -1,8 +1,11 @@
 //! Pieces every game in the set uses.
 
 pub mod audio;
+pub mod ink;
+pub mod lettering;
 pub mod options;
 pub mod stage;
+pub mod stats;
 
 use std::path::PathBuf;
 
