@@ -102,7 +102,14 @@ fn it_lifts_off_vertically_and_then_flies_forward() {
 fn trip(throttle: f32) -> Result<f32, f32> {
     let mut world = quiet_world(400.0);
     world.aircraft.fuel = aircraft::FULL_FUEL;
-    while world.aircraft.pos.x < FINISH {
+    // Twenty minutes: far longer than any real trip, so a stalled one fails, not hangs.
+    let limit = (20.0 * 60.0 / DT) as u32;
+
+    for _ in 0..limit {
+        if world.aircraft.pos.x >= FINISH {
+            return Ok(world.aircraft.fuel);
+        }
+
         world.enemies.clear();
         // Held level and clear of the land: only the engine is being tested.
         let x = world.aircraft.pos.x;
@@ -118,7 +125,7 @@ fn trip(throttle: f32) -> Result<f32, f32> {
             return Err(world.aircraft.pos.x);
         }
     }
-    Ok(world.aircraft.fuel)
+    panic!("the trip never ended: stuck at {}", world.aircraft.pos.x)
 }
 
 #[test]
