@@ -1,0 +1,104 @@
+//! Command-line options shared by every game.
+
+use std::path::PathBuf;
+
+pub const USAGE: &str = "\
+Options:
+  --fullscreen        start full screen
+  --mute              no sound
+  --render-scale X    internal resolution as a multiple of 1280x720 (0.5 to 3, default 1.5)
+  --seed N            random seed
+  --autopilot         the game flies itself (for testing)
+  --capture FILE.png  run without waiting for real time, save frames, then exit
+  --at S[,S...]       game times in seconds to capture (default 2)
+  --help              show this text";
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Options {
+    pub fullscreen: bool,
+    pub mute: bool,
+    pub render_scale: f32,
+    pub seed: u64,
+    pub autopilot: bool,
+    pub capture: Option<PathBuf>,
+    /// Ascending game times, in seconds.
+    pub capture_at: Vec<f32>,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            fullscreen: false,
+            mute: false,
+            render_scale: 1.5,
+            seed: 1,
+            autopilot: false,
+            capture: None,
+            capture_at: vec![2.0],
+        }
+    }
+}
+
+impl Options {
+    /// Reads the process arguments. Prints help or an error and exits when asked to
+    /// or when an argument is wrong.
+    pub fn from_env() -> Self {
+        let args: Vec<String> = std::env::args().skip(1).collect();
+
+        if args.iter().any(|arg| arg == "--help" || arg == "-h") {
+            println!("{USAGE}");
+            std::process::exit(0);
+        }
+
+        Self::parse(&args).unwrap_or_else(|error| {
+            eprintln!("{error}\n\n{USAGE}");
+            std::process::exit(2);
+        })
+    }
+
+    pub fn parse(args: &[String]) -> Result<Self, String> {
+        let mut options = Self::default();
+        let mut args = args.iter();
+
+        while let Some(arg) = args.next() {
+            let mut value = || args.next().ok_or(format!("{arg} needs a value"));
+
+            match arg.as_str() {
+                "--fullscreen" => options.fullscreen = true,
+                "--mute" => options.mute = true,
+                "--autopilot" => options.autopilot = true,
+                "--render-scale" => {
+                    options.render_scale = number(arg, value()?)?;
+                    if !(0.5..=3.0).contains(&options.render_scale) {
+                        return Err("--render-scale must be from 0.5 to 3".into());
+                    }
+                }
+                "--seed" => {
+                    options.seed = value()?
+                        .parse()
+                        .map_err(|_| "--seed must be a whole number".to_string())?;
+                }
+                "--capture" => options.capture = Some(PathBuf::from(value()?)),
+                "--at" => {
+                    options.capture_at = value()?
+                        .split(',')
+                        .map(|time| number(arg, time))
+                        .collect::<Result<_, _>>()?;
+                    options.capture_at.sort_by(f32::total_cmp);
+                }
+                _ => return Err(format!("unknown option {arg}")),
+            }
+        }
+
+        Ok(options)
+    }
+}
+
+/// A finite number, zero or above.
+fn number(option: &str, text: &str) -> Result<f32, String> {
+    text.trim()
+        .parse::<f32>()
+        .ok()
+        .filter(|number| number.is_finite() && *number >= 0.0)
+        .ok_or(format!("{option}: '{text}' is not a valid number"))
+}

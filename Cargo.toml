@@ -1,0 +1,20 @@
+[package]
+name = "retro2d"
+version = "0.1.0"
+edition = "2024"
+description = "Retro-style 2D games with modern graphics, for macOS and Raspberry Pi 5"
+publish = false
+
+[dependencies]
+kira = { version = "0.12.6", default-features = false, features = ["cpal", "ogg", "vorbis"] }
+macroquad = "0.4.16"
+
+# Unoptimised image decoding and audio mixing are too slow to play in a dev build.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+lto = "thin"

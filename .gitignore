@@ -12,3 +12,4 @@ __pycache__/
 /AGENTS.md
 .agents/AGENTS.md
 .claude/CLAUDE.md
+target/
