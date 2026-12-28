@@ -1,7 +1,15 @@
+use std::time::Instant;
+
 use macroquad::prelude::*;
+use retro2d::petrel_view::controls;
+use retro2d::petrel_view::finish::Finish;
+use retro2d::petrel_view::game::{Game, Wish};
+use retro2d::petrel_view::sound::Sound;
 use retro2d::shared::audio::Audio;
+use retro2d::shared::ink::Ink;
 use retro2d::shared::options::Options;
 use retro2d::shared::stage::{self, Stage};
+use retro2d::shared::stats::Stats;
 
 fn main() {
     let options = Options::from_env();
@@ -15,22 +23,52 @@ fn main() {
 
 async fn run(options: Options) -> Result<(), String> {
     let mut stage = Stage::new(&options);
-    let mut audio = Audio::load(
+    let mut ink = Ink::new(options.render_scale);
+    let finish = Finish::new();
+    let mut game = Game::new(&options)?;
+    let mut sound = Sound::new(Audio::load(
         &retro2d::shared::assets_dir("storm-petrel").join("audio"),
         options.mute,
-    );
-    audio.play_music("music_title", 0.6);
-    let mut time = 0.0;
+    ));
+    let mut stats = Stats::default();
+
     loop {
-        time += stage.steps() as f32 * stage::STEP;
+        let steps = stage.steps();
+        let started = Instant::now();
+        let wish = game.update(&controls::read(), steps, &mut sound);
+        let updated = Instant::now();
+
+        set_camera(&stage.camera(game.shake()));
+        clear_background(BLACK);
+        game.draw_scene(&mut ink);
+        ink.flush();
+
         set_camera(&stage.camera(Vec2::ZERO));
-        clear_background(SKYBLUE);
-        draw_circle(time * 100.0, 100.0, 40.0, YELLOW);
-        draw_rectangle(0.0, 600.0, stage::WIDTH, 120.0, BLUE);
-        draw_text("TOP LEFT", 20.0, 40.0, 40.0, BLACK);
-        if !stage.present()? {
-            return Ok(());
+        game.draw_front(&mut ink);
+        ink.flush();
+        finish.draw();
+
+        let (batches, corners) = ink.take_counts();
+        stats.record(
+            updated - started,
+            updated.elapsed(),
+            steps,
+            batches,
+            corners,
+        );
+
+        let more = stage.present()?;
+        if !more || wish == Wish::Quit {
+            break;
+        }
+        if let Wish::FullScreen(full) = wish {
+            set_fullscreen(full);
         }
         next_frame().await;
     }
+
+    if options.stats {
+        println!("{stats}");
+    }
+    Ok(())
 }
