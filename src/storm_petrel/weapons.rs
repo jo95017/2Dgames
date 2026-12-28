@@ -12,6 +12,8 @@ pub const ROCKET_POWER: f32 = 9.0;
 pub const BOMB_POWER: f32 = 15.0;
 
 pub const ROCKET_REACH: f32 = 60.0;
+/// How close a rocket must pass to a fighter to go off.
+pub const ROCKET_FUSE: f32 = 36.0;
 pub const BOMB_REACH: f32 = 95.0;
 pub const FLAK_REACH: f32 = 58.0;
 
@@ -73,6 +75,8 @@ impl Default for Pass {
 
 #[derive(Debug, Clone)]
 pub struct Rocket {
+    /// Tells it apart from every other rocket and missile in the game.
+    pub serial: u32,
     pub pos: Vec2,
     pub vel: Vec2,
     pub life: f32,
@@ -114,6 +118,7 @@ pub fn bomb_target(pos: Vec2, vel: Vec2, course: &Course) -> Vec2 {
 
 #[derive(Debug, Clone)]
 pub struct Missile {
+    pub serial: u32,
     pub pos: Vec2,
     pub angle: f32,
     pub speed: f32,
@@ -122,15 +127,25 @@ pub struct Missile {
 }
 
 impl Missile {
-    pub fn new(pos: Vec2, target: Vec2) -> Self {
+    pub fn new(serial: u32, pos: Vec2, target: Vec2) -> Self {
         // It leaves steeply, which gives the player time to see it.
         let side = (target.x - pos.x).signum();
         Self {
+            serial,
             pos,
             angle: vec2(side * 0.75, 1.0).to_angle(),
             speed: 190.0,
             life: 5.0,
             pass: Pass::new(),
+        }
+    }
+
+    /// A missile let go by something already moving.
+    pub fn from_air(serial: u32, pos: Vec2, vel: Vec2) -> Self {
+        Self {
+            angle: vel.to_angle(),
+            speed: vel.length().max(260.0),
+            ..Self::new(serial, pos, pos)
         }
     }
 

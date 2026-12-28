@@ -14,8 +14,6 @@ pub struct Skill {
     pub reload: f32,
     /// Multiplies terrain height.
     pub terrain: f32,
-    /// Height of the canyon's passage.
-    pub canyon_gap: f32,
     /// Radians per second a missile can turn.
     pub missile_turn: f32,
     /// Fighters in each formation.
@@ -32,14 +30,13 @@ impl Skill {
 
         Self {
             level,
-            presence: 0.55 + 0.45 * hard,
+            presence: 0.65 + 0.35 * hard,
             aim_error: 0.18 - 0.15 * hard,
-            reload: 1.5 - 0.8 * hard,
+            reload: 1.6 - 0.8 * hard,
             terrain: 0.75 + 0.4 * hard,
-            canyon_gap: 270.0 - 90.0 * hard,
             missile_turn: 1.0 + 0.9 * hard,
             formation: [2, 2, 3, 4, 5][usize::from(level - 1)],
-            damage: 0.6 + 0.5 * hard,
+            damage: 0.5 + 0.5 * hard,
         }
     }
 

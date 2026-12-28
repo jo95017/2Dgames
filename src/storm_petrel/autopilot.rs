@@ -4,8 +4,8 @@
 use macroquad::math::Vec2;
 
 use super::Input;
-use super::aircraft::{Flight, HOVER_SPEED, TOP_SPEED, WHEELS};
-use super::course::{Course, OPEN_SKY, Stage};
+use super::aircraft::{Aircraft, Flight, HOVER_SPEED, TOP_SPEED, WHEELS};
+use super::course::{FINISH, SPACING, Stage};
 use super::enemies::Kind;
 use super::weapons::{Shell, bomb_target};
 use super::world::{DECK_HEIGHT, Phase, SHIP_SPEED, World};
@@ -63,9 +63,12 @@ fn attack(world: &World) -> Input {
     let craft = &world.aircraft;
     let pos = craft.pos;
 
+    let fuel_home = Aircraft::burn_rate(CRUISE / TOP_SPEED, CRUISE) * (FINISH - pos.x) / CRUISE;
     let launching = !world.ship.home && world.over_deck();
     let speed = if launching && pos.y < DECK_HEIGHT + 70.0 {
         world.ship.vel
+    } else if world.stage == Stage::Storm && craft.hull > 50.0 && craft.fuel > fuel_home + 12.0 {
+        TOP_SPEED
     } else {
         CRUISE
     };
@@ -87,7 +90,7 @@ fn attack(world: &World) -> Input {
 
 fn wanted_height(world: &World) -> f32 {
     let pos = world.aircraft.pos;
-    let floor = world.course.highest(pos.x - 20.0, pos.x + 420.0);
+    let floor = climb_line(world);
     let cruise = floor
         + if world.stage == Stage::Harbour {
             128.0
@@ -113,7 +116,8 @@ fn wanted_height(world: &World) -> f32 {
     world
         .enemies
         .iter()
-        .filter(|e| e.kind == Kind::Fighter && (120.0..800.0).contains(&(e.pos.x - pos.x)))
+        .filter(|e| matches!(e.kind, Kind::Fighter | Kind::Drone))
+        .filter(|e| (120.0..800.0).contains(&(e.pos.x - pos.x)))
         .map(|e| e.pos.y)
         .next()
         .unwrap_or(cruise)
@@ -127,22 +131,22 @@ fn miss_distance(gap: Vec2, closing: Vec2) -> Option<f32> {
     ((0.0..0.7).contains(&when) && nearest.length() < 60.0).then_some(nearest.y)
 }
 
-/// Keeps a height clear of the rock ahead, above and below.
+/// Lowest height from which a steady climb clears all the ground ahead. It follows the
+/// land down into valleys, and starts up the far side in time.
+fn climb_line(world: &World) -> f32 {
+    const CLIMB: f32 = 0.42;
+    let craft = &world.aircraft;
+    let reach = craft.vel.x.max(HOVER_SPEED) * 2.6;
+
+    (-1..(reach / SPACING) as i32)
+        .map(|i| i as f32 * SPACING)
+        .map(|ahead| world.course.surface(craft.pos.x + ahead) - CLIMB * (ahead - 90.0).max(0.0))
+        .fold(0.0, f32::max)
+}
+
+/// Keeps a height clear of the ground and of tall things ahead.
 fn safe_height(world: &World, wanted: f32) -> f32 {
     let pos = world.aircraft.pos;
-    let reach = world.aircraft.vel.x.max(HOVER_SPEED);
-
-    if Course::in_canyon(pos.x + reach * 0.8) {
-        let ahead = pos.x + reach * 0.35;
-        let floor = world.course.highest(pos.x, ahead + 60.0);
-        let roof = world.course.lowest_roof(pos.x, ahead + 60.0);
-        let roof = if roof >= OPEN_SKY {
-            floor + world.skill.canyon_gap
-        } else {
-            roof
-        };
-        return wanted.clamp(floor + 60.0, (roof - 60.0).max(floor + 60.0));
-    }
 
     let tall = world
         .enemies
@@ -150,9 +154,7 @@ fn safe_height(world: &World, wanted: f32) -> f32 {
         .filter(|e| e.kind != Kind::Fighter && (-60.0..380.0).contains(&(e.pos.x - pos.x)))
         .map(|e| e.pos.y + e.kind.half_size().y)
         .fold(0.0, f32::max);
-    wanted
-        .max(world.course.highest(pos.x - 20.0, pos.x + reach * 1.1) + 62.0)
-        .max(tall + 40.0)
+    wanted.max(climb_line(world) + 62.0).max(tall + 40.0)
 }
 
 fn target_ahead(world: &World, range: f32, tough: bool) -> bool {

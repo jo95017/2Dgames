@@ -159,7 +159,7 @@ impl Aircraft {
         self.throttle = (self.throttle + input.throttle * 0.6 * dt).clamp(0.0, limit);
 
         let leak = if damage >= Damage::Critical {
-            0.25
+            0.15
         } else {
             0.0
         };

@@ -1,7 +1,7 @@
 //! The mission's route: its stages, its landscape and where the enemy waits.
 
 use super::enemies::Kind;
-use super::random::{Random, noise, smoothstep};
+use super::random::{Random, hash, noise, smoothstep};
 use super::skill::Skill;
 
 /// Distance between landscape samples.
@@ -10,22 +10,16 @@ pub const SPACING: f32 = 20.0;
 /// Ground height that stands for open sea.
 const SEA_BED: f32 = -40.0;
 
-/// Height that stands for open sky.
-pub const OPEN_SKY: f32 = 5000.0;
-
 /// Where the *Fulmar* waits at the end.
 pub const FINISH: f32 = 96_000.0;
 
 const LENGTH: f32 = FINISH + 12_000.0;
 
-/// The passage through the Caldera, and the stretches of it with rock overhead.
-const CANYON: (f32, f32) = (46_500.0, 60_000.0);
-const ROOFS: [(f32, f32); 4] = [
-    (47_600.0, 49_300.0),
-    (50_400.0, 52_700.0),
-    (53_900.0, 55_700.0),
-    (56_900.0, 59_200.0),
-];
+/// The Caldera's peaks, with steep valleys between them that are open to the sky.
+const PEAKS: (f32, f32) = (44_800.0, 60_400.0);
+const PEAK_SPACING: f32 = 1_300.0;
+const PEAK_HALF_WIDTH: f32 = 570.0;
+const VALLEY_HEIGHT: f32 = 45.0;
 
 const QUAYS: [(f32, f32); 3] = [
     (64_200.0, 66_600.0),
@@ -36,6 +30,10 @@ const QUAY_HEIGHT: f32 = 46.0;
 
 /// The three fuel domes, the mission's main target.
 pub const DOMES: [f32; 3] = [68_300.0, 69_500.0, 70_700.0];
+
+const DRONE_STRINGS: [f32; 8] = [
+    3_000.0, 7_600.0, 12_300.0, 18_100.0, 27_500.0, 44_300.0, 79_000.0, 86_500.0,
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Stage {
@@ -95,7 +93,6 @@ pub struct Post {
 
 pub struct Course {
     ground: Vec<f32>,
-    roof: Vec<f32>,
     pub posts: Vec<Post>,
 }
 
@@ -103,21 +100,18 @@ impl Course {
     pub fn new(skill: &Skill, seed: u64) -> Self {
         let mut random = Random::new(seed ^ 0xc1de);
         let islands = islands(&mut random);
+        let peaks = peaks(skill, seed);
         let samples = (LENGTH / SPACING) as usize;
 
         let ground = (0..samples)
-            .map(|i| ground_at(i as f32 * SPACING, skill, seed, &islands))
-            .collect();
-        let roof = (0..samples)
-            .map(|i| roof_at(i as f32 * SPACING, skill, seed))
+            .map(|i| ground_at(i as f32 * SPACING, skill, seed, &islands, &peaks))
             .collect();
 
         let mut course = Self {
             ground,
-            roof,
             posts: Vec::new(),
         };
-        course.place_enemies(skill, &islands, &mut random);
+        course.place_enemies(skill, &islands, &peaks, &mut random);
         course
     }
 
@@ -129,11 +123,6 @@ impl Course {
     /// Height of the land, below 0 where the sea covers it.
     pub fn ground(&self, x: f32) -> f32 {
         sample(&self.ground, x)
-    }
-
-    /// Height of the rock overhead, [`OPEN_SKY`] or more where there is none.
-    pub fn roof(&self, x: f32) -> f32 {
-        sample(&self.roof, x)
     }
 
     pub fn is_water(&self, x: f32) -> bool {
@@ -150,16 +139,13 @@ impl Course {
         steps(from, to).fold(0.0, |high, x| self.surface(x).max(high))
     }
 
-    /// Lowest rock overhead between two places.
-    pub fn lowest_roof(&self, from: f32, to: f32) -> f32 {
-        steps(from, to).fold(OPEN_SKY, |low, x| self.roof(x).min(low))
-    }
-
-    pub fn in_canyon(x: f32) -> bool {
-        (CANYON.0..CANYON.1).contains(&x)
-    }
-
-    fn place_enemies(&mut self, skill: &Skill, islands: &[Island], random: &mut Random) {
+    fn place_enemies(
+        &mut self,
+        skill: &Skill,
+        islands: &[Island],
+        peaks: &[Peak],
+        random: &mut Random,
+    ) {
         let filled = |random: &mut Random| random.unit() < skill.presence;
 
         let mut x = 4_200.0;
@@ -189,24 +175,41 @@ impl Course {
             }
         }
 
-        for x in [43_600.0, 45_300.0] {
-            if filled(random) {
-                self.post(Kind::Launcher, x);
+        // Strings of drones, set along a wave to be flown through with the trigger held.
+        for x in DRONE_STRINGS {
+            let middle = random.range(150.0, 230.0) + self.highest(x, x + 700.0) * 0.8;
+            let sweep = random.range(30.0, 60.0);
+            for i in 0..3 + usize::from(skill.level) {
+                let along = i as f32 * 125.0;
+                self.posts.push(Post {
+                    kind: Kind::Drone,
+                    x: x + along,
+                    y: middle + sweep * (along / 160.0).sin(),
+                });
             }
         }
 
-        let mut x = CANYON.0 + 900.0;
-        while x < CANYON.1 - 400.0 {
-            if filled(random) {
-                let floor = self.surface(x);
-                let height = skill.canyon_gap * random.range(0.35, 0.7);
-                self.posts.push(Post {
-                    kind: Kind::Drone,
-                    x,
-                    y: floor + height,
-                });
+        // Launchers watch from some of the peaks. Drones and guns wait in the valleys.
+        for (i, peak) in peaks.iter().enumerate() {
+            if i % 3 == 1 && filled(random) {
+                self.post(Kind::Launcher, peak.x);
             }
-            x += random.range(650.0, 1050.0);
+        }
+        for (i, pair) in peaks.windows(2).enumerate() {
+            let valley = (pair[0].x + pair[1].x) / 2.0;
+            if i % 3 == 0 && filled(random) {
+                self.post(Kind::GunPit, valley);
+            } else if filled(random) {
+                for along in [-70.0, 70.0] {
+                    let x = valley + along;
+                    let y = self.surface(x) + random.range(85.0, 150.0);
+                    self.posts.push(Post {
+                        kind: Kind::Drone,
+                        x,
+                        y,
+                    });
+                }
+            }
         }
 
         for (from, to) in QUAYS {
@@ -263,7 +266,7 @@ fn islands(random: &mut Random) -> Vec<Island> {
     islands
 }
 
-fn ground_at(x: f32, skill: &Skill, seed: u64, islands: &[Island]) -> f32 {
+fn ground_at(x: f32, skill: &Skill, seed: u64, islands: &[Island], peaks: &[Peak]) -> f32 {
     match Stage::at(x) {
         Stage::Sea | Stage::Storm => SEA_BED,
 
@@ -281,10 +284,14 @@ fn ground_at(x: f32, skill: &Skill, seed: u64, islands: &[Island]) -> f32 {
             let shore = smoothstep(Stage::Caldera.start(), Stage::Caldera.start() + 900.0, x)
                 * (1.0 - smoothstep(60_300.0, 61_900.0, x));
             let hills = 150.0 + noise(seed, x / 900.0) * 70.0 + noise(seed + 1, x / 310.0) * 22.0;
-            let floor = canyon_centre(x, skill, seed) - canyon_half_gap(x, skill, seed);
-            let inside = smoothstep(CANYON.0 - 900.0, CANYON.0, x)
-                * (1.0 - smoothstep(CANYON.1 - 200.0, CANYON.1 + 900.0, x));
-            let height = hills * skill.terrain * (1.0 - inside) + floor * inside;
+            let near = smoothstep(PEAKS.0 - 1_100.0, PEAKS.0 - 300.0, x)
+                * (1.0 - smoothstep(PEAKS.1, PEAKS.1 + 900.0, x));
+            let height = hills * skill.terrain * (1.0 - near)
+                + near * VALLEY_HEIGHT
+                + peaks
+                    .iter()
+                    .map(|peak| peak.height_at(x))
+                    .fold(0.0, f32::max);
             SEA_BED + shore * (height - SEA_BED)
         }
 
@@ -295,29 +302,28 @@ fn ground_at(x: f32, skill: &Skill, seed: u64, islands: &[Island]) -> f32 {
     }
 }
 
-fn roof_at(x: f32, skill: &Skill, seed: u64) -> f32 {
-    ROOFS
-        .iter()
-        .find(|(from, to)| (from..to).contains(&&x))
-        .map_or(OPEN_SKY, |(from, to)| {
-            // The rock curls up at both ends, so an entrance reads as an arch.
-            let edge = (x - from).min(to - x);
-            let mouth = (1.0 - edge / 320.0).max(0.0);
-            canyon_centre(x, skill, seed) + canyon_half_gap(x, skill, seed) + 620.0 * mouth * mouth
+struct Peak {
+    x: f32,
+    /// Height above the valleys beside it.
+    height: f32,
+}
+
+impl Peak {
+    /// Steep sides and a small flat top, wide enough for a launcher.
+    fn height_at(&self, x: f32) -> f32 {
+        let inward = 1.0 - (x - self.x).abs() / PEAK_HALF_WIDTH;
+        self.height * (inward.max(0.0).powf(1.5) / 0.88).min(1.0)
+    }
+}
+
+fn peaks(skill: &Skill, seed: u64) -> Vec<Peak> {
+    let count = ((PEAKS.1 - PEAKS.0) / PEAK_SPACING) as i64;
+    (0..count)
+        .map(|i| Peak {
+            x: PEAKS.0 + PEAK_SPACING * (i as f32 + 0.5) + 80.0 * (hash(seed + 2, i) - 0.5),
+            height: (230.0 + 130.0 * hash(seed + 3, i)) * skill.terrain,
         })
-}
-
-/// Height of the middle of the passage. Its steepest slope can be followed at full
-/// speed, but only just.
-fn canyon_centre(x: f32, skill: &Skill, seed: u64) -> f32 {
-    330.0 * skill.terrain.min(1.0)
-        + 40.0
-        + noise(seed + 2, x / 1500.0) * 120.0 * skill.terrain
-        + noise(seed + 3, x / 420.0) * 10.0
-}
-
-fn canyon_half_gap(x: f32, skill: &Skill, seed: u64) -> f32 {
-    skill.canyon_gap / 2.0 + noise(seed + 4, x / 700.0) * 14.0
+        .collect()
 }
 
 /// Reads evenly spaced samples, with straight lines between them.

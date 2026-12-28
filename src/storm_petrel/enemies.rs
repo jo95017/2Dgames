@@ -15,10 +15,13 @@ const LOCK_TIME: f32 = 1.3;
 const GUN_RANGE: f32 = 880.0;
 const RADAR_RANGE: f32 = 1050.0;
 
-/// When a fighter that came from behind stops shooting and overtakes, and when it
-/// leaves.
-const OVERTAKE_AT: f32 = 3.0;
-const LEAVE_AT: f32 = 9.5;
+/// Fighters that come from behind chase and shoot, then overtake and weave ahead, then
+/// wheel round to attack head-on. These are the times the second and third parts begin.
+const OVERTAKE_AT: f32 = 3.6;
+const WHEEL_AT: f32 = 8.0;
+
+/// Closest and furthest a fighter's missile can lock.
+const FIGHTER_LOCK: (f32, f32) = (240.0, 950.0);
 
 /// Height a fighter keeps from the aircraft as it goes by.
 const CLEARANCE: f32 = 85.0;
@@ -109,6 +112,16 @@ pub struct Enemy {
     pub formation: Option<Formation>,
     wait: f32,
     burst: u32,
+    /// A fighter's one missile has gone.
+    spent: bool,
+}
+
+/// What a fighter is doing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Tactic {
+    Chase,
+    Weave,
+    HeadOn,
 }
 
 /// What an enemy knows about the aircraft it is fighting.
@@ -121,9 +134,24 @@ pub struct Target {
 
 /// Something an enemy fires.
 pub enum Fire {
-    Tracer { from: Vec2, vel: Vec2 },
-    Flak { from: Vec2, vel: Vec2, fuse: f32 },
-    Missile { from: Vec2 },
+    Tracer {
+        from: Vec2,
+        vel: Vec2,
+    },
+    Flak {
+        from: Vec2,
+        vel: Vec2,
+        fuse: f32,
+    },
+    /// From a launcher: it leaves steeply and slowly.
+    Missile {
+        from: Vec2,
+    },
+    /// From a fighter: it leaves along the fighter's own path.
+    AirMissile {
+        from: Vec2,
+        vel: Vec2,
+    },
 }
 
 impl Enemy {
@@ -139,6 +167,7 @@ impl Enemy {
             formation: None,
             wait: random.range(0.6, 1.6),
             burst: 0,
+            spent: false,
         }
     }
 
@@ -191,6 +220,12 @@ impl Enemy {
         if self.kind == Kind::Launcher {
             return None;
         }
+        if self.kind == Kind::Fighter && self.lock_on(target, dt) {
+            return Some(Fire::AirMissile {
+                from: self.pos,
+                vel: self.vel,
+            });
+        }
         self.shoot(target, skill, random, dt)
     }
 
@@ -210,39 +245,75 @@ impl Enemy {
         self.pos += self.vel * dt;
     }
 
+    fn tactic(&self) -> Tactic {
+        match self.formation {
+            Some(Formation { behind: true, .. }) if self.age < OVERTAKE_AT => Tactic::Chase,
+            Some(Formation { behind: true, .. }) if self.age < WHEEL_AT => Tactic::Weave,
+            _ => Tactic::HeadOn,
+        }
+    }
+
+    /// The leader of a formation carries one missile. Returns true when it leaves.
+    fn lock_on(&mut self, target: &Target, dt: f32) -> bool {
+        let leads = self.formation.is_some_and(|f| f.slot == Vec2::ZERO);
+        let gap = target.pos.x - self.pos.x;
+        let ahead = match self.tactic() {
+            Tactic::Chase => gap,
+            Tactic::Weave => return self.lose_lock(dt),
+            Tactic::HeadOn => -gap,
+        };
+
+        let in_reach = (FIGHTER_LOCK.0..FIGHTER_LOCK.1).contains(&ahead);
+        if !leads || self.spent || !target.visible || !in_reach {
+            return self.lose_lock(dt);
+        }
+        self.lock += dt / LOCK_TIME;
+        if self.lock < 1.0 {
+            return false;
+        }
+        self.lock = 0.0;
+        self.spent = true;
+        true
+    }
+
+    fn lose_lock(&mut self, dt: f32) -> bool {
+        self.lock = (self.lock - dt * 1.6).max(0.0);
+        false
+    }
+
     fn steer(&mut self, target: &Target, course: &Course, dt: f32) {
-        let Some(Formation { behind, slot }) = self.formation else {
+        let Some(Formation { slot, .. }) = self.formation else {
             return;
         };
 
-        let wanted = if !behind {
-            let sway = (self.age * 1.6 + slot.y * 0.02).sin() * 46.0;
-            vec2(-210.0, sway + (target.pos.y + slot.y - self.pos.y) * 0.35)
-        } else if self.age > LEAVE_AT {
-            target.vel + vec2(330.0, 260.0)
-        } else {
-            let place = if self.age < OVERTAKE_AT {
-                vec2(-350.0, 0.0) + slot
-            } else {
-                let weave = vec2(0.0, (self.age * 1.9 + slot.x * 0.02).sin() * 70.0);
-                vec2(470.0, 20.0) + slot * vec2(-1.0, 1.0) + weave
-            };
+        let follow = |place: Vec2| {
             target.vel + ((target.pos + place - self.pos) * 1.6).clamp_length_max(420.0)
+        };
+        let wanted = match self.tactic() {
+            Tactic::Chase => follow(vec2(-350.0, 0.0) + slot),
+            Tactic::Weave => {
+                let weave = vec2(0.0, (self.age * 1.9 + slot.x * 0.02).sin() * 70.0);
+                follow(vec2(470.0, 20.0) + slot * vec2(-1.0, 1.0) + weave)
+            }
+            Tactic::HeadOn => {
+                let sway = (self.age * 1.6 + slot.y * 0.02).sin() * 46.0;
+                let level = target.pos.y + slot.y - self.pos.y;
+                vec2(-210.0, sway + (level * 0.7).clamp(-150.0, 150.0))
+            }
         };
         self.vel += (wanted - self.vel) * 3.2 * dt;
 
-        // It passes above or below the aircraft, never through it.
+        // It passes above or below the aircraft, never through it, and only below where
+        // there is room.
+        let floor = course.highest(self.pos.x - 40.0, self.pos.x + 160.0) + 70.0;
         let gap = self.pos - target.pos;
-        if gap.x.abs() < 260.0 && gap.y.abs() < CLEARANCE {
-            let side = if gap.y + slot.y * 0.5 >= 0.0 {
-                1.0
-            } else {
-                -1.0
-            };
-            self.vel.y += side * (CLEARANCE - gap.y.abs()) * 26.0 * dt;
+        if gap.x.abs() < 340.0 && gap.y.abs() < CLEARANCE {
+            let room_below = target.pos.y - CLEARANCE > floor;
+            let below = room_below && gap.y + slot.y * 0.5 < 0.0;
+            let side = if below { -1.0 } else { 1.0 };
+            self.vel.y += side * (CLEARANCE - gap.y.abs()) * 40.0 * dt;
         }
 
-        let floor = course.highest(self.pos.x, self.pos.x + 160.0) + 70.0;
         if self.pos.y < floor {
             self.vel.y = self.vel.y.max((floor - self.pos.y) * 4.0);
         }
@@ -274,10 +345,11 @@ impl Enemy {
     ) -> Option<Fire> {
         let gap = target.pos - self.pos;
         let in_range = match self.formation {
-            Some(Formation { behind: true, .. }) => {
-                self.age < OVERTAKE_AT && gap.x > 150.0 && gap.y.abs() < 150.0
-            }
-            Some(_) => (-GUN_RANGE..-160.0).contains(&gap.x),
+            Some(_) => match self.tactic() {
+                Tactic::Chase => gap.x > 150.0 && gap.y.abs() < 150.0,
+                Tactic::Weave => false,
+                Tactic::HeadOn => (-GUN_RANGE..-160.0).contains(&gap.x),
+            },
             None => (-GUN_RANGE..160.0).contains(&gap.x),
         };
 
