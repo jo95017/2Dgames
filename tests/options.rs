@@ -25,6 +25,9 @@ fn bad_arguments_are_refused() {
         "--at inf",
         "--render-scale 9",
         "--seed 1.5",
+        "--skill 0",
+        "--skill 6",
+        "--screen",
         "--bogus",
     ] {
         assert!(parse(line).is_err(), "{line} was accepted");

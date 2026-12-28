@@ -83,6 +83,18 @@ impl Audio {
         }
     }
 
+    /// Silences or restores everything, without stopping it.
+    pub fn set_muted(&mut self, muted: bool) {
+        if let Some(manager) = &mut self.manager {
+            let volume = if muted {
+                Decibels::SILENCE
+            } else {
+                Decibels::IDENTITY
+            };
+            manager.main_track().set_volume(volume, tween(GLIDE));
+        }
+    }
+
     pub fn stop_loops(&mut self) {
         for (_, mut handle) in self.loops.drain() {
             handle.stop(tween(GLIDE));

@@ -8,7 +8,10 @@ Options:
   --mute              no sound
   --render-scale X    internal resolution as a multiple of 1280x720 (0.5 to 3, default 1.5)
   --seed N            random seed
+  --skill N           skill level to start with, 1 to 5 (default 2)
   --autopilot         the game flies itself (for testing)
+  --screen NAME       open on one screen (for testing); each game lists its own names
+  --stats             print the CPU time, shape batches and corners of a frame on exit
   --capture FILE.png  run without waiting for real time, save frames, then exit
   --at S[,S...]       game times in seconds to capture (default 2)
   --help              show this text";
@@ -19,7 +22,10 @@ pub struct Options {
     pub mute: bool,
     pub render_scale: f32,
     pub seed: u64,
+    pub skill: u8,
     pub autopilot: bool,
+    pub screen: Option<String>,
+    pub stats: bool,
     pub capture: Option<PathBuf>,
     /// Ascending game times, in seconds.
     pub capture_at: Vec<f32>,
@@ -32,7 +38,10 @@ impl Default for Options {
             mute: false,
             render_scale: 1.5,
             seed: 1,
+            skill: 2,
             autopilot: false,
+            screen: None,
+            stats: false,
             capture: None,
             capture_at: vec![2.0],
         }
@@ -67,6 +76,15 @@ impl Options {
                 "--fullscreen" => options.fullscreen = true,
                 "--mute" => options.mute = true,
                 "--autopilot" => options.autopilot = true,
+                "--stats" => options.stats = true,
+                "--screen" => options.screen = Some(value()?.clone()),
+                "--skill" => {
+                    options.skill = value()?
+                        .parse()
+                        .ok()
+                        .filter(|skill| (1..=5).contains(skill))
+                        .ok_or("--skill must be from 1 to 5")?;
+                }
                 "--render-scale" => {
                     options.render_scale = number(arg, value()?)?;
                     if !(0.5..=3.0).contains(&options.render_scale) {

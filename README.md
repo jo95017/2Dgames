@@ -11,6 +11,9 @@ Pi 5. They are native programs, not browser games.
 
 The design brief is in [docs/plans/storm-petrel.md](docs/plans/storm-petrel.md).
 
+A game's rules (`src/storm_petrel/`) are kept apart from its drawing, sound and keys
+(`src/petrel_view/`). `src/shared/` serves every game.
+
 ## Setup
 
 Install [Rust](https://rustup.rs). On Raspberry Pi OS, also install:
@@ -19,7 +22,7 @@ Install [Rust](https://rustup.rs). On Raspberry Pi OS, also install:
 sudo apt install build-essential pkg-config libasound2-dev
 ```
 
-The Raspberry Pi build has not been tried yet.
+The Raspberry Pi build has not been tried yet. If it runs slowly, try `--render-scale 1`.
 
 ## Usage
 
@@ -28,11 +31,57 @@ cargo run --release --bin storm-petrel
 cargo run --release --bin storm-petrel -- --help
 ```
 
+### Storm Petrel
+
+Lift off from the *Fulmar*, cross the Cinder Isles, destroy the three fuel domes in Tarn
+Harbour, and land back on the ship beyond the storm.
+
+| Key | Action |
+|-----|--------|
+| Right and left arrows, or D and A | Faster and slower. The speed you set is kept |
+| Up and down arrows, or W and S | Climb and dive |
+| Space | Cannon. It overheats |
+| X or Ctrl | Rocket |
+| C or Shift | Bomb. The two small arrows on the ground show where it would land |
+| E, held | Eject: loses the aircraft, saves the pilot, and carries on close by |
+| P or Esc | Pause |
+| M | Mute |
+| F11 | Full screen |
+
+- **Fuel:** the yellow notch on the gauge is what a steady cruise home will use. The green
+  band on the throttle is that cruise.
+- **Radar:** missiles need to see you. Fly low, or behind a peak, and the height gauge
+  reads HIDDEN.
+- **Radar masts:** each one left standing brings fighters sooner.
+- **Fighters:** they come from ahead and from behind. Those from behind shoot, overtake,
+  then wheel round and attack head-on.
+- **Runs:** kills close together multiply the points. Near misses keep a run going.
+- **Landing:** slow right down over the deck, which then holds you level with the ship, and
+  tap down. Both landing gauges must be green.
+
+High scores are kept in `~/Library/Application Support/storm-petrel/` on macOS, and in
+`$XDG_DATA_HOME/storm-petrel/` or `~/.local/share/storm-petrel/` on Linux.
+
+### Checking pictures and speed
+
 To check a picture without watching the window, save frames at chosen game times:
 
 ```sh
-cargo run --release --bin storm-petrel -- --autopilot --capture shot.png --at 5,30
+cargo run --release --bin storm-petrel -- --autopilot --mute --capture shot.png --at 5,30
+cargo run --release --bin storm-petrel -- --mute --screen debrief --capture end.png --at 5
 ```
+
+`--screen` takes `title`, `scores`, `mission`, `pause`, `debrief` or `gameover`. The last
+two play a whole game first, to have a real result to show. `--stats` prints the CPU time
+and the number of draw batches when the game closes. High scores are not saved in a run with `--autopilot`,
+`--capture` or `--screen`.
+
+### Art and sound
+
+Storm Petrel has no picture files. Shapes, lettering and paper grain are drawn by the code
+in `src/petrel_view/`, `src/shared/ink.rs` and `src/shared/lettering.rs`, so there is
+nothing to regenerate: change the code and run the game. Colours are in
+`src/petrel_view/palette.rs`.
 
 The sounds are synthesised by `python3 tools/gen_audio.py`, which needs numpy and
 ffmpeg.
