@@ -20,10 +20,14 @@ teal lights. Everything is invented.
 - The Petrel lifts off the deck vertically, then moves into forward flight. Landing
   back on the moving *Fulmar* means slowing to a hover and setting down gently.
 - Mission stages, in order: open sea with patrol boats and a missile corvette; the
-  Shelf, low islands with gun pits and radar masts; the Caldera, tall terrain with a
-  canyon to thread; Tarn Harbour, an industrial port whose three fuel domes are the
-  main target; then a storm front on the way out, with pursuing fighters, and the
-  *Fulmar* beyond it.
+  Shelf, low islands with gun pits and radar masts; the Caldera, tall terrain with
+  steep open-topped valleys to dip between; Tarn Harbour, an industrial port whose
+  three fuel domes are the main target; then a storm front on the way out, with
+  pursuing fighters, and the *Fulmar* beyond it.
+- Open sky above all terrain: one ground height at each point, and no overhanging
+  rocks, ceilings, arches, caves or tunnels.
+- Enemy fighters attack in several stages, from ahead and from behind, and can be
+  shot down with cannon or rockets.
 - Radar masts matter: each one left standing makes later fighters arrive sooner.
   Flying low hides the Petrel from missiles.
 - Speed is the player's choice, and full throttle burns fuel much faster. A sensible
