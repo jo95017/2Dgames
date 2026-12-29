@@ -3,12 +3,14 @@
 mod places;
 mod running;
 
+use macroquad::math::Vec2;
+
 use super::child::{Child, Nature};
 pub use super::events::{Event, Input, Outcome, Phase, Treat};
-use super::maze::{Cell, Dir, Maze};
 use super::mind::{Mind, Scene};
 use super::playgrounds::PLANS;
 use super::skill::Skill;
+use super::yard::{Cell, Yard};
 use super::{CHILDREN, PLAYER};
 use crate::shared::random::Random;
 
@@ -21,6 +23,12 @@ pub const READY: f32 = 2.6;
 
 /// Seconds between the bell and the next playground, and after the last.
 pub const REST: f32 = 3.6;
+
+/// How near the player must pass to pick something up, in squares.
+const PICK_UP: f32 = 0.6;
+
+/// How far the player must go to be somewhere else, in squares.
+const HAUNT: f32 = 3.0;
 
 /// Seconds for each number while the player counts to three.
 const PLAYER_BEAT: f32 = 0.5;
@@ -45,7 +53,7 @@ const NATURES: [Nature; CHILDREN - 1] = [
 
 pub struct World {
     pub skill: Skill,
-    pub maze: Maze,
+    pub yard: Yard,
     /// Which playground this is, counting from 0.
     pub round: usize,
     pub phase: Phase,
@@ -68,11 +76,10 @@ pub struct World {
     /// Seconds the player has been it since they last lost a star for it.
     pub it_time: f32,
     mercy: f32,
+    /// Where the player has been hanging about, and for how long.
+    haunt: Vec2,
+    hanging: f32,
 
-    /// What was pressed in the step before.
-    want: Option<Dir>,
-    wish: Option<Dir>,
-    wish_left: f32,
     dash: f32,
     /// Seconds until the player can dash again.
     pub dash_rest: f32,
@@ -93,7 +100,7 @@ impl World {
         let round = round.min(ROUNDS - 1);
         let mut world = Self {
             skill,
-            maze: Maze::new(&PLANS[round]),
+            yard: Yard::new(&PLANS[round]),
             round,
             phase: Phase::Ready,
             phase_time: 0.0,
@@ -113,9 +120,8 @@ impl World {
             beat: PLAYER_BEAT,
             it_time: 0.0,
             mercy: skill.mercy,
-            want: None,
-            wish: None,
-            wish_left: 0.0,
+            haunt: Vec2::ZERO,
+            hanging: 0.0,
             dash: 0.0,
             dash_rest: 0.0,
             boost: 0.0,
@@ -128,7 +134,7 @@ impl World {
 
     fn open_next_playground(&mut self) {
         self.round += 1;
-        self.maze = Maze::new(&PLANS[self.round]);
+        self.yard = Yard::new(&PLANS[self.round]);
         self.phase = Phase::Ready;
         self.phase_time = 0.0;
         self.clock = self.skill.clock;
@@ -136,8 +142,6 @@ impl World {
         self.treats_come = 0;
         self.it_time = 0.0;
         self.mercy = self.skill.mercy;
-        self.want = None;
-        self.wish = None;
         self.dash = 0.0;
         self.dash_rest = 0.0;
         self.boost = 0.0;
@@ -198,11 +202,12 @@ impl World {
 
     pub(super) fn scene(&self) -> Scene<'_> {
         Scene {
-            maze: &self.maze,
+            yard: &self.yard,
             children: &self.children,
             it: self.it,
             head_start: self.count,
             mercy: self.mercy,
+            spotted: self.hanging > self.skill.blind_eye,
             skill: &self.skill,
             threat: self.pace(self.it),
         }
@@ -214,7 +219,6 @@ impl World {
         self.phase_time += dt;
         match self.phase {
             Phase::Ready => {
-                self.hear(input, dt);
                 if self.phase_time >= READY {
                     self.phase = Phase::Playing;
                     self.phase_time = 0.0;
@@ -237,7 +241,6 @@ impl World {
     }
 
     fn play(&mut self, input: &Input, dt: f32) {
-        self.hear(input, dt);
         self.pass_count(dt);
         for left in [
             &mut self.boost,
@@ -254,9 +257,8 @@ impl World {
                 .pass_time(dt, who == self.it, self.skill.interest);
         }
 
-        self.run_player(input);
-        let distance = self.pace(PLAYER) * dt;
-        self.move_player(distance);
+        self.run_player(input, dt);
+        self.watch_for_hanging_about(dt);
         self.run_others(dt);
         self.gather();
         self.touch();
@@ -276,7 +278,18 @@ impl World {
     }
 
     fn player_is_on(&self, cell: Cell) -> bool {
-        self.maze.gap(self.children[PLAYER].at(), cell.centre()) < 0.5
+        self.children[PLAYER].at.distance(cell.centre()) < PICK_UP
+    }
+
+    /// A player who stays in one part of the playground is soon noticed.
+    fn watch_for_hanging_about(&mut self, dt: f32) {
+        let at = self.children[PLAYER].at;
+        if self.it == PLAYER || at.distance(self.haunt) > HAUNT {
+            self.haunt = at;
+            self.hanging = 0.0;
+        } else {
+            self.hanging += dt;
+        }
     }
 
     /// Picks up whatever the player is standing on.
@@ -305,7 +318,7 @@ impl World {
         if self.count > 0.0 {
             return;
         }
-        let from = self.children[self.it].at();
+        let from = self.children[self.it].at;
         let near = |who: usize| {
             let reach = if self.it == PLAYER {
                 self.skill.player_reach
@@ -315,7 +328,7 @@ impl World {
                 0.7
             };
             let child = &self.children[who];
-            who != self.it && child.safe <= 0.0 && self.maze.gap(from, child.at()) < reach
+            who != self.it && child.safe <= 0.0 && from.distance(child.at) < reach
         };
         let Some(who) = (0..CHILDREN).find(|&who| near(who)) else {
             return;
@@ -427,14 +440,14 @@ impl World {
             return;
         }
         self.treats_come += 1;
-        let player = self.children[PLAYER].cell;
+        let player = self.children[PLAYER].cell();
         let places: Vec<Cell> = self
-            .maze
+            .yard
             .open()
             .iter()
             .copied()
-            .filter(|&cell| (5..14).contains(&self.maze.steps(player, cell)))
-            .filter(|cell| !self.marbles.contains(cell) && !self.maze.is_tunnel(*cell))
+            .filter(|&cell| (4.0..12.0).contains(&self.yard.steps(player, cell)))
+            .filter(|cell| !self.marbles.contains(cell))
             .collect();
         let pick = (self.random.unit() * places.len() as f32) as usize;
         if let Some(&cell) = places.get(pick) {

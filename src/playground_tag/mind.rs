@@ -1,13 +1,18 @@
 //! How the other children decide which way to go.
 
+use macroquad::math::Vec2;
+
 use super::child::{Child, Nature};
-use super::maze::{Cell, Dir, Maze};
 use super::skill::Skill;
+use super::yard::{Cell, Yard};
 use super::{CHILDREN, PLAYER};
 use crate::shared::random::Random;
 
+/// Seconds between one thought and the next.
+const THOUGHT: f32 = 0.1;
+
 /// Seconds before a child may double back again, so that nobody dithers.
-const SETTLED: f32 = 0.6;
+const SETTLED: f32 = 0.5;
 
 /// Seconds a sprint lasts, and the puffing after it.
 const SPRINT: f32 = 1.5;
@@ -22,6 +27,10 @@ const MARGIN: f32 = 0.25;
 /// What a child is thinking about.
 #[derive(Debug, Clone, Default)]
 pub struct Mind {
+    /// Where they are running to now. None for nowhere.
+    aim: Option<Vec2>,
+    /// Seconds until they think again.
+    thought: f32,
     pub goal: Option<Cell>,
     pub target: Option<usize>,
     /// Seconds of sprint left.
@@ -32,6 +41,8 @@ pub struct Mind {
     pub dream: f32,
     /// Whether they are strolling, with nobody near.
     pub calm: bool,
+    /// The way they last ran, even if they have stopped since.
+    ran: Vec2,
     /// Seconds since they last doubled back.
     turned: f32,
     /// Seconds spent chasing the player, and then of trying others.
@@ -50,6 +61,7 @@ impl Mind {
         self.dream = (self.dream - dt).max(0.0);
         self.bored = (self.bored - dt).max(0.0);
         self.turned += dt;
+        self.thought -= dt;
 
         self.hunt = if hunting && self.target == Some(PLAYER) {
             self.hunt + dt
@@ -70,13 +82,15 @@ impl Mind {
 
 /// Everything a child can see.
 pub struct Scene<'a> {
-    pub maze: &'a Maze,
+    pub yard: &'a Yard,
     pub children: &'a [Child; CHILDREN],
     pub it: usize,
     /// Seconds until whoever is it may move.
     pub head_start: f32,
     /// Seconds for which nobody hunts the player.
     pub mercy: f32,
+    /// Whether the player has hung about for too long in one place.
+    pub spotted: bool,
     pub skill: &'a Skill,
     /// The pace of whoever is it, in squares a second.
     pub threat: f32,
@@ -86,102 +100,137 @@ pub struct Scene<'a> {
 #[derive(Debug, Clone, Copy)]
 pub struct Refuge {
     pub cell: Cell,
-    /// The first step of the way there. None for staying put.
-    pub first: Option<Dir>,
-    pub steps: u8,
+    pub steps: f32,
+    /// The place in the list of the one before it on the way there.
+    before: usize,
+}
+
+/// Everywhere a runner gets to safely. The first is where they are.
+pub struct Refuges(Vec<Refuge>);
+
+impl Refuges {
+    /// Where to go, and not where they are already.
+    pub fn onward(&self) -> impl Iterator<Item = &Refuge> {
+        self.0.iter().skip(1)
+    }
+
+    /// Where to run first from `at` to reach one of them by the safe way.
+    pub fn way(&self, yard: &Yard, at: Vec2, to: Cell) -> Option<Vec2> {
+        let mut step = self.0.iter().position(|refuge| refuge.cell == to)?;
+        while step != 0 {
+            let place = self.0[step].cell.centre();
+            let before = self.0[step].before;
+            if before == 0 || yard.is_clear(at, place) {
+                return Some(place);
+            }
+            step = before;
+        }
+        None
+    }
 }
 
 impl Scene<'_> {
-    /// Steps from whoever is it to a square, by the way they are already going.
-    pub fn danger(&self, cell: Cell) -> u8 {
-        let it = &self.children[self.it];
-        self.maze
-            .steps(it.cell, cell)
-            .min(self.maze.steps(it.next(self.maze), cell))
+    /// How far whoever is it must run to reach a square.
+    pub fn danger(&self, cell: Cell) -> f32 {
+        self.yard.steps(self.children[self.it].cell(), cell)
     }
 
-    /// Everywhere a runner at `from` gets to safely, nearest first.
-    pub fn refuges(&self, from: Cell, pace: f32) -> Vec<Refuge> {
-        let holds = |cell, steps: u8| {
-            f32::from(steps) / pace + MARGIN
-                < self.head_start + f32::from(self.danger(cell)) / self.threat
-        };
+    /// Everywhere a runner at `from` gets to safely.
+    pub fn refuges(&self, from: Cell, pace: f32) -> Refuges {
         let mut found = vec![Refuge {
             cell: from,
-            first: None,
-            steps: 0,
+            steps: 0.0,
+            before: 0,
         }];
+        // Where each square is in the list.
+        let mut listed = vec![None; self.yard.squares()];
+        listed[self.yard.index(from)] = Some(0);
+
         let mut next = 0;
         while let Some(&here) = found.get(next) {
+            for (cell, step) in self.yard.exits(here.cell) {
+                let steps = here.steps + step;
+                let known = &mut listed[self.yard.index(cell)];
+                match *known {
+                    // A shorter way to somewhere not yet passed through.
+                    Some(place) if place > next && steps < found[place].steps => {
+                        found[place].steps = steps;
+                        found[place].before = next;
+                    }
+                    Some(_) => {}
+                    None => {
+                        let mine = steps / pace + MARGIN;
+                        if mine < self.head_start + self.danger(cell) / self.threat {
+                            *known = Some(found.len());
+                            found.push(Refuge {
+                                cell,
+                                steps,
+                                before: next,
+                            });
+                        }
+                    }
+                }
+            }
             next += 1;
-            for (dir, cell) in self.maze.exits(here.cell) {
-                let steps = here.steps + 1;
-                if holds(cell, steps) && found.iter().all(|r| r.cell != cell) {
-                    found.push(Refuge {
-                        cell,
-                        first: here.first.or(Some(dir)),
-                        steps,
-                    });
-                }
-            }
         }
-        found
+        Refuges(found)
     }
 
-    /// The step that leads farthest from whoever is it, when nowhere is safe.
-    pub fn step_away(&self, from: Cell) -> Option<Dir> {
-        self.maze
+    /// The square beside this one that is farthest from whoever is it, when nowhere is safe.
+    pub fn step_away(&self, from: Cell) -> Option<Vec2> {
+        self.yard
             .exits(from)
-            .max_by_key(|&(_, cell)| self.danger(cell))
-            .map(|(dir, _)| dir)
+            .map(|(cell, _)| cell)
+            .max_by(|&a, &b| self.danger(a).total_cmp(&self.danger(b)))
+            .map(Cell::centre)
     }
 
-    /// A place to head for when chasing somebody: where they are, or a little ahead.
-    pub fn aim(&self, from: Cell, target: usize, foresight: usize) -> Cell {
+    /// Where to run to catch somebody: at them, or a little ahead.
+    pub fn intercept(&self, from: Vec2, target: usize, foresight: f32) -> Vec2 {
         let runner = &self.children[target];
-        let mut cell = runner.next(self.maze);
-        let near = usize::from(self.maze.steps(from, cell)) <= foresight;
-        if let (Some(dir), false) = (runner.heading, near) {
-            for _ in 0..foresight {
-                if !self.maze.leads(cell, dir) {
-                    break;
-                }
-                cell = self.maze.beside(cell, dir);
-            }
-        }
-        cell
+        let ahead = foresight.min(from.distance(runner.at) * 0.5);
+        runner
+            .heading
+            .map(|way| runner.at + way * ahead)
+            .filter(|&place| self.yard.is_clear(runner.at, place))
+            .unwrap_or(runner.at)
     }
 
-    /// Picks another child's way on from the middle of a square.
-    pub fn decide(&self, me: usize, child: &mut Child, random: &mut Random) -> Option<Dir> {
-        let way = if self.it == me {
-            self.chase(me, child, random)
-        } else {
-            self.keep_away(me, child, random)
-        }?;
-
-        let back = child.facing.opposite();
-        if way != back {
-            return Some(way);
+    /// Picks the way another child runs now. None stands still.
+    pub fn decide(&self, me: usize, child: &mut Child, random: &mut Random) -> Option<Vec2> {
+        if child.mind.thought <= 0.0 {
+            child.mind.thought = THOUGHT;
+            child.mind.aim = if self.it == me {
+                self.chase(me, child, random)
+            } else {
+                self.keep_away(me, child, random)
+            };
         }
-        if child.mind.turned > SETTLED {
+        let way = self.yard.steer(child.at, child.mind.aim?)?;
+
+        let back = child.mind.ran.dot(way) < -0.3;
+        if back && child.mind.turned < SETTLED {
+            return Some(child.mind.ran);
+        }
+        if back {
             child.mind.turned = 0.0;
-            return Some(way);
         }
-        let mut on = self.maze.exits(child.cell).map(|(dir, _)| dir);
-        on.find(|&dir| dir != back).or(Some(way))
+        child.mind.ran = way;
+        Some(way)
     }
 
-    fn chase(&self, me: usize, child: &mut Child, random: &mut Random) -> Option<Dir> {
-        let here = child.cell;
+    fn chase(&self, me: usize, child: &mut Child, random: &mut Random) -> Option<Vec2> {
+        let here = child.cell();
         child.mind.calm = false;
         child.mind.goal = None;
 
         let friend = self.friend(me);
         let cost = |who: usize| {
             let runner = &self.children[who];
-            let mut cost = f32::from(self.maze.steps(here, runner.cell));
-            if who == PLAYER {
+            let mut cost = self.yard.steps(here, runner.cell());
+            if who == PLAYER && self.spotted {
+                cost -= 12.0;
+            } else if who == PLAYER {
                 cost += self.skill.kindness;
                 if self.mercy > 0.0 || child.mind.bored > 0.0 {
                     cost += 60.0;
@@ -206,152 +255,129 @@ impl Scene<'_> {
             .filter(|&who| who != me)
             .min_by(|&a, &b| cost(a).total_cmp(&cost(b)))?;
         child.mind.target = Some(target);
-        let gap = self.maze.steps(here, self.children[target].cell);
+        let gap = self.yard.steps(here, self.children[target].cell());
 
         match child.nature {
-            Some(Nature::Sprinter) if gap < 7 => child.mind.start_sprint(),
-            Some(Nature::Dreamer) if gap > 4 => {
+            Some(Nature::Sprinter) if gap < 5.0 => child.mind.start_sprint(),
+            Some(Nature::Dreamer) if gap > 4.0 => {
                 if child.mind.dream > 0.0 {
                     return None;
                 }
-                if random.unit() < 0.09 / self.skill.wits {
+                if random.unit() < 0.02 / self.skill.wits {
                     child.mind.dream = random.range(0.6, 1.4);
                 }
             }
             _ => {}
         }
-
-        let aim = self.aim(here, target, self.skill.foresight);
-        let straight = child.heading.filter(|&dir| self.maze.leads(here, dir));
-        self.maze
-            .toward(here, aim)
-            .or(self.children[target].heading)
-            .filter(|&dir| self.maze.leads(here, dir))
-            .or(straight)
+        Some(self.intercept(child.at, target, self.skill.foresight))
     }
 
-    fn keep_away(&self, me: usize, child: &mut Child, random: &mut Random) -> Option<Dir> {
-        let danger = self.danger(child.cell);
+    fn keep_away(&self, me: usize, child: &mut Child, random: &mut Random) -> Option<Vec2> {
+        let here = child.cell();
+        let danger = self.danger(here);
         let notice = self.skill.wits
             * match child.nature {
-                Some(Nature::Careful) => 11.0,
-                Some(Nature::Dreamer) => 5.0,
-                _ => 7.0,
+                Some(Nature::Careful) => 9.0,
+                Some(Nature::Dreamer) => 4.0,
+                _ => 6.0,
             };
 
-        child.mind.calm = f32::from(danger) > notice;
+        child.mind.calm = danger > notice;
         if child.mind.calm {
             return self.stroll(me, child, random);
         }
 
         child.mind.dream = 0.0;
-        if child.nature == Some(Nature::Sprinter) && danger < 6 && self.head_start <= 0.0 {
+        if child.nature == Some(Nature::Sprinter) && danger < 4.0 && self.head_start <= 0.0 {
             child.mind.start_sprint();
         }
 
-        let refuges = self.refuges(child.cell, self.skill.flee_pace);
+        let refuges = self.refuges(here, self.skill.flee_pace);
         let kept = child
             .mind
             .goal
-            .filter(|&goal| goal != child.cell)
-            .and_then(|goal| refuges.iter().find(|r| r.cell == goal));
-        if let Some(refuge) = kept {
-            return refuge.first;
+            .and_then(|goal| refuges.way(self.yard, child.at, goal));
+        if kept.is_some() {
+            return kept;
         }
 
         // The whim keeps two runners from always choosing the same way.
         let best = refuges
-            .iter()
-            .filter(|refuge| refuge.steps > 0)
+            .onward()
             .map(|refuge| {
-                let far = f32::from(self.danger(refuge.cell));
-                let worth =
-                    far - 0.4 * f32::from(refuge.steps) + random.range(0.0, self.skill.whim);
-                (refuge, worth)
+                let worth = self.danger(refuge.cell) - 0.4 * refuge.steps
+                    + random.range(0.0, self.skill.whim);
+                (refuge.cell, worth)
             })
             .max_by(|a, b| a.1.total_cmp(&b.1));
         match best {
-            Some((refuge, _)) => {
-                child.mind.goal = Some(refuge.cell);
-                refuge.first
+            Some((goal, _)) => {
+                child.mind.goal = Some(goal);
+                refuges.way(self.yard, child.at, goal)
             }
-            None => self.step_away(child.cell),
+            None => self.step_away(here),
         }
     }
 
     /// What each child does while nobody is after them.
-    fn stroll(&self, me: usize, child: &mut Child, random: &mut Random) -> Option<Dir> {
-        let here = child.cell;
+    fn stroll(&self, me: usize, child: &mut Child, random: &mut Random) -> Option<Vec2> {
+        let here = child.cell();
         match child.nature {
             Some(Nature::Careful) => {
                 let hide = child.mind.goal.unwrap_or_else(|| self.hiding_place(here));
                 child.mind.goal = Some(hide);
-                self.maze.toward(here, hide)
+                Some(hide.centre())
             }
             Some(Nature::Follower) => {
-                let friend = self.children[self.friend(me)].cell;
-                let gap = self.maze.steps(here, friend);
-                let near = if child.heading.is_some() { 1 } else { 3 };
+                let friend = &self.children[self.friend(me)];
+                let near = if child.heading.is_some() { 1.4 } else { 3.0 };
                 child.mind.goal = None;
-                if gap <= near {
-                    return None;
-                }
-                self.maze.toward(here, friend)
+                (self.yard.steps(here, friend.cell()) > near).then_some(friend.at)
             }
             Some(Nature::Dreamer) => {
                 if child.mind.dream > 0.0 {
                     return None;
                 }
-                if child.heading.is_some() && random.unit() < 0.10 {
+                if child.heading.is_some() && random.unit() < 0.02 {
                     child.mind.dream = random.range(1.0, 2.6);
                     return None;
                 }
-                child.mind.goal = None;
                 self.wander(child, random)
             }
-            _ => {
-                let arrived = child.mind.goal.is_none_or(|goal| goal == here);
-                if arrived {
-                    let open = self.maze.open();
-                    let pick = (random.unit() * open.len() as f32) as usize;
-                    child.mind.goal = open.get(pick).copied();
-                }
-                self.maze.toward(here, child.mind.goal?)
-            }
+            _ => self.wander(child, random),
         }
     }
 
-    /// Any way on but back.
-    fn wander(&self, child: &Child, random: &mut Random) -> Option<Dir> {
-        let back = child.facing.opposite();
-        let ways: Vec<Dir> = self
-            .maze
-            .exits(child.cell)
-            .map(|(dir, _)| dir)
-            .filter(|&dir| dir != back)
-            .collect();
-        let pick = (random.unit() * ways.len() as f32) as usize;
-        ways.get(pick).copied().or(Some(back))
+    /// To anywhere at all, and then to somewhere else.
+    fn wander(&self, child: &mut Child, random: &mut Random) -> Option<Vec2> {
+        let here = child.cell();
+        if child.mind.goal.is_none_or(|goal| goal == here) {
+            let open = self.yard.open();
+            let pick = (random.unit() * open.len() as f32) as usize;
+            child.mind.goal = open.get(pick).copied();
+        }
+        child.mind.goal.map(Cell::centre)
     }
 
     /// Far from whoever is it, and beside something to stand behind.
     fn hiding_place(&self, from: Cell) -> Cell {
-        let things = self.maze.things();
+        let things = self.yard.things();
         let worth = |cell: Cell| {
-            let danger = i32::from(self.danger(cell));
-            let walk = i32::from(self.maze.steps(from, cell));
+            let danger = self.danger(cell);
+            let walk = self.yard.steps(from, cell);
             // Never past whoever is it.
             if walk >= danger {
-                return i32::MIN;
+                return f32::NEG_INFINITY;
             }
             let behind = things.iter().any(|thing| {
                 (thing.corner.x..thing.corner.x + thing.size.x).contains(&cell.x)
                     && (cell.y == thing.corner.y - 1 || cell.y == thing.corner.y + thing.size.y)
             });
-            danger - walk / 3 + if behind { 6 } else { 0 }
+            danger - walk / 3.0 + if behind { 6.0 } else { 0.0 }
         };
-        let open = self.maze.open().iter().copied();
-        open.max_by_key(|&cell| worth(cell)).unwrap_or(from)
+        let open = self.yard.open().iter().copied();
+        open.max_by(|&a, &b| worth(a).total_cmp(&worth(b)))
+            .unwrap_or(from)
     }
 
     /// Whom a follower follows: the sprinter, or somebody else while that one is it.
@@ -363,12 +389,11 @@ impl Scene<'_> {
             .unwrap_or(PLAYER)
     }
 
-    /// Steps from a square to the nearest child other than `me`.
-    pub fn nearest(&self, me: usize, from: Cell) -> u8 {
+    /// How far a square is from the nearest child other than `me`.
+    pub fn nearest(&self, me: usize, from: Cell) -> f32 {
         (0..CHILDREN)
             .filter(|&who| who != me)
-            .map(|who| self.maze.steps(from, self.children[who].cell))
-            .min()
-            .unwrap_or(0)
+            .map(|who| self.yard.steps(from, self.children[who].cell()))
+            .fold(f32::MAX, f32::min)
     }
 }

@@ -10,7 +10,6 @@ use super::naming::Naming;
 use super::palette::{IT, MARBLES, SAFE, STAR, THEME, Weather, YOU, look};
 use super::sound::Sound;
 use super::{Message, front, ground, place, players, screens};
-use crate::playground_tag::maze::Dir;
 use crate::playground_tag::names::Names;
 use crate::playground_tag::{CHILDREN, Event, Input, PLAYER, Phase, World};
 use crate::shared::arcade::Act;
@@ -37,9 +36,8 @@ pub struct PlaygroundTag {
     sound: Sound,
     message: Option<Message>,
 
-    /// Which ways were held at the last look, and which was pressed last.
-    held: [bool; 4],
-    latest: Option<Dir>,
+    /// The way the keys pointed at the last look.
+    want: Vec2,
     fire: bool,
     /// Pressed since the last step.
     tapped: Input,
@@ -55,27 +53,22 @@ impl PlaygroundTag {
         &self.world
     }
 
-    /// Notes the keys. Between two ways held at once, the later press counts.
+    /// Notes the keys. A tap too short to be seen held still counts.
     fn listen(&mut self, keys: &Keys) {
-        let down = Dir::ALL.map(|dir| match dir {
-            Dir::Up => keys.upward > 0.0 || keys.up,
-            Dir::Left => keys.across < 0.0 || keys.left,
-            Dir::Down => keys.upward < 0.0 || keys.down,
-            Dir::Right => keys.across > 0.0 || keys.right,
-        });
-        for (i, dir) in Dir::ALL.into_iter().enumerate() {
-            if down[i] && !self.held[i] {
-                self.latest = Some(dir);
-                self.tapped.want = Some(dir);
+        let axis = |held: f32, less: bool, more: bool| {
+            if held == 0.0 {
+                f32::from(u8::from(more)) - f32::from(u8::from(less))
+            } else {
+                held
             }
+        };
+        self.want = vec2(
+            axis(keys.across, keys.left, keys.right),
+            axis(-keys.upward, keys.up, keys.down),
+        );
+        if self.want != Vec2::ZERO {
+            self.tapped.want = self.want;
         }
-        self.held = down;
-
-        let holding = |dir: &Dir| Dir::ALL.iter().zip(down).any(|(d, held)| d == dir && held);
-        self.latest = self
-            .latest
-            .filter(holding)
-            .or_else(|| Dir::ALL.into_iter().find(holding));
 
         self.tapped.dash |= keys.space || (keys.fire && !self.fire);
         self.fire = keys.fire;
@@ -84,15 +77,19 @@ impl PlaygroundTag {
     fn step(&mut self, audio: &mut Audio) {
         let tapped = std::mem::take(&mut self.tapped);
         let input = Input {
-            want: tapped.want.or(self.latest),
+            want: if tapped.want == Vec2::ZERO {
+                self.want
+            } else {
+                tapped.want
+            },
             dash: tapped.dash,
         };
-        let before = std::array::from_fn::<_, CHILDREN, _>(|who| self.world.children[who].at());
+        let before = std::array::from_fn::<_, CHILDREN, _>(|who| self.world.children[who].at);
         self.world.step(&input, STEP);
 
         for (who, before) in before.into_iter().enumerate() {
-            let after = self.world.children[who].at();
-            self.strides[who] += self.world.maze.gap(before, after).min(1.0) * STRIDE;
+            let after = self.world.children[who].at;
+            self.strides[who] += before.distance(after).min(1.0) * STRIDE;
         }
         self.time += STEP;
         self.shake = (self.shake - STEP * 1.8).max(0.0);
@@ -122,7 +119,7 @@ impl PlaygroundTag {
         let me = players::feet(&self.world, PLAYER) - vec2(0.0, 26.0);
         match *event {
             Event::Opens => {
-                self.blocks = Blocks::new(&self.world.maze);
+                self.blocks = Blocks::new(&self.world.yard);
                 self.effects.clear();
                 self.message = None;
             }
@@ -201,10 +198,9 @@ impl PlaygroundTag {
 
 /// The keys that give the rules an input.
 fn keys_for(input: Input) -> Keys {
-    let step = input.want.map_or(Vec2::ZERO, Dir::step);
     Keys {
-        across: step.x,
-        upward: -step.y,
+        across: input.want.x,
+        upward: -input.want.y,
         fire: input.dash,
         ..Keys::default()
     }
@@ -240,15 +236,14 @@ impl Act for PlaygroundTag {
     fn new(level: u8, seed: u64, props: &Naming) -> Self {
         let world = World::new(level, seed);
         Self {
-            blocks: Blocks::new(&world.maze),
+            blocks: Blocks::new(&world.yard),
             world,
             names: props.names.clone(),
             seed,
             effects: Effects::default(),
             sound: Sound::default(),
             message: None,
-            held: [false; 4],
-            latest: None,
+            want: Vec2::ZERO,
             fire: false,
             tapped: Input::default(),
             strides: [0.0; CHILDREN],
@@ -302,7 +297,7 @@ impl Act for PlaygroundTag {
         let look = look(world.round);
         ground::tarmac(ink, look);
         let seed = self.seed.wrapping_add(world.round as u64 * 7);
-        ground::chalk(ink, letters, &world.maze, look, seed);
+        ground::chalk(ink, letters, &world.yard, look, seed);
         self.blocks.draw(ink, look, self.time);
         ground::marbles(ink, &world.marbles, self.time, world.it != PLAYER);
         if let Some(treat) = world.treat {
@@ -312,7 +307,6 @@ impl Act for PlaygroundTag {
             screens::bunting(ink, 84.0, self.time);
         }
         players::draw(ink, world, look, &self.strides, self.time);
-        self.blocks.draw_tunnels(ink);
         self.effects.draw(ink, letters);
         effects::weather(ink, look, self.time);
         players::signs(ink, letters, world, &self.names, self.time);

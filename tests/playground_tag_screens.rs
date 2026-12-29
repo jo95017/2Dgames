@@ -1,7 +1,7 @@
 //! Playground Tag on its screens, worked by keys, with no window.
 
+use macroquad::math::vec2;
 use macroquad::prelude::WHITE;
-use retro2d::playground_tag::maze::Dir;
 use retro2d::playground_tag::names::{LONGEST, Names};
 use retro2d::playground_tag::{PLAYER, Phase};
 use retro2d::playground_tag_view::PlaygroundTag;
@@ -182,7 +182,7 @@ fn a_tap_between_steps_is_kept() {
     game.play(&tap, 0, &mut silence);
     game.play(&Keys::default(), 0, &mut silence);
     game.play(&Keys::default(), 1, &mut silence);
-    assert_eq!(game.world().children[PLAYER].heading, Some(Dir::Left));
+    assert_eq!(game.world().children[PLAYER].heading, Some(vec2(-1.0, 0.0)));
 }
 
 #[test]
@@ -214,19 +214,18 @@ fn a_tap_with_two_steps_acts_once() {
 }
 
 #[test]
-fn the_later_of_two_keys_held_together_counts() {
-    // The start has ways both left and down.
-    let (left, down) = (run(-1.0, 0.0), run(0.0, -1.0));
-    let both = run(-1.0, -1.0);
-    for (first, way) in [(left, Dir::Down), (down, Dir::Left)] {
-        let mut game = playing();
-        let mut silence = Audio::silent();
-        game.play(&first, 1, &mut silence);
-        for _ in 0..8 {
-            game.play(&both, 1, &mut silence);
-        }
-        assert_eq!(game.world().children[PLAYER].heading, Some(way));
-    }
+fn two_keys_held_together_run_slantwise() {
+    let mut game = playing();
+    let mut silence = Audio::silent();
+    let before = game.world().children[PLAYER].at;
+    game.play(&run(-1.0, 1.0), 6, &mut silence);
+    let ran = game.world().children[PLAYER].at - before;
+    assert!(ran.x < 0.0 && ran.y < 0.0 && (ran.x - ran.y).abs() < 0.01);
+
+    // Letting go stops at once.
+    let stopped = game.world().children[PLAYER].at;
+    game.play(&Keys::default(), 6, &mut silence);
+    assert_eq!(game.world().children[PLAYER].at, stopped);
 }
 
 #[test]

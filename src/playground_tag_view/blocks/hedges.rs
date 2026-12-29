@@ -1,9 +1,9 @@
-//! The hedges that make the maze.
+//! The hedges round the playground, and the short ones in it.
 
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
-use crate::playground_tag::maze::{Block, Cell, Maze};
+use crate::playground_tag::yard::{Block, Cell, Yard};
 use crate::playground_tag_view::palette::{LINE, Look, Weather};
 use crate::playground_tag_view::{TILE, place};
 use crate::shared::ink::{Ink, fade, mix};
@@ -25,10 +25,10 @@ pub struct Hedges {
 }
 
 impl Hedges {
-    pub fn new(maze: &Maze) -> Self {
-        let hedge: Vec<Cell> = (0..maze.height())
-            .flat_map(|y| (0..maze.width()).map(move |x| Cell::new(x, y)))
-            .filter(|&cell| maze.block(cell) == Block::Hedge)
+    pub fn new(yard: &Yard) -> Self {
+        let hedge: Vec<Cell> = (0..yard.height())
+            .flat_map(|y| (0..yard.width()).map(move |x| Cell::new(x, y)))
+            .filter(|&cell| yard.block(cell) == Block::Hedge)
             .collect();
         Self {
             runs: runs(&hedge),

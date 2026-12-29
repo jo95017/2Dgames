@@ -7,7 +7,7 @@ use macroquad::prelude::{Color, WHITE};
 
 use super::palette::{LINE, Look, MARBLES, Weather, YOU};
 use super::{TOP, place};
-use crate::playground_tag::maze::{Cell, Maze};
+use crate::playground_tag::yard::{Cell, Yard};
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::random::hash;
@@ -29,11 +29,11 @@ pub fn tarmac(ink: &mut Ink, look: &Look) {
     }
 }
 
-/// Chalk drawings here and there along the paths.
-pub fn chalk(ink: &mut Ink, letters: &Lettering, maze: &Maze, look: &Look, seed: u64) {
+/// Chalk drawings here and there.
+pub fn chalk(ink: &mut Ink, letters: &Lettering, yard: &Yard, look: &Look, seed: u64) {
     let colour = fade(look.chalk, 0.5);
-    for (i, &cell) in maze.open().iter().enumerate() {
-        if maze.is_tunnel(cell) || hash(seed, i as i64) > 0.13 {
+    for (i, &cell) in yard.open().iter().enumerate() {
+        if hash(seed, i as i64) > 0.09 {
             continue;
         }
         let at = place(cell.centre());

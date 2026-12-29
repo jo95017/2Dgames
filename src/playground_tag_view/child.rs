@@ -12,7 +12,7 @@ use face::{back_hair, face_and_hair};
 use super::palette::LINE;
 use super::pen::Pen;
 use crate::playground_tag::CHILDREN;
-use crate::playground_tag::maze::Dir;
+use crate::playground_tag::yard::Dir;
 use crate::shared::ink::{Ink, fade, hex, mix};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,9 +1,9 @@
-//! One child: where they are, and how they run from square to square.
+//! One child: where they are, and how they run.
 
 use macroquad::math::Vec2;
 
-use super::maze::{Cell, Dir, Maze};
 use super::mind::Mind;
+use super::yard::{Cell, Dir, Yard};
 
 /// How another child behaves. The player has none.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,14 +21,12 @@ pub enum Nature {
 #[derive(Debug, Clone)]
 pub struct Child {
     pub nature: Option<Nature>,
-    /// The square they are on, or have just left.
-    pub cell: Cell,
-    /// The way they are running. None while they stand still.
-    pub heading: Option<Dir>,
+    /// Where they are, in squares.
+    pub at: Vec2,
+    /// The way they are running, one long. None while they stand still.
+    pub heading: Option<Vec2>,
     /// The way they last ran, which they still face.
     pub facing: Dir,
-    /// How much of the way to the next square is done, from 0 to 1.
-    pub progress: f32,
     /// Seconds for which they cannot be tagged.
     pub safe: f32,
     pub mind: Mind,
@@ -38,76 +36,41 @@ impl Child {
     pub fn new(nature: Option<Nature>, cell: Cell) -> Self {
         Self {
             nature,
-            cell,
+            at: cell.centre(),
             heading: None,
             facing: Dir::Down,
-            progress: 0.0,
             safe: 0.0,
             mind: Mind::default(),
         }
     }
 
+    /// The square they are on.
+    pub fn cell(&self) -> Cell {
+        Cell::under(self.at)
+    }
+
     /// Stands them in the middle of a square.
     pub fn put(&mut self, cell: Cell) {
-        self.cell = cell;
+        self.at = cell.centre();
         self.heading = None;
-        self.progress = 0.0;
         self.mind.goal = None;
     }
 
-    /// Where they are, in squares. In a tunnel this can be past the side.
-    pub fn at(&self) -> Vec2 {
-        let step = self.heading.map_or(Vec2::ZERO, Dir::step);
-        self.cell.centre() + step * self.progress
-    }
+    /// Runs `distance` squares, sliding along whatever is in the way.
+    pub fn run(&mut self, yard: &Yard, way: Option<Vec2>, distance: f32) {
+        self.heading = way;
+        let Some(way) = way else {
+            return;
+        };
+        self.at = yard.settle(self.at + way * distance);
 
-    /// The square they will be on next.
-    pub fn next(&self, maze: &Maze) -> Cell {
-        self.heading
-            .map_or(self.cell, |dir| maze.beside(self.cell, dir))
-    }
-
-    /// Doubles back between two squares.
-    pub fn turn_round(&mut self, maze: &Maze) {
-        if let Some(dir) = self.heading {
-            self.cell = maze.beside(self.cell, dir);
-            self.progress = 1.0 - self.progress;
-            self.face(dir.opposite());
-        }
-    }
-
-    fn face(&mut self, dir: Dir) {
-        self.heading = Some(dir);
-        self.facing = dir;
-    }
-
-    /// Runs `distance` squares. `choose` picks the way on from the middle of each square.
-    pub fn run(
-        &mut self,
-        maze: &Maze,
-        mut distance: f32,
-        mut choose: impl FnMut(&mut Self) -> Option<Dir>,
-    ) {
-        // Nobody covers three squares in one step, so the loop is short.
-        for _ in 0..4 {
-            if self.heading.is_none() || self.progress >= 1.0 {
-                self.cell = self.next(maze);
-                self.progress = 0.0;
-                match choose(self).filter(|&dir| maze.leads(self.cell, dir)) {
-                    Some(dir) => self.face(dir),
-                    None => {
-                        self.heading = None;
-                        return;
-                    }
-                }
-            }
-            let run = distance.min(1.0 - self.progress);
-            self.progress += run;
-            distance -= run;
-            if distance <= 0.0 {
-                return;
-            }
-            self.progress = 1.0;
-        }
+        // Sideways on is the better view, so a slanting run is drawn that way.
+        self.facing = if way.y.abs() > way.x.abs() * 1.3 {
+            if way.y < 0.0 { Dir::Up } else { Dir::Down }
+        } else if way.x < 0.0 {
+            Dir::Left
+        } else {
+            Dir::Right
+        };
     }
 }
