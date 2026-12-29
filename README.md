@@ -16,13 +16,29 @@ A game's rules (`src/storm_petrel/`) are kept apart from its drawing, sound and 
 
 ## Setup
 
+### Raspberry Pi 5
+
+There is nothing to build. In a terminal on the 64-bit Raspberry Pi OS desktop:
+
+```sh
+wget https://github.com/jo95017/2Dgames/releases/latest/download/storm-petrel-pi5.tar.gz
+tar xf storm-petrel-pi5.tar.gz
+./storm-petrel/install.sh
+```
+
+That puts a Storm Petrel icon on the desktop. To update, run the same three commands after
+deleting the old `storm-petrel-pi5.tar.gz`. High scores are kept elsewhere and survive.
+
+### From source
+
 Install [Rust](https://rustup.rs). On Raspberry Pi OS, also install:
 
 ```sh
 sudo apt install build-essential pkg-config libasound2-dev
 ```
 
-The Raspberry Pi build has not been tried yet. If it runs slowly, try `--render-scale 1`.
+The game has not been tried on a real Raspberry Pi yet. If it runs slowly, try
+`--render-scale 1`.
 
 ## Usage
 
@@ -85,6 +101,12 @@ cargo run --release --bin storm-petrel -- --mute --screen debrief --capture end.
 two play a whole game first, to have a real result to show. `--stats` prints the CPU time
 and the number of draw batches when the game closes. High scores are not saved in a run with `--autopilot`,
 `--capture` or `--screen`.
+
+### Making a release
+
+Pushing a tag such as `v0.1.0` makes GitHub build the Raspberry Pi package, play it on
+clean Debian Bookworm and Trixie systems, and publish it. The steps are in
+`.github/workflows/release.yml`.
 
 ### Art and sound
 

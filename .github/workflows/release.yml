@@ -1,0 +1,83 @@
+# Builds Storm Petrel for the Raspberry Pi 5 and starts it on clean systems. A version
+# tag such as v0.1.0 also publishes the package; a run started by hand does not.
+name: Raspberry Pi package
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    # Raspberry Pi OS Bookworm's older C library, so newer versions can run it too.
+    container: rust:1-bookworm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: apt-get update && apt-get install -y --no-install-recommends pkg-config libasound2-dev
+      - run: cargo test --locked
+      - run: cargo build --locked --release --bin storm-petrel
+      - name: Package
+        run: |
+          mkdir -p package/storm-petrel/assets
+          cp target/release/storm-petrel packaging/storm-petrel/* package/storm-petrel/
+          cp -r assets/storm-petrel package/storm-petrel/assets/
+          tar -C package -czf storm-petrel-pi5.tar.gz storm-petrel
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: storm-petrel-pi5.tar.gz
+          if-no-files-found: error
+
+  try:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      matrix:
+        system: [bookworm, trixie]
+    container: debian:${{ matrix.system }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+      - name: Install what a Raspberry Pi OS desktop already has
+        run: |
+          apt-get update
+          sound=libasound2
+          if apt-cache show libasound2t64 >/dev/null 2>&1; then sound=libasound2t64; fi
+          apt-get install -y --no-install-recommends "$sound" xvfb xauth libgl1 libegl1 \
+            libgl1-mesa-dri libx11-6 libxi6 libxkbcommon0
+      - name: Install and play
+        run: |
+          tar xf storm-petrel-pi5.tar.gz
+          ./storm-petrel/install.sh
+          grep Exec "$HOME/Desktop/storm-petrel.desktop"
+          timeout 300 xvfb-run -s "-screen 0 1280x720x24" ./storm-petrel/storm-petrel \
+            --autopilot --mute --render-scale 1 --stats --capture shot.png --at 5,60
+          ls -l shot*.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures-${{ matrix.system }}
+          path: shot*.png
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: try
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" storm-petrel-pi5.tar.gz \
+            --title "Storm Petrel $GITHUB_REF_NAME" \
+            --notes "For Raspberry Pi 5 with the 64-bit Raspberry Pi OS desktop. See the README for how to install it."

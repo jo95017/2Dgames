@@ -30,3 +30,4 @@
   home. Skill 1 burns about a third less fuel. The gauge no longer blinks empty.
 - The game starts at skill 1, B drops a bomb instead of C, and targets that fire back are
   worth more than harmless ones.
+- A ready-built Raspberry Pi 5 package, made and tried out by GitHub for each version tag.
