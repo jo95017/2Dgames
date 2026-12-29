@@ -4,15 +4,11 @@ use macroquad::math::{Vec2, vec2};
 
 use super::super::ball::Ball;
 use super::super::events::Event;
-use super::super::gifts::{Gift, GiftKind};
+use super::super::gifts::{Gift, GiftKind, MAGNET_CATCHES, RUSH_TIME, SLOW_TIME, WIDE_TIME};
 use super::super::{BAT_Y, BOTTOM};
 use super::{BAT_TALL, World};
 
 const GIFT_SPEED: f32 = 150.0;
-const WIDE_TIME: f32 = 16.0;
-const SLOW_TIME: f32 = 11.0;
-const RUSH_TIME: f32 = 12.0;
-const MAGNET_CATCHES: u32 = 4;
 const NET_MOST: u32 = 5;
 
 /// The most balls in play.

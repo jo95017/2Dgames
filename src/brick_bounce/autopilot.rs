@@ -51,7 +51,7 @@ impl Player {
             aim: Aim::Bricks,
             keys: false,
             seen: Vec2::ZERO,
-            since: 0.0,
+            since: f32::INFINITY,
         }
     }
 

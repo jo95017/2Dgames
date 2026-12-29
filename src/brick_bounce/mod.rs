@@ -14,7 +14,7 @@ mod world;
 pub use ball::{BALL, Ball};
 pub use bricks::{Brick, Kind, Motion, Shape};
 pub use events::Event;
-pub use gifts::{Gift, GiftKind};
+pub use gifts::{Gift, GiftKind, MAGNET_CATCHES, RUSH_TIME, SLOW_TIME, WIDE_TIME};
 pub use skill::{NAMES, Skill};
 pub use walls::{VAULT, WALL_NAMES, WALLS};
 pub use world::{BAT_TALL, Bat, Input, NET_Y, Phase, World};

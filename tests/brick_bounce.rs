@@ -70,6 +70,35 @@ fn no_ball_wanders_long_in_any_game() {
 }
 
 #[test]
+fn a_ball_walled_in_by_unbreakable_bricks_gets_out() {
+    let mut world = World::at_wall(3, 1, 5);
+    let mut plate = world.bricks[0].clone();
+    plate.kind = Kind::Solid;
+    let middle = vec2(640.0, 300.0);
+    for (across, down, half) in [
+        (0.0, -80.0, vec2(110.0, 10.0)),
+        (0.0, 80.0, vec2(110.0, 10.0)),
+        (-100.0, 0.0, vec2(10.0, 90.0)),
+        (100.0, 0.0, vec2(10.0, 90.0)),
+    ] {
+        plate.at = middle + vec2(across, down);
+        plate.half = half;
+        world.bricks.push(plate.clone());
+    }
+    // Only the box and one far brick, to keep the wall standing.
+    world.bricks.drain(1..world.bricks.len() - 4);
+    world.step(&LAUNCH, DT);
+    world.balls[0].at = middle;
+    world.balls[0].vel = vec2(200.0, -300.0);
+
+    let out = (0..60 * 12).any(|_| {
+        world.step(&Input::default(), DT);
+        world.returns > 0 || world.balls[0].at.y > BAT_Y - 60.0
+    });
+    assert!(out, "still at {}", world.balls[0].at);
+}
+
+#[test]
 fn the_same_seed_gives_the_same_game() {
     let [a, b] = [(); 2].map(|()| play(3, 9, Player::steady(3, 9)).0);
     assert_eq!((a.score, a.time), (b.score, b.time));

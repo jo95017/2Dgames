@@ -184,7 +184,7 @@ impl World {
             .bricks
             .iter()
             .enumerate()
-            .filter(|(_, brick)| brick.hits > 0)
+            .filter(|(_, brick)| brick.hits > 0 && !ball.slips_through(brick))
             .filter_map(|(i, brick)| {
                 let (normal, depth) = brick.touch(ball.at, BALL, ball.vel)?;
                 Some((i, normal, depth))

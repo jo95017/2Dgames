@@ -2,6 +2,7 @@
 
 use macroquad::math::Vec2;
 
+use super::bricks::Brick;
 use crate::shared::random::Random;
 
 /// Radius of a ball.
@@ -19,6 +20,10 @@ const LEAST: f32 = 0.06;
 /// ball is drawn down.
 const RESTLESS: f32 = 2.0;
 const HEAVY: f32 = 4.0;
+
+/// Seconds after which it slips through whatever cannot break, which may be all that
+/// holds it up.
+const SLIPPERY: f32 = 7.0;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ball {
@@ -67,8 +72,18 @@ impl Ball {
     pub fn tire(&mut self, dt: f32) {
         self.quiet += dt;
         if self.quiet > HEAVY {
-            self.vel.y += self.vel.length() * (self.quiet - HEAVY) * dt;
+            let most = (self.quiet - HEAVY) * dt;
+            let turn = self.vel.angle_between(Vec2::Y).clamp(-most, most);
+            self.vel = Vec2::from_angle(turn).rotate(self.vel);
+            // It tips over the top at once, since no path may be near flat.
+            if self.vel.y.abs() < self.vel.length() * STEEP {
+                self.vel.y = self.vel.y.abs();
+            }
         }
+    }
+
+    pub fn slips_through(&self, brick: &Brick) -> bool {
+        self.quiet > SLIPPERY && !brick.is_open()
     }
 
     /// Bends the path towards a place, but only onwards: it never turns back.

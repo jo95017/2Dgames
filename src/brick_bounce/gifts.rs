@@ -4,6 +4,12 @@ use macroquad::math::Vec2;
 
 use crate::shared::random::Random;
 
+/// Seconds that gifts last, and how many times a magnet holds a ball.
+pub const WIDE_TIME: f32 = 16.0;
+pub const SLOW_TIME: f32 = 11.0;
+pub const RUSH_TIME: f32 = 12.0;
+pub const MAGNET_CATCHES: u32 = 4;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GiftKind {
     Wide,
