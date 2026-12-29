@@ -79,18 +79,22 @@ fn gingham(ink: &mut Ink, base: Color, thread: Color, slid: f32) {
     }
 }
 
+/// The scalloped mat that the hero sits on.
+fn mat(ink: &mut Ink, middle: Vec2, scale: f32, turn: f32) {
+    for i in 0..22 {
+        let way = Vec2::from_angle(i as f32 / 22.0 * std::f32::consts::TAU + turn);
+        ink.circle(middle + way * 236.0 * scale, 30.0 * scale, TEAL);
+    }
+    ink.circle(middle, 240.0 * scale, TEAL);
+    ink.ring(middle, 222.0 * scale, 5.0 * scale, MINT);
+}
+
 pub fn title(ink: &mut Ink, time: f32) {
     gingham(ink, hex(0xffe9b0), hex(0xffb84d), time * 24.0);
 
     // A plate-sized mat behind the hero.
     let hero = vec2(868.0, 372.0 + 8.0 * (time * 1.8).sin());
-    let mat = vec2(868.0, 372.0);
-    for i in 0..22 {
-        let way = Vec2::from_angle(i as f32 / 22.0 * std::f32::consts::TAU + time * 0.05);
-        ink.circle(mat + way * 236.0, 30.0, TEAL);
-    }
-    ink.circle(mat, 240.0, TEAL);
-    ink.ring(mat, 222.0, 5.0, MINT);
+    mat(ink, vec2(868.0, 372.0), 1.0, time * 0.05);
 
     parade(ink, time);
 
@@ -497,15 +501,15 @@ fn result(
     sheets.total(ink, foot, size.x - 100.0, score);
 }
 
+/// The plate from the title, close up and large on its mat, to be clear when small.
 pub fn icon(ink: &mut Ink) {
     gingham(ink, hex(0xffe9b0), hex(0xffb84d), 20.0);
     let middle = vec2(WIDTH / 2.0, HEIGHT / 2.0);
-    ink.circle(middle, 330.0, INK);
-    ink.circle(middle, 316.0, TEAL);
-    let place = Place::new(middle + vec2(0.0, 70.0)).scaled(4.3, 4.3);
+    mat(ink, middle, 1.3, 0.0);
+    let place = Place::new(middle + vec2(0.0, 60.0)).scaled(4.2, 4.2);
     let pose = Pose {
-        mood: Mood::Joy,
-        pile: &FEAST[..16],
+        look: vec2(0.4, 0.7),
+        pile: &FEAST,
         ..Pose::default()
     };
     plate(&mut Pen::with(ink, place), &pose);
