@@ -136,9 +136,7 @@ impl Stage {
         Ink::fresh_buffers();
         clear_background(BLACK);
 
-        let scale = (screen_width() / WIDTH).min(screen_height() / HEIGHT);
-        let size = vec2(WIDTH, HEIGHT) * scale;
-        let corner = (vec2(screen_width(), screen_height()) - size) / 2.0;
+        let (corner, size) = letterbox();
 
         self.copy(corner, size);
 
@@ -206,6 +204,19 @@ impl Stage {
         self.next_capture += 1;
         Ok(self.next_capture < self.options.capture_at.len())
     }
+}
+
+/// Where the picture sits in the window: its corner and size.
+fn letterbox() -> (Vec2, Vec2) {
+    let scale = (screen_width() / WIDTH).min(screen_height() / HEIGHT);
+    let size = vec2(WIDTH, HEIGHT) * scale;
+    ((vec2(screen_width(), screen_height()) - size) / 2.0, size)
+}
+
+/// The mouse's place in the picture.
+pub fn pointer() -> Vec2 {
+    let (corner, size) = letterbox();
+    (Vec2::from(mouse_position()) - corner) / size * vec2(WIDTH, HEIGHT)
 }
 
 /// Writes a canvas image, whose first row is the top of the picture.

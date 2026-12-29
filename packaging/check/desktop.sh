@@ -1,8 +1,12 @@
 #!/bin/bash
 # Opens the installed desktop icon with the Raspberry Pi's window manager and file
 # manager, on a machine with no monitor, and checks that the game fills the screen.
-# Run it beside an unpacked and installed package. Pictures go in shots/.
+# Give it the name of a game whose package is installed. Pictures go in shots/.
 set -eu
+
+game="$1"
+# Linux keeps only 15 letters of a program's name.
+name="$(printf %.15s "$game")"
 
 here="$(cd "$(dirname "$0")" && pwd)"
 export XDG_RUNTIME_DIR; XDG_RUNTIME_DIR="$(mktemp -d)"
@@ -49,10 +53,10 @@ exec 3> "$XDG_RUNTIME_DIR/keys"
 wait_for grep -q connected shots/keys.log
 
 wait_for corner_is dark
-dbus-run-session pcmanfm "$HOME/Desktop/storm-petrel.desktop" > shots/pcmanfm.log 2>&1 &
+dbus-run-session pcmanfm "$HOME/Desktop/$game.desktop" > shots/pcmanfm.log 2>&1 &
 sleep 4
 grim shots/opened.png
-wait_for pgrep -x storm-petrel
+wait_for pgrep -x "$name"
 echo "The icon starts the game without asking."
 wait_for corner_is lit
 echo "It fills the screen."
@@ -63,5 +67,5 @@ grim shots/window.png
 echo F11 >&3
 wait_for corner_is lit
 echo "F11 leaves full screen and returns to it."
-pkill -x storm-petrel
+pkill -x "$name"
 rm shots/now.ppm

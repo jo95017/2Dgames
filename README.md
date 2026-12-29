@@ -12,7 +12,8 @@ Pi 5. They are native programs, not browser games.
 The design brief is in [docs/plans/storm-petrel.md](docs/plans/storm-petrel.md).
 
 A game's rules (`src/storm_petrel/`) are kept apart from its drawing, sound and keys
-(`src/petrel_view/`). `src/shared/` serves every game.
+(`src/petrel_view/`). `src/shared/` serves every game: `run.rs` is the window's
+loop, and `arcade.rs` is the title, scores, pause and endings around a new game.
 
 ## Setup
 
@@ -112,8 +113,8 @@ Raspberry Pi:
 
 ### Making a release
 
-Pushing a tag such as `v0.1.0` makes GitHub build the Raspberry Pi package, play it on
-clean Debian Bookworm and Trixie systems, open its icon on the desktop that the Pi uses
+Pushing a tag such as `v0.1.0` makes GitHub build a Raspberry Pi package for every game, play
+each on clean Debian Bookworm and Trixie systems, open its icon on the desktop that the Pi uses
 (`packaging/check/desktop.sh`), and publish it. The steps are in
 `.github/workflows/release.yml`.
 
@@ -127,6 +128,6 @@ nothing to regenerate: change the code and run the game. Colours are in
 The desktop icon is the exception: a photo-like render of the same aircraft, made by
 `blender -b -P tools/gen_icon.py -- packaging/storm-petrel/icon.png`.
 
-The sounds and music are synthesised by `python3 tools/gen_audio.py`, which needs numpy and
+Storm Petrel's sounds and music are synthesised by `python3 tools/gen_audio.py`, which needs numpy and
 ffmpeg. Name sounds to make only those: `python3 tools/gen_audio.py music_title`. The music
 is original: a brass march for the mission, whose broad second tune is also the title theme.

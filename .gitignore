@@ -13,3 +13,4 @@ __pycache__/
 .agents/AGENTS.md
 .claude/CLAUDE.md
 target/
+/package/

@@ -1,9 +1,16 @@
 //! Pieces every game in the set uses.
 
+pub mod arcade;
 pub mod audio;
+pub mod finish;
 pub mod ink;
+pub mod keys;
 pub mod lettering;
 pub mod options;
+pub mod random;
+pub mod run;
+pub mod scores;
+pub mod screens;
 pub mod stage;
 pub mod stats;
 

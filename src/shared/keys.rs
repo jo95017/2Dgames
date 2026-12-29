@@ -1,0 +1,95 @@
+//! The keys and mouse, as every game reads them.
+
+use macroquad::input::{
+    KeyCode, MouseButton, get_char_pressed, is_key_down, is_key_pressed, is_mouse_button_down,
+    is_mouse_button_pressed,
+};
+use macroquad::math::Vec2;
+
+/// What was pressed since the last frame, and what is held now.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Keys {
+    /// Held: -1 is left, 1 is right.
+    pub across: f32,
+    /// Held: -1 is down, 1 is up.
+    pub upward: f32,
+    /// Space, held or tapped.
+    pub fire: bool,
+    /// B or Shift, held or tapped.
+    pub second: bool,
+
+    pub up: bool,
+    pub down: bool,
+    pub left: bool,
+    pub right: bool,
+    pub space: bool,
+    /// Enter or Space.
+    pub confirm: bool,
+    /// Enter alone, where a finger still on Space must not choose.
+    pub enter: bool,
+    /// Escape or Backspace.
+    pub back: bool,
+    pub escape: bool,
+    pub backspace: bool,
+    /// Escape or P.
+    pub pause: bool,
+    pub mute: bool,
+    pub full_screen: bool,
+    /// A letter typed, as a capital.
+    pub letter: Option<u8>,
+
+    /// The mouse's place in the picture, in canvas units.
+    pub pointer: Vec2,
+    pub click: bool,
+    pub button: bool,
+}
+
+const FIRE: [KeyCode; 1] = [KeyCode::Space];
+const SECOND: [KeyCode; 3] = [KeyCode::B, KeyCode::LeftShift, KeyCode::RightShift];
+const ENTER: [KeyCode; 2] = [KeyCode::Enter, KeyCode::KpEnter];
+
+pub fn held(keys: &[KeyCode]) -> bool {
+    keys.iter().any(|&key| is_key_down(key))
+}
+
+pub fn tapped(keys: &[KeyCode]) -> bool {
+    keys.iter().any(|&key| is_key_pressed(key))
+}
+
+pub fn read(pointer: Vec2) -> Keys {
+    let axis = |plus: &[KeyCode], minus: &[KeyCode]| {
+        f32::from(u8::from(held(plus))) - f32::from(u8::from(held(minus)))
+    };
+
+    let mut letter = None;
+    while let Some(typed) = get_char_pressed() {
+        if typed.is_ascii_alphabetic() {
+            letter = Some(typed.to_ascii_uppercase() as u8);
+        }
+    }
+
+    Keys {
+        across: axis(&[KeyCode::Right, KeyCode::D], &[KeyCode::Left, KeyCode::A]),
+        upward: axis(&[KeyCode::Up, KeyCode::W], &[KeyCode::Down, KeyCode::S]),
+        // A tap shorter than a frame still counts.
+        fire: held(&FIRE) || tapped(&FIRE),
+        second: held(&SECOND) || tapped(&SECOND),
+        up: tapped(&[KeyCode::Up]),
+        down: tapped(&[KeyCode::Down]),
+        left: tapped(&[KeyCode::Left]),
+        right: tapped(&[KeyCode::Right]),
+        space: tapped(&FIRE),
+        confirm: tapped(&ENTER) || tapped(&FIRE),
+        enter: tapped(&ENTER),
+        back: tapped(&[KeyCode::Escape, KeyCode::Backspace]),
+        escape: tapped(&[KeyCode::Escape]),
+        backspace: tapped(&[KeyCode::Backspace]),
+        pause: tapped(&[KeyCode::Escape, KeyCode::P]),
+        mute: tapped(&[KeyCode::M]),
+        full_screen: tapped(&[KeyCode::F11]),
+        letter,
+        pointer,
+        click: is_mouse_button_pressed(MouseButton::Left),
+        button: is_mouse_button_down(MouseButton::Left),
+    }
+}

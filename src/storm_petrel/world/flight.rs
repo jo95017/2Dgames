@@ -5,11 +5,11 @@ use macroquad::math::{Vec2, vec2};
 use super::{
     DECK_HEIGHT, DOMES_BONUS, FATAL_IMPACT, PILOT_BONUS, Phase, SOFT_SINK, SOFT_SLIDE, World,
 };
+use crate::shared::random::noise;
 use crate::storm_petrel::Input;
 use crate::storm_petrel::aircraft::{self, Damage, Flight};
 use crate::storm_petrel::course::{DOMES, Stage};
 use crate::storm_petrel::events::{Blast, Event, Loss};
-use crate::storm_petrel::random::noise;
 
 impl World {
     /// The speed at which the aircraft hangs still, and the push from the wind.

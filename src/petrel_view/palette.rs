@@ -4,8 +4,8 @@ use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
 use crate::shared::ink::{hex, mix};
+use crate::shared::random::smoothstep;
 use crate::storm_petrel::course::{FINISH, Stage};
-use crate::storm_petrel::random::smoothstep;
 
 /// Inks that stay the same throughout: the paper, and everything printed on it.
 pub const PAPER: Color = hex(0xf6ead2);

@@ -95,8 +95,13 @@ fn parse(line: &str) -> Option<Entry> {
     })
 }
 
-/// The table's place in the user's data folder, if the system names one.
-pub fn default_file() -> Option<PathBuf> {
+/// A game's high-score file, if the system names a data folder.
+pub fn file(game: &str) -> Option<PathBuf> {
+    Some(data_folder(game)?.join("scores.txt"))
+}
+
+/// Where a game keeps what it remembers about its player.
+pub fn data_folder(game: &str) -> Option<PathBuf> {
     let folder = |name| {
         std::env::var_os(name)
             .map(PathBuf::from)
@@ -108,5 +113,5 @@ pub fn default_file() -> Option<PathBuf> {
     } else {
         folder("XDG_DATA_HOME").or_else(|| Some(folder("HOME")?.join(".local/share")))?
     };
-    Some(data.join("storm-petrel").join("scores.txt"))
+    Some(data.join(game))
 }

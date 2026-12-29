@@ -1,6 +1,6 @@
 #!/bin/sh
-# Checks that Storm Petrel can run here, then adds it to the applications
-# menu and the desktop.
+# Checks that @TITLE@ can run here, then adds it to the applications menu and the
+# desktop. packaging/package.sh fills in the names.
 set -eu
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -14,7 +14,7 @@ if [ "$(uname -s)-$(uname -m)" != "Linux-aarch64" ]; then
   exit 1
 fi
 
-missing="$(ldd "$DIR/storm-petrel" | grep 'not found' || true)"
+missing="$(ldd "$DIR/@SLUG@" | grep 'not found' || true)"
 if [ -n "$missing" ]; then
   echo "Some system libraries are missing or too old:" >&2
   echo "$missing" >&2
@@ -27,9 +27,9 @@ entry() {
   cat <<ENTRY
 [Desktop Entry]
 Type=Application
-Name=Storm Petrel
-Exec="$1/storm-petrel" --fullscreen
-Icon=$1/storm-petrel.png
+Name=@TITLE@
+Exec="$1/@SLUG@" --fullscreen
+Icon=$1/@SLUG@.png
 Terminal=false
 Categories=Game;
 ENTRY
@@ -38,7 +38,7 @@ ENTRY
 # The desktop asks before running any icon except a shortcut to the applications menu.
 # Everyone who uses this computer shares that menu, so the game it starts goes where only
 # the administrator can change it.
-home=/opt/storm-petrel
+home=/opt/@SLUG@
 menu=/usr/local/share/applications
 as_admin=sudo
 [ "$(id -u)" != 0 ] || as_admin=
@@ -46,26 +46,26 @@ as_admin=sudo
 install_for_everyone() {
   $as_admin rm -rf "$home" &&
     $as_admin mkdir -p "$home" "$menu" &&
-    $as_admin cp -r "$DIR/storm-petrel" "$DIR/storm-petrel.png" "$DIR/VERSION" "$DIR/assets" "$home/" &&
+    $as_admin cp -r "$DIR/@SLUG@" "$DIR/@SLUG@.png" "$DIR/VERSION" "$DIR/assets" "$home/" &&
     $as_admin chown -R root:root "$home" &&
     $as_admin chmod -R u=rwX,go=rX "$home" &&
-    entry "$home" | $as_admin tee "$menu/storm-petrel.desktop" > /dev/null &&
-    $as_admin chmod 644 "$menu/storm-petrel.desktop"
+    entry "$home" | $as_admin tee "$menu/@SLUG@.desktop" > /dev/null &&
+    $as_admin chmod 644 "$menu/@SLUG@.desktop"
 }
 
 desktop="$(xdg-user-dir DESKTOP 2>/dev/null || true)"
 [ -n "$desktop" ] || desktop="$HOME/Desktop"
 mkdir -p "$desktop"
-icon="$desktop/storm-petrel.desktop"
+icon="$desktop/@SLUG@.desktop"
 
-echo "Adding Storm Petrel to the applications menu. This may ask for your password."
+echo "Adding @TITLE@ to the applications menu. This may ask for your password."
 if install_for_everyone; then
   cat > "$icon" <<LINK
 [Desktop Entry]
 Type=Link
-Name=Storm Petrel
-Icon=$home/storm-petrel.png
-URL=$menu/storm-petrel.desktop
+Name=@TITLE@
+Icon=$home/@SLUG@.png
+URL=$menu/@SLUG@.desktop
 LINK
   echo "This folder and the download are no longer needed."
 else
@@ -76,5 +76,5 @@ else
 fi
 chmod 644 "$icon"
 
-echo "Installed $(cat "$DIR/VERSION"). Open Storm Petrel from the desktop, or run:"
-echo "  \"$home/storm-petrel\" --fullscreen"
+echo "Installed $(cat "$DIR/VERSION"). Open @TITLE@ from the desktop, or run:"
+echo "  \"$home/@SLUG@\" --fullscreen"

@@ -5,7 +5,7 @@
 
 use macroquad::prelude::*;
 
-use crate::storm_petrel::random::{Random, noise};
+use crate::shared::random::{Random, noise};
 
 const GRAIN: u16 = 256;
 

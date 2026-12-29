@@ -6,9 +6,9 @@ use macroquad::prelude::Color;
 use super::palette::{AMBER, Palette, TEAL, WHITE_HOT};
 use super::{SCENE, View};
 use crate::shared::ink::{Ink, fade, hex, mix};
+use crate::shared::random::{hash, noise, smoothstep};
 use crate::shared::stage::WIDTH;
 use crate::storm_petrel::course::Stage;
-use crate::storm_petrel::random::{hash, noise, smoothstep};
 
 /// How far each ridge moves for each unit the camera does, furthest first.
 const DEPTHS: [f32; 5] = [0.035, 0.08, 0.15, 0.25, 0.4];

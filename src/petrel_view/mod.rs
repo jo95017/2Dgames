@@ -4,7 +4,6 @@
 pub mod backdrop;
 pub mod controls;
 pub mod effects;
-pub mod finish;
 pub mod game;
 pub mod instruments;
 pub mod landscape;
@@ -16,13 +15,9 @@ pub mod sound;
 
 use macroquad::math::{Vec2, vec2};
 
-use crate::shared::stage::{HEIGHT, WIDTH};
+use crate::shared::stage::WIDTH;
 
-/// Height of the instrument panel along the bottom of the picture.
-pub const PANEL: f32 = 104.0;
-
-/// Bottom of the scene, where the panel starts.
-pub const SCENE: f32 = HEIGHT - PANEL;
+pub use crate::shared::screens::{PANEL, SCENE};
 
 /// Lowest height the camera shows, which is below the sea's surface.
 pub const LOWEST: f32 = -64.0;

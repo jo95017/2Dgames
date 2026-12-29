@@ -5,23 +5,26 @@ use std::path::PathBuf;
 
 use macroquad::math::{Vec2, vec2};
 
-use super::controls::Keys;
+use super::controls::{self, Keys};
 use super::effects::Effects;
 use super::instruments::{self, Panel};
 use super::machines::{self, Machines};
 use super::palette::Palette;
 use super::petrel::{Petrel, Pose};
-use super::screens::{Kit, MENU, Signature};
+use super::screens::{Kit, MENU};
 use super::sound::Sound;
 use super::{LOWEST, SCENE, View, backdrop, landscape};
 use crate::shared::ink::{Ink, fade};
 use crate::shared::lettering::Lettering;
 use crate::shared::options::Options;
+use crate::shared::random::{hash, noise};
+use crate::shared::run;
+pub use crate::shared::run::Wish;
+use crate::shared::scores::{self, Entry, Table};
+use crate::shared::screens::Signature;
 use crate::shared::stage::STEP;
 use crate::storm_petrel::aircraft::{CEILING, Damage, Flight, TOP_SPEED};
 use crate::storm_petrel::course::FINISH;
-use crate::storm_petrel::random::{hash, noise};
-use crate::storm_petrel::scores::{self, Entry, Table};
 use crate::storm_petrel::{Blast, Event, Input, Phase, World};
 
 pub const SCREENS: &str = "title, scores, mission, pause, debrief, gameover";
@@ -76,18 +79,34 @@ pub struct Game {
     full_screen: bool,
 }
 
-/// What the window should do after a frame.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Wish {
-    Nothing,
-    FullScreen(bool),
-    Quit,
+/// The game with its sound, as the window runs it.
+pub struct Show {
+    pub game: Game,
+    pub sound: Sound,
+}
+
+impl run::Show for Show {
+    fn update(&mut self, _pointer: Vec2, steps: u32) -> Wish {
+        self.game.update(&controls::read(), steps, &mut self.sound)
+    }
+
+    fn shake(&self) -> Vec2 {
+        self.game.shake()
+    }
+
+    fn draw_scene(&self, ink: &mut Ink) {
+        self.game.draw_scene(ink);
+    }
+
+    fn draw_front(&self, ink: &mut Ink) {
+        self.game.draw_front(ink);
+    }
 }
 
 impl Game {
     pub fn new(options: &Options) -> Result<Self, String> {
         let testing = options.autopilot || options.capture.is_some() || options.screen.is_some();
-        let file = scores::default_file();
+        let file = scores::file("storm-petrel");
         let table = file.as_deref().map(Table::load).unwrap_or_default();
 
         let mut game = Self {
@@ -180,10 +199,7 @@ impl Game {
     }
 
     fn end_screen(&self) -> Screen {
-        let signature = self.table.admits(self.world.score).then_some(Signature {
-            letters: *b"AAA",
-            cursor: 0,
-        });
+        let signature = self.table.admits(self.world.score).then(Signature::default);
         Screen::End {
             signature,
             place: None,
@@ -416,7 +432,7 @@ impl Game {
         };
         *age += dt;
 
-        let Some(name) = signature else {
+        let Some(signed) = signature else {
             if (keys.enter || keys.back) && *age > 0.5 {
                 sound.play("ui_select", 0.6);
                 self.screen = Screen::Title {
@@ -427,34 +443,17 @@ impl Game {
             return;
         };
 
-        if let Some(letter) = keys.letter {
-            name.letters[name.cursor] = letter;
-            name.cursor = (name.cursor + 1).min(name.letters.len() - 1);
+        if signed.edit(keys.letter, keys.up, keys.down, keys.left, keys.right) {
             sound.play("ui_move", 0.7);
+        }
+        if keys.letter.is_some() {
             return;
-        }
-
-        let turned = i32::from(keys.down) - i32::from(keys.up);
-        if turned != 0 {
-            let letter = &mut name.letters[name.cursor];
-            *letter = b'A' + (i32::from(*letter - b'A') + turned).rem_euclid(26) as u8;
-            sound.play("ui_move", 0.7);
-        }
-        if keys.left {
-            name.cursor = name.cursor.saturating_sub(1);
-        }
-        if keys.right {
-            name.cursor = (name.cursor + 1).min(name.letters.len() - 1);
         }
 
         if keys.enter && *age > 0.5 {
             sound.play("ui_select", 0.7);
             *place = self.table.insert(Entry {
-                name: name
-                    .letters
-                    .iter()
-                    .map(|&letter| char::from(letter))
-                    .collect(),
+                name: signed.name(),
                 score: self.world.score,
                 skill: self.world.skill.level,
             });
@@ -554,12 +553,15 @@ impl Game {
                 panel.draw_messages(ink, &self.view());
                 panel.draw(ink);
                 if let Some(item) = paused {
-                    self.kit().pause(ink, *item);
+                    self.kit().sheets().pause(ink, *item);
                 }
             }
             Screen::End {
                 signature, place, ..
-            } => self.kit().sign(ink, signature.as_ref(), *place, self.time),
+            } => self
+                .kit()
+                .sheets()
+                .sign(ink, signature.as_ref(), *place, self.time),
         }
         instruments::frame(ink);
     }

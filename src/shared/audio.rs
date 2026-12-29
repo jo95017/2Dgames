@@ -20,6 +20,16 @@ pub struct Audio {
 }
 
 impl Audio {
+    /// Plays nothing.
+    pub fn silent() -> Self {
+        Self {
+            manager: None,
+            sounds: HashMap::new(),
+            loops: HashMap::new(),
+            music: None,
+        }
+    }
+
     /// Loads every `.ogg` file in `dir`. A sound's name is its file name without the
     /// extension.
     pub fn load(dir: &Path, mute: bool) -> Self {

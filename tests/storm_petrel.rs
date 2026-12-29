@@ -1,9 +1,9 @@
 //! Storm Petrel's rules, played through the same input a player uses.
 
+use retro2d::shared::scores::{Entry, PLACES, Table};
 use retro2d::storm_petrel::aircraft::{self, Aircraft, Damage, Flight};
 use retro2d::storm_petrel::course::{FINISH, Stage};
 use retro2d::storm_petrel::enemies::Kind;
-use retro2d::storm_petrel::scores::{Entry, PLACES, Table};
 use retro2d::storm_petrel::weapons::bomb_target;
 use retro2d::storm_petrel::world::{DECK_HEIGHT, LIVES, SHIP_SPEED};
 use retro2d::storm_petrel::{Event, Input, Loss, Phase, World};

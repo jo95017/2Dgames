@@ -5,9 +5,9 @@ use macroquad::math::{Vec2, vec2};
 use super::palette::{AMBER, INK, Palette, TEAL, WHITE_HOT};
 use super::{SCENE, View};
 use crate::shared::ink::{Ink, fade, hex, mix};
+use crate::shared::random::{hash, noise};
 use crate::shared::stage::WIDTH;
 use crate::storm_petrel::course::{Course, Stage};
-use crate::storm_petrel::random::{hash, noise};
 
 const COLUMN: f32 = 10.0;
 const COLUMNS: usize = (WIDTH / COLUMN) as usize + 3;

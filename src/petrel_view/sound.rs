@@ -4,11 +4,11 @@ use macroquad::math::Vec2;
 
 use super::View;
 use crate::shared::audio::Audio;
+use crate::shared::random::hash;
 use crate::shared::stage::WIDTH;
 use crate::storm_petrel::aircraft::{LOW_FUEL, TOP_SPEED};
 use crate::storm_petrel::course::Stage;
 use crate::storm_petrel::enemies::Kind;
-use crate::storm_petrel::random::hash;
 use crate::storm_petrel::{Blast, Event, Phase, World};
 
 const LOOPS: [&str; 4] = ["engine_loop", "hover_loop", "wind_loop", "rotor_loop"];

@@ -1,8 +1,8 @@
 //! The mission's route: its stages, its landscape and where the enemy waits.
 
 use super::enemies::Kind;
-use super::random::{Random, hash, noise, smoothstep};
 use super::skill::Skill;
+use crate::shared::random::{Random, hash, noise, smoothstep};
 
 /// Distance between landscape samples.
 pub const SPACING: f32 = 20.0;

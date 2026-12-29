@@ -1,7 +1,9 @@
 //! Which keys do what.
 
-use macroquad::input::{KeyCode, get_char_pressed, is_key_down, is_key_pressed};
+use macroquad::input::KeyCode;
+use macroquad::math::Vec2;
 
+use crate::shared::keys;
 use crate::storm_petrel::Input;
 
 /// The keys pressed since the last frame, and those held now.
@@ -23,41 +25,26 @@ pub struct Keys {
     pub letter: Option<u8>,
 }
 
-const BOMB: [KeyCode; 3] = [KeyCode::B, KeyCode::LeftShift, KeyCode::RightShift];
-
 pub fn read() -> Keys {
-    let held = |keys: &[KeyCode]| keys.iter().any(|&key| is_key_down(key));
-    let pressed = |keys: &[KeyCode]| keys.iter().any(|&key| is_key_pressed(key));
-    let axis = |plus: &[KeyCode], minus: &[KeyCode]| {
-        f32::from(u8::from(held(plus))) - f32::from(u8::from(held(minus)))
-    };
-
-    let mut letter = None;
-    while let Some(typed) = get_char_pressed() {
-        if typed.is_ascii_alphabetic() {
-            letter = Some(typed.to_ascii_uppercase() as u8);
-        }
-    }
-
+    let keys = keys::read(Vec2::ZERO);
     Keys {
         flying: Input {
-            throttle: axis(&[KeyCode::Right, KeyCode::D], &[KeyCode::Left, KeyCode::A]),
-            climb: axis(&[KeyCode::Up, KeyCode::W], &[KeyCode::Down, KeyCode::S]),
-            // A tap shorter than a frame still counts.
-            cannon: held(&[KeyCode::Space]) || pressed(&[KeyCode::Space]),
-            bomb: held(&BOMB) || pressed(&BOMB),
-            eject: held(&[KeyCode::E]),
+            throttle: keys.across,
+            climb: keys.upward,
+            cannon: keys.fire,
+            bomb: keys.second,
+            eject: keys::held(&[KeyCode::E]),
         },
-        up: pressed(&[KeyCode::Up]),
-        down: pressed(&[KeyCode::Down]),
-        left: pressed(&[KeyCode::Left]),
-        right: pressed(&[KeyCode::Right]),
-        confirm: pressed(&[KeyCode::Enter, KeyCode::KpEnter, KeyCode::Space]),
-        enter: pressed(&[KeyCode::Enter, KeyCode::KpEnter]),
-        back: pressed(&[KeyCode::Escape, KeyCode::Backspace]),
-        pause: pressed(&[KeyCode::Escape, KeyCode::P]),
-        mute: pressed(&[KeyCode::M]),
-        full_screen: pressed(&[KeyCode::F11]),
-        letter,
+        up: keys.up,
+        down: keys.down,
+        left: keys.left,
+        right: keys.right,
+        confirm: keys.confirm,
+        enter: keys.enter,
+        back: keys.back,
+        pause: keys.pause,
+        mute: keys.mute,
+        full_screen: keys.full_screen,
+        letter: keys.letter,
     }
 }

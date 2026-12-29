@@ -10,9 +10,9 @@ use super::View;
 use super::palette::{AMBER, INK, PAPER, Palette, RUST, WHITE_HOT};
 use crate::shared::ink::{Ink, Place, fade, mix};
 use crate::shared::lettering::{Lettering, Style};
+use crate::shared::random::{Random, hash};
 use crate::storm_petrel::aircraft::{Damage, Flight, SONIC_SPEED};
 use crate::storm_petrel::course::Stage;
-use crate::storm_petrel::random::{Random, hash};
 use crate::storm_petrel::{Blast, Event, Phase, World};
 
 /// The most particles alive at once.

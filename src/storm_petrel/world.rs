@@ -9,10 +9,10 @@ use super::aircraft::{self, Aircraft, Flight};
 use super::course::{Course, FINISH, Stage};
 use super::enemies::{Enemy, Kind};
 use super::events::{Event, Loss};
-use super::random::Random;
 use super::skill::Skill;
 use super::weapons::{Bomb, Missile, Shot};
 use super::{Input, autopilot};
+use crate::shared::random::Random;
 
 /// Aircraft, and pilots, at the start of a game.
 pub const LIVES: u32 = 3;

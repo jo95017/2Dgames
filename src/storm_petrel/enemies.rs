@@ -3,9 +3,9 @@
 use macroquad::math::{Vec2, vec2};
 
 use super::course::Course;
-use super::random::Random;
 use super::skill::Skill;
 use super::weapons::MISSILE_SPEED;
+use crate::shared::random::Random;
 
 /// Seconds of warning before a gun fires.
 pub const WINDUP: f32 = 0.45;

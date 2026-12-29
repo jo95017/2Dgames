@@ -44,3 +44,5 @@
 - Each part of a frame is drawn from its own buffers, so that a Raspberry Pi's processor need
   not wait for its graphics chip. At 1920x1080 that raised 55 frames a second to a steady 60.
 - The Raspberry Pi draws at 1920x1080 again, like every other computer.
+- Groundwork for more games: a shared window loop, menus, high scores, sound tools and
+  packaging. Storm Petrel looks and plays as before.

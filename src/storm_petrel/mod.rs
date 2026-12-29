@@ -10,8 +10,6 @@ pub mod autopilot;
 pub mod course;
 pub mod enemies;
 pub mod events;
-pub mod random;
-pub mod scores;
 pub mod skill;
 pub mod weapons;
 pub mod world;
