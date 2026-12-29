@@ -1,6 +1,6 @@
 """Render Storm Petrel's desktop icon: the Petrel against a storm.
 
-    blender -b -P tools/gen_icon.py -- packaging/storm-petrel/icon.png [size]
+    blender -b -P tools/gen_icon.py -- packaging/storm-petrel/storm-petrel.png [size]
 
 Everything is modelled here; nothing is downloaded. The game itself is drawn flat, but
 an icon is small, so this one is lit and rendered as if it were a photograph.

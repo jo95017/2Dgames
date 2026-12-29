@@ -46,3 +46,9 @@
 - The Raspberry Pi draws at 1920x1080 again, like every other computer.
 - Groundwork for more games: a shared window loop, menus, high scores, sound tools and
   packaging. Storm Petrel looks and plays as before.
+- Word Rocket: guess a word letter by letter to build and launch a rocket.
+- Clean Plate: shoot bins at the treats and catch the vegetables.
+- Brick Bounce: bat and ball against eight walls and a vault.
+- Gem Drop: line up gems to win back the jewels of a crown.
+- Playground Tag: gather marbles while somebody else is it, with children you can name.
+- Each game has its own releases, icon and installer.

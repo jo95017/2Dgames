@@ -9,6 +9,10 @@ Pi 5. They are native programs, not browser games.
 |------|--------|
 | **Storm Petrel**: fly a jump jet from a carrier through a hostile island chain and back | Released |
 | **Word Rocket**: guess the word, letter by letter, to build a rocket and launch it | Built, not yet released |
+| **Clean Plate**: a gliding plate that shoots bins at the treats and catches the vegetables | Built, not yet released |
+| **Brick Bounce**: bat and ball against eight walls and a vault | Built, not yet released |
+| **Gem Drop**: swap gems to line them up, and win back the jewels of a crown | Built, not yet released |
+| **Playground Tag**: gather marbles in the playground while somebody else is it | Built, not yet released |
 
 The design briefs are in [docs/plans/](docs/plans/).
 
@@ -32,6 +36,16 @@ That installs the game in `/opt/storm-petrel`, which may need your password, and
 the applications menu and the desktop. The game starts full screen. To update, run the same three commands
 again. High scores are kept elsewhere and survive.
 
+Once another game in the table is released it installs the same way, under its own name.
+Put that name, such as `clean-plate`, in the first line:
+
+```sh
+game=clean-plate
+wget -O $game-pi5.tar.gz https://github.com/jo95017/2Dgames/releases/download/$game/$game-pi5.tar.gz
+tar xf $game-pi5.tar.gz
+./$game/install.sh
+```
+
 ### From source
 
 Install [Rust](https://rustup.rs). On Raspberry Pi OS, also install:
@@ -40,7 +54,7 @@ Install [Rust](https://rustup.rs). On Raspberry Pi OS, also install:
 sudo apt install build-essential pkg-config libasound2-dev
 ```
 
-The game draws at 1920x1080, which a Raspberry Pi 5 keeps at a steady 60 frames a second. If
+The games draw at 1920x1080, which a Raspberry Pi 5 keeps at a steady 60 frames a second. If
 it runs slowly on another computer, try `--render-scale 1`, which draws at 1280x720.
 
 ## Usage
@@ -49,6 +63,14 @@ it runs slowly on another computer, try `--render-scale 1`, which draws at 1280x
 cargo run --release --bin storm-petrel
 cargo run --release --bin storm-petrel -- --help
 ```
+
+Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`,
+`brick-bounce`, `gem-drop` or `playground-tag`. Each has five skills, chosen on its title
+screen. Skill 1 is meant for a player of 6 or 7. P or Esc pauses, M mutes and F11 fills the
+screen, except where a game below says otherwise.
+
+High scores are kept in `~/Library/Application Support/<game>/` on macOS, and in
+`$XDG_DATA_HOME/<game>/` or `~/.local/share/<game>/` on Linux.
 
 ### Storm Petrel
 
@@ -88,9 +110,6 @@ Harbour, and land back on the ship beyond the storm.
 - **Landing:** slow right down over the deck, which then holds you level with the ship, and
   tap down. Both landing gauges must be green.
 
-High scores are kept in `~/Library/Application Support/storm-petrel/` on macOS, and in
-`$XDG_DATA_HOME/storm-petrel/` or `~/.local/share/storm-petrel/` on Linux.
-
 ### Word Rocket
 
 Guess a hidden word to launch a rocket to the next world, eight times over. Each right letter
@@ -110,6 +129,67 @@ At skill 1 the words have three or four letters, a picture and their first lette
 Skill 5 has long words, a five-step countdown and only the kind of word as a clue. The words
 are in `src/word_rocket/words.rs`.
 
+### Clean Plate
+
+Glide up the dinner table for five courses, then take a wedding cake apart.
+
+| Key | Action |
+|-----|--------|
+| Arrows, or W, A, S and D | Glide |
+| Space | Fire a bin. At skills 1 and 2, hold it to keep firing |
+
+- **Vegetables:** touch them to catch them. A bin that hits one wastes it and ends your run.
+- **Treats:** shoot them. One that lands on the plate cracks it and spills half your pile.
+- **Lunchboxes:** touch one to bank the pile. A bigger pile is worth more for each vegetable.
+- **From skill 3:** sudden moves can topple a tall pile, and ice cream melts into slippery
+  puddles.
+
+### Brick Bounce
+
+Clear eight walls, then break into the vault.
+
+| Key | Action |
+|-----|--------|
+| Mouse, or left and right arrows, or A and D | Move the bat |
+| Click, Space or Enter | Launch the ball |
+
+- **Aim:** where the ball meets the bat decides where it goes.
+- **Points:** each brick hit before the ball comes back to the bat is worth more than the last.
+- **Gifts:** catch what falls from the bricks: a wide bat, three balls, a slow ball, a magnet
+  or a net. At skills 4 and 5 one more makes the ball quicker and every brick count double.
+- **The net:** at skills 1 to 3 it catches the first few balls you miss.
+
+### Gem Drop
+
+Swap neighbouring gems to line up three of a colour, or four at skills 4 and 5. Seven levels
+ask for gems of a colour, for the ice to be broken, or for keys to be brought to the bottom.
+There is no clock, only a number of moves.
+
+| Key | Action |
+|-----|--------|
+| Mouse | Click a gem and then its neighbour, or drag one onto the other |
+| Arrows, then Space or Enter | Choose a gem. The next arrow swaps it |
+
+- **Bigger matches** make special gems: one clears a line, one bursts, and one clears a colour.
+- **Hints:** wait a little and a possible move is shown.
+- **Out of moves:** that costs a heart, and the level starts again.
+
+### Playground Tag
+
+Five children play tag around a playground. Gather marbles while somebody else is it. When
+you are it, tag someone else.
+
+| Key | Action |
+|-----|--------|
+| Arrows, or W, A, S and D | Run. Press early and the turn is remembered |
+| Space | Dash |
+
+- **Names:** choose NAMES on the title screen to name all five children. The names are kept,
+  on this computer only.
+- **Stars:** being tagged costs one. So does staying it for too long, or being it when the
+  bell rings.
+- **The others:** each has a nature of its own, so watch who does what.
+
 ### Checking pictures and speed
 
 To check a picture without watching the window, save frames at chosen game times:
@@ -120,7 +200,8 @@ cargo run --release --bin storm-petrel -- --mute --screen debrief --capture end.
 ```
 
 `--screen` takes `title`, `scores`, `mission`, `pause`, `debrief` or `gameover`. The last
-two play a whole game first, to have a real result to show. High scores are not saved in a
+two play a whole game first, to have a real result to show. The other games take `title`,
+`scores`, `play`, `pause`, `won`, `lost` or `icon`. High scores are not saved in a
 run with `--autopilot`, `--capture` or `--screen`.
 
 `--stats` prints the frames a second, the CPU time and the number of draw batches when the
@@ -141,14 +222,19 @@ Debian Bookworm and Trixie systems, open its icon on the desktop that the Pi use
 
 ### Art and sound
 
-Storm Petrel has no picture files. Shapes, lettering and paper grain are drawn by the code
-in `src/petrel_view/`, `src/shared/ink.rs` and `src/shared/lettering.rs`, so there is
+The games have no picture files. In Storm Petrel, shapes, lettering and paper grain are
+drawn by the code in `src/petrel_view/`, `src/shared/ink.rs` and `src/shared/lettering.rs`, so there is
 nothing to regenerate: change the code and run the game. Colours are in
 `src/petrel_view/palette.rs`.
 
 The desktop icon is the exception: a photo-like render of the same aircraft, made by
-`blender -b -P tools/gen_icon.py -- packaging/storm-petrel/icon.png`.
+`blender -b -P tools/gen_icon.py -- packaging/storm-petrel/storm-petrel.png`.
+The other games draw their own: `python3 tools/make_icon.py clean-plate` needs Pillow and a
+release build.
 
 Storm Petrel's sounds and music are synthesised by `python3 tools/gen_audio.py`, which needs numpy and
 ffmpeg. Name sounds to make only those: `python3 tools/gen_audio.py music_title`. The music
 is original: a brass march for the mission, whose broad second tune is also the title theme.
+
+Every other game has a sound script of its own, such as `tools/clean_plate_audio.py`, which
+works the same way. They share the instruments in `tools/synth.py`.
