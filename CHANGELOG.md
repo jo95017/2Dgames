@@ -32,3 +32,5 @@
   worth more than harmless ones.
 - A ready-built Raspberry Pi 5 package, made and tried out by GitHub for each version tag.
 - A photo-like desktop icon, rendered in Blender: the Petrel against a thunderstorm.
+- On the Raspberry Pi the game now fills the screen when it starts, instead of opening as a
+  small window in the corner, and its desktop icon starts it without asking first.

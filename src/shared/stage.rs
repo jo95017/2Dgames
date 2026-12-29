@@ -22,6 +22,9 @@ const MAX_STEPS_PER_FRAME: u32 = 5;
 /// Steps per frame while racing towards a capture time.
 const CAPTURE_STEPS_PER_FRAME: u32 = 8;
 
+/// Frames drawn before a Linux window goes full screen.
+const SETTLED: u32 = 10;
+
 /// Frames to wait for a capture that is still all black before giving up.
 const CAPTURE_PATIENCE: u32 = 10;
 
@@ -31,7 +34,9 @@ pub fn window_conf(title: &str, options: &Options) -> Conf {
         window_width: WIDTH as i32,
         window_height: HEIGHT as i32,
         high_dpi: true,
-        fullscreen: options.fullscreen,
+        // On Wayland a window that opens full screen gets stuck at its windowed size, so
+        // there it opens as a window and `Stage::present` fills the screen soon after.
+        fullscreen: options.fullscreen && !cfg!(target_os = "linux"),
         platform: Platform {
             // Raspberry Pi OS runs a Wayland desktop.
             linux_backend: LinuxBackend::WaylandWithX11Fallback,
@@ -49,6 +54,7 @@ pub struct Stage {
     steps_done: u64,
     next_capture: usize,
     frames_waited: u32,
+    frames_shown: u32,
 }
 
 impl Stage {
@@ -66,6 +72,7 @@ impl Stage {
             steps_done: 0,
             next_capture: 0,
             frames_waited: 0,
+            frames_shown: 0,
         }
     }
 
@@ -101,6 +108,11 @@ impl Stage {
     /// Shows the canvas in the window and saves it when a capture is due. Returns
     /// false once the last capture has been saved.
     pub fn present(&mut self) -> Result<bool, String> {
+        self.frames_shown += 1;
+        if cfg!(target_os = "linux") && self.options.fullscreen && self.frames_shown == SETTLED {
+            set_fullscreen(true);
+        }
+
         set_default_camera();
         clear_background(BLACK);
 

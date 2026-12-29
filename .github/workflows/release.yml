@@ -25,6 +25,7 @@ jobs:
           mkdir -p package/storm-petrel/assets
           cp target/release/storm-petrel packaging/storm-petrel/* package/storm-petrel/
           cp -r assets/storm-petrel package/storm-petrel/assets/
+          echo "Storm Petrel $GITHUB_REF_NAME" > package/storm-petrel/VERSION
           tar -C package -czf storm-petrel-pi5.tar.gz storm-petrel
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -54,8 +55,9 @@ jobs:
         run: |
           tar xf storm-petrel-pi5.tar.gz
           ./storm-petrel/install.sh
-          grep Exec "$HOME/Desktop/storm-petrel.desktop"
-          timeout 300 xvfb-run -s "-screen 0 1280x720x24" ./storm-petrel/storm-petrel \
+          cat /usr/local/share/applications/storm-petrel.desktop
+          test -z "$(find /opt/storm-petrel ! -user root -o -perm /022)"
+          timeout 300 xvfb-run -s "-screen 0 1280x720x24" /opt/storm-petrel/storm-petrel \
             --autopilot --mute --render-scale 1 --stats --capture shot.png --at 5,60
           ls -l shot*.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -64,9 +66,35 @@ jobs:
           path: shot*.png
           if-no-files-found: error
 
+  # Raspberry Pi OS's desktop is labwc and pcmanfm. This opens the icon as a player does.
+  desktop:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends labwc pcmanfm grim wayvnc wlr-randr \
+            python3 procps dbus-daemon shared-mime-info libasound2t64 libgl1 libegl1 \
+            libgl1-mesa-dri libxkbcommon0 libwayland-egl1
+      - run: |
+          tar xf storm-petrel-pi5.tar.gz
+          ./storm-petrel/install.sh
+          packaging/check/desktop.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pictures-desktop
+          path: shots
+
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: try
+    needs: [try, desktop]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
