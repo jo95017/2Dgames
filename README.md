@@ -136,6 +136,8 @@ Glide up the dinner table for five courses, then take a wedding cake apart.
 - **Vegetables:** touch them to catch them. A bin that hits one wastes it and ends your run.
 - **Treats:** shoot them. One that lands on the plate cracks it and spills half your pile.
 - **Lunchboxes:** touch one to bank the pile. A bigger pile is worth more for each vegetable.
+- **The cake:** bin it tier by tier. After two minutes it runs out of vegetables and its
+  treats are worth nothing.
 - **From skill 3:** sudden moves can topple a tall pile, and ice cream melts into slippery
   puddles.
 
@@ -199,7 +201,7 @@ Defend a moon base from eight waves of invaders and then their mothership.
   except at skill 1, where that only costs a cannon.
 - **Shields:** they crumble from both sides, so your own shots wear them away too.
 - **The bonus ship:** shoot it for the power it carries: a double shot, whole shields, a slow
-  march or a spare cannon.
+  march or a spare cannon. No more than five come in a wave.
 - **From skill 3:** hawks leave the line and dive at you, after a warning.
 
 ### Checking pictures and speed

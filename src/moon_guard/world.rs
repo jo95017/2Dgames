@@ -90,6 +90,8 @@ pub struct World {
     pub(super) until_bomb: f32,
     until_dive: f32,
     pub(super) until_ship: f32,
+    /// Bonus ships that have come in this wave.
+    pub(super) ships: u32,
     pub(super) next_id: u32,
     pub(super) random: Random,
     pub(super) events: Vec<Event>,
@@ -131,6 +133,7 @@ impl World {
             until_bomb: 0.0,
             until_dive: 0.0,
             until_ship: 0.0,
+            ships: 0,
             next_id: 0,
             random: Random::new(seed),
             events: Vec::new(),
@@ -150,6 +153,7 @@ impl World {
         }
         self.shots.clear();
         self.bombs.clear();
+        self.ships = 0;
         self.until_beat = 0.0;
         self.until_bomb = 1.0;
         self.until_dive = self.skill.dives.unwrap_or(0.0) * 0.6;

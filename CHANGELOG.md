@@ -61,3 +61,6 @@
 - One script, `packaging/install-all.sh`, installs or updates every game on a Raspberry Pi.
 - Every game starts at the skill level last chosen on its title screen.
 - All seven games are released.
+- Moon Guard and Clean Plate no longer pay for refusing to play. A cannon parked in a corner
+  at skill 1 could score for ever; now at most five bonus ships come in a wave. The wedding
+  cake's food is worth nothing once the cake has stood for two minutes.

@@ -101,7 +101,12 @@ impl World {
             return;
         }
         self.foods.swap_remove(i);
-        let points = self.earn(kind.worth());
+        let worth = if self.cake_is_stale() {
+            0
+        } else {
+            kind.worth()
+        };
+        let points = self.earn(worth);
         self.events.push(Event::Binned { at, kind, points });
     }
 

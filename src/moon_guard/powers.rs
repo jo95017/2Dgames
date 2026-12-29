@@ -10,6 +10,10 @@ use crate::shared::stage::WIDTH;
 /// Height of the bonus ship's lane.
 const SHIP_LANE: f32 = 72.0;
 
+/// Bonus ships in a wave. Without an end to them, a parked cannon that shoots each one it
+/// is under earns spare cannons as fast as it loses them, and scores for ever.
+const SHIPS: u32 = 5;
+
 /// Seconds a power waits on the ground.
 const REST: f32 = 6.0;
 
@@ -64,13 +68,14 @@ impl Capsule {
 
 impl World {
     pub(super) fn call_ship(&mut self, dt: f32) {
-        if self.ship.is_some() || self.capsule.is_some() {
+        if self.ship.is_some() || self.capsule.is_some() || self.ships == SHIPS {
             return;
         }
         self.until_ship -= dt;
         if self.until_ship > 0.0 {
             return;
         }
+        self.ships += 1;
         self.until_ship = self.random.range(14.0, 20.0);
         let way = if self.random.unit() < 0.5 { -1.0 } else { 1.0 };
         self.ship = Some(Ship {

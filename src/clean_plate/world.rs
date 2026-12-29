@@ -28,6 +28,10 @@ const PUDDLE: Vec2 = vec2(62.0, 40.0);
 /// Seconds of sliding after a puddle.
 const SLIDE: f32 = 0.2;
 
+/// Seconds after which the cake serves treats alone, and they are worth nothing. Without an
+/// end to its points it would pay to leave the cake standing.
+const CAKE_TIME: f32 = 120.0;
+
 /// Seconds before ice cream leaves its puddle.
 const MELT_TIME: f32 = 1.1;
 
@@ -227,6 +231,11 @@ impl World {
         food.kind.is_treat() && meets(at, food.pos, self.skill.hurt)
     }
 
+    /// Whether the cake has been left standing too long to give points for its food.
+    fn cake_is_stale(&self) -> bool {
+        self.phase == Phase::Cake && self.course_time > CAKE_TIME
+    }
+
     pub fn step(&mut self, input: &Input, dt: f32) {
         self.time += dt;
         self.course_time += dt;
@@ -352,6 +361,7 @@ impl World {
 
     /// Sends what is due, and moves from course to course.
     fn go_on(&mut self, dt: f32) {
+        let treats_only = self.cake_is_stale();
         let Some(waves) = &mut self.waves else {
             return;
         };
@@ -376,6 +386,7 @@ impl World {
         for arrival in waves.step(dt, &self.skill, self.course, hungry) {
             match arrival {
                 Arrival::Lunchbox { x } => self.put_lunchbox(x, -60.0),
+                Arrival::Food { kind, .. } if treats_only && !kind.is_treat() => {}
                 Arrival::Food { kind, x, roll } => {
                     self.serve(kind, from.unwrap_or(vec2(x, -50.0)), x);
                     if let (Some(roll), Some(food)) = (roll, self.foods.last_mut()) {
