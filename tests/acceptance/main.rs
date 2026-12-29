@@ -54,7 +54,7 @@ fn fighters_come_from_ahead_and_fly_straight_past() {
                     fighter.vel
                 );
             }
-            if events.iter().any(|e| matches!(e, Event::Fighters { .. })) {
+            if events.iter().any(|e| matches!(e, Event::Fighters)) {
                 for fighter in fighters().filter(|f| f.age < 0.05) {
                     seen += 1;
                     assert!(
