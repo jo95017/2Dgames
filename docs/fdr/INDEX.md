@@ -1,4 +1,11 @@
 # Feature Decision Records
 
-| # | Feature | Date |
-|---|---------|------|
+| # | Feature | Status | Last reviewed |
+|---|---------|--------|---------------|
+| [FDR-001](FDR-001-playground-tag.md) | Playground Tag | Active | 2026-12-29 |
+| [FDR-002](FDR-002-moon-guard.md) | Moon Guard | Active | 2026-12-29 |
+| [FDR-003](FDR-003-clean-plate.md) | Clean Plate | Active | 2026-12-29 |
+| [FDR-004](FDR-004-brick-bounce.md) | Brick Bounce | Active | 2026-12-29 |
+| [FDR-005](FDR-005-gem-drop.md) | Gem Drop | Active | 2026-12-29 |
+| [FDR-006](FDR-006-word-rocket.md) | Word Rocket | Active | 2026-12-29 |
+| [FDR-007](FDR-007-storm-petrel.md) | Storm Petrel | Active | 2026-12-29 |
