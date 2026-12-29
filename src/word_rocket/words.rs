@@ -76,7 +76,7 @@ const BRIGHT: &[Group] = &[
         "BANANA", "BISCUIT", "CARROT", "CHEESE", "CHERRY", "PANCAKE", "POTATO", "TOMATO",
     ]),
     (Clue::Kind("AT SCHOOL"), &[
-        "LESSON", "LIBRARY", "NUMBER", "PAINT", "PENCIL", "PICTURE", "RULER", "TEACHER",
+        "CRAYON", "LESSON", "LIBRARY", "PENCIL", "PUPIL", "READING", "RULER", "TEACHER",
     ]),
     (Clue::Kind("A PLACE"), &[
         "BRIDGE", "CASTLE", "FOREST", "GARDEN", "HARBOUR", "ISLAND", "MARKET", "STATION",
