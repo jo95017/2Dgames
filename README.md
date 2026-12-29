@@ -25,27 +25,20 @@ loop, and `arcade.rs` is the title, scores, pause and endings around a new game.
 
 ### Raspberry Pi 5
 
-There is nothing to build. In a terminal on the 64-bit Raspberry Pi OS desktop:
+There is nothing to build. In a terminal on the 64-bit Raspberry Pi OS desktop, this
+downloads the newest release of every game and installs it:
 
 ```sh
-wget -O storm-petrel-pi5.tar.gz https://github.com/jo95017/2Dgames/releases/latest/download/storm-petrel-pi5.tar.gz
-tar xf storm-petrel-pi5.tar.gz
-./storm-petrel/install.sh
+wget -O install-all.sh https://raw.githubusercontent.com/jo95017/2Dgames/main/packaging/install-all.sh
+sh install-all.sh
 ```
 
-That installs the game in `/opt/storm-petrel`, which may need your password, and adds it to
-the applications menu and the desktop. The game starts full screen. To update, run the same three commands
-again. High scores are kept elsewhere and survive.
+For only some of the games, name them: `sh install-all.sh clean-plate gem-drop`. The names
+are under [Usage](#usage).
 
-The other games marked as released install the same way, each under its own name.
-Put that name, such as `clean-plate`, in the first line:
-
-```sh
-game=clean-plate
-wget -O $game-pi5.tar.gz https://github.com/jo95017/2Dgames/releases/download/$game/$game-pi5.tar.gz
-tar xf $game-pi5.tar.gz
-./$game/install.sh
-```
+Each game goes in a folder of its own in `/opt`, which may need your password, and is added
+to the applications menu and the desktop. Games start full screen. To update, run
+`sh install-all.sh` again. High scores are kept elsewhere and survive.
 
 ### From source
 

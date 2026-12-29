@@ -58,3 +58,4 @@
   its own icon in the Mac's Dock.
 - Playground Tag is played in open playgrounds instead of mazes. Children run freely in any
   direction, and whoever is it comes for a player who hangs about in one place.
+- One script, `packaging/install-all.sh`, installs or updates every game on a Raspberry Pi.
