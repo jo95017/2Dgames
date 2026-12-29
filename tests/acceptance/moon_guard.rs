@@ -87,10 +87,10 @@ fn bomb_the_cannon(world: &mut World) {
 fn the_invaders_march_sideways_and_at_the_edge_step_down_and_turn() {
     for level in SKILLS {
         let mut world = wave(level, 1);
-        let start = world.squads[0].clone();
+        let start = world.squads[0];
         let (mut turned, mut low) = (false, start.at.y);
         for _ in 0..(120.0 / DT) as u32 {
-            let before = world.squads[0].clone();
+            let before = world.squads[0];
             march(&mut world, DT * 1.5);
             let now = &world.squads[0];
             for invader in &world.invaders {
