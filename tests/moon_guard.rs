@@ -160,7 +160,7 @@ fn measure() {
 
 #[test]
 fn a_steady_player_wins_at_every_skill() {
-    // Measured over 40 games: 40 won at skills 1 to 4, and 38 at skill 5.
+    // Measured over 40 games: 40 won at skills 1 to 4, and 36 at skill 5.
     for level in 1..=5 {
         let games = (0..12).map(|seed| play(level, seed, World::autopilot));
         let won = games.filter(|game| game.won).count();
@@ -171,7 +171,7 @@ fn a_steady_player_wins_at_every_skill() {
 
 #[test]
 fn skill_five_is_a_fight_for_a_decent_player_and_skill_one_is_not() {
-    // Measured over 40 games: 40 won at skill 1, and 25 at skill 5.
+    // Measured over 40 games: 40 won at skill 1, and 30 at skill 5.
     let won = |level| {
         let games = (0..20).map(|seed| {
             let mut player = Player::decent(seed);
