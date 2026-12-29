@@ -5,11 +5,11 @@ use macroquad::math::{Vec2, vec2};
 use super::fire::{Bomb, Shot};
 use super::invaders::{self, Dive, Invader, Kind, Squad};
 use super::mothership::Mothership;
-use super::powers::{Capsule, DOUBLE, Power, SLOW, Ship};
+use super::powers::{Capsule, Ship};
 use super::shields::{SHIELDS, Shield};
 use super::skill::Skill;
 use super::waves::{self, WAVES};
-use super::{CANNON_Y, Event, GROUND, Input, LANDING};
+use super::{CANNON_Y, Event, Input, LANDING};
 use crate::shared::random::Random;
 use crate::shared::stage::WIDTH;
 
@@ -27,9 +27,6 @@ const OVER: f32 = 3.2;
 
 /// The shortest time between two beats.
 const QUICKEST: f32 = 0.13;
-
-/// Height of the bonus ship's lane.
-const SHIP_LANE: f32 = 72.0;
 
 /// Seconds the mothership goes without an escort before it launches another.
 const ALONE: f32 = 5.0;
@@ -92,7 +89,7 @@ pub struct World {
     until_beat: f32,
     pub(super) until_bomb: f32,
     until_dive: f32,
-    until_ship: f32,
+    pub(super) until_ship: f32,
     pub(super) next_id: u32,
     pub(super) random: Random,
     pub(super) events: Vec<Event>,
@@ -220,13 +217,13 @@ impl World {
 
     pub fn step(&mut self, input: &Input, dt: f32) {
         self.since += dt;
-        for left in [
-            &mut self.reload,
-            &mut self.double,
-            &mut self.slow,
-            &mut self.cannon.safe,
-        ] {
-            *left = (*left - dt).max(0.0);
+        let count = |left: &mut f32| *left = (*left - dt).max(0.0);
+        count(&mut self.reload);
+        count(&mut self.cannon.safe);
+        if self.phase == Phase::Fighting {
+            // No power is wasted while there is nobody to use it on.
+            count(&mut self.double);
+            count(&mut self.slow);
         }
 
         let playing = !matches!(self.phase, Phase::Down | Phase::Won | Phase::Over);
@@ -461,83 +458,5 @@ impl World {
         } else {
             self.enter(Phase::Down);
         }
-    }
-
-    fn call_ship(&mut self, dt: f32) {
-        if self.ship.is_some() || self.capsule.is_some() {
-            return;
-        }
-        self.until_ship -= dt;
-        if self.until_ship > 0.0 {
-            return;
-        }
-        self.until_ship = self.random.range(14.0, 20.0);
-        let way = if self.random.unit() < 0.5 { -1.0 } else { 1.0 };
-        self.ship = Some(Ship {
-            at: vec2(WIDTH / 2.0 - way * (WIDTH / 2.0 + Ship::HALF.x), SHIP_LANE),
-            way,
-            cargo: self.choose_cargo(),
-        });
-        self.events.push(Event::ShipCame);
-    }
-
-    /// Something that would help now.
-    fn choose_cargo(&mut self) -> Power {
-        let whole = Shield::new(0).pieces() * SHIELDS as u32;
-        let left: u32 = self.shields.iter().map(Shield::pieces).sum();
-        let mut useful = vec![Power::Double, Power::Slow];
-        if left * 5 < whole * 4 {
-            useful.push(Power::Repair);
-        }
-        if self.cannons < self.skill.cannons {
-            useful.push(Power::Spare);
-        }
-        useful[(self.random.unit() * useful.len() as f32) as usize]
-    }
-
-    fn fly_ship(&mut self, dt: f32) {
-        let Some(ship) = &mut self.ship else { return };
-        ship.at.x += ship.way * self.skill.ship_speed * dt;
-        let off = (ship.at.x - WIDTH / 2.0) * ship.way;
-        if off > WIDTH / 2.0 + Ship::HALF.x {
-            self.ship = None;
-        }
-    }
-
-    fn drop_capsule(&mut self, dt: f32, playing: bool) {
-        let Some(capsule) = &mut self.capsule else {
-            return;
-        };
-        let floor = GROUND - Capsule::HALF;
-        if capsule.at.y < floor {
-            capsule.at.y = (capsule.at.y + 170.0 * dt).min(floor);
-        } else {
-            capsule.rest += dt;
-        }
-        let capsule = *capsule;
-        let half = Vec2::splat(Capsule::HALF);
-        if playing && self.cannon.touches(capsule.at, half) {
-            self.capsule = None;
-            self.collect(capsule);
-        } else if capsule.is_gone() {
-            self.capsule = None;
-        }
-    }
-
-    fn collect(&mut self, capsule: Capsule) {
-        match capsule.power {
-            Power::Double => self.double = DOUBLE,
-            Power::Slow => self.slow = SLOW,
-            Power::Spare => self.cannons += 1,
-            Power::Repair => {
-                for shield in &mut self.shields {
-                    shield.repair();
-                }
-            }
-        }
-        self.events.push(Event::Collected {
-            power: capsule.power,
-            at: capsule.at,
-        });
     }
 }

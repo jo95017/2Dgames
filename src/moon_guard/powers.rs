@@ -2,6 +2,14 @@
 
 use macroquad::math::{Vec2, vec2};
 
+use super::shields::{SHIELDS, Shield};
+use super::world::World;
+use super::{Event, GROUND};
+use crate::shared::stage::WIDTH;
+
+/// Height of the bonus ship's lane.
+const SHIP_LANE: f32 = 72.0;
+
 /// Seconds a power waits on the ground.
 const REST: f32 = 6.0;
 
@@ -51,5 +59,85 @@ impl Capsule {
 
     pub fn is_gone(&self) -> bool {
         self.rest > REST
+    }
+}
+
+impl World {
+    pub(super) fn call_ship(&mut self, dt: f32) {
+        if self.ship.is_some() || self.capsule.is_some() {
+            return;
+        }
+        self.until_ship -= dt;
+        if self.until_ship > 0.0 {
+            return;
+        }
+        self.until_ship = self.random.range(14.0, 20.0);
+        let way = if self.random.unit() < 0.5 { -1.0 } else { 1.0 };
+        self.ship = Some(Ship {
+            at: vec2(WIDTH / 2.0 - way * (WIDTH / 2.0 + Ship::HALF.x), SHIP_LANE),
+            way,
+            cargo: self.choose_cargo(),
+        });
+        self.events.push(Event::ShipCame);
+    }
+
+    /// Something that would help now.
+    fn choose_cargo(&mut self) -> Power {
+        let whole = Shield::new(0).pieces() * SHIELDS as u32;
+        let left: u32 = self.shields.iter().map(Shield::pieces).sum();
+        let mut useful = vec![Power::Double, Power::Slow];
+        if left * 5 < whole * 4 {
+            useful.push(Power::Repair);
+        }
+        if self.cannons < self.skill.cannons {
+            useful.push(Power::Spare);
+        }
+        useful[(self.random.unit() * useful.len() as f32) as usize]
+    }
+
+    pub(super) fn fly_ship(&mut self, dt: f32) {
+        let Some(ship) = &mut self.ship else { return };
+        ship.at.x += ship.way * self.skill.ship_speed * dt;
+        let off = (ship.at.x - WIDTH / 2.0) * ship.way;
+        if off > WIDTH / 2.0 + Ship::HALF.x {
+            self.ship = None;
+        }
+    }
+
+    pub(super) fn drop_capsule(&mut self, dt: f32, playing: bool) {
+        let Some(capsule) = &mut self.capsule else {
+            return;
+        };
+        let floor = GROUND - Capsule::HALF;
+        if capsule.at.y < floor {
+            capsule.at.y = (capsule.at.y + 170.0 * dt).min(floor);
+        } else {
+            capsule.rest += dt;
+        }
+        let capsule = *capsule;
+        let half = Vec2::splat(Capsule::HALF);
+        if playing && self.cannon.touches(capsule.at, half) {
+            self.capsule = None;
+            self.collect(capsule);
+        } else if capsule.is_gone() {
+            self.capsule = None;
+        }
+    }
+
+    fn collect(&mut self, capsule: Capsule) {
+        match capsule.power {
+            Power::Double => self.double = DOUBLE,
+            Power::Slow => self.slow = SLOW,
+            Power::Spare => self.cannons += 1,
+            Power::Repair => {
+                for shield in &mut self.shields {
+                    shield.repair();
+                }
+            }
+        }
+        self.events.push(Event::Collected {
+            power: capsule.power,
+            at: capsule.at,
+        });
     }
 }
