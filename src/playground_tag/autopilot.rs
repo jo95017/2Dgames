@@ -1,6 +1,7 @@
 //! A steady player, for tests and captures.
 
-use super::maze::Cell;
+use super::maze::{Cell, Dir};
+use super::mind::Refuge;
 use super::world::{Input, World};
 use super::{PLAYER, Phase};
 
@@ -43,18 +44,23 @@ impl World {
         let hunted = self.children[self.it].mind.target == Some(PLAYER);
         input.dash = danger < 4 && hunted && self.counting().is_none();
 
+        // Going back between two squares would only be thought better of a moment later, so
+        // it is for when there is no way on.
+        let back = me.heading.map(Dir::opposite);
         let refuges = scene.refuges(from, self.skill.player_pace);
+        let onward = |refuge: &&Refuge| refuge.steps > 0 && refuge.first != back;
         let wanted = |cell: Cell| {
             self.marbles.contains(&cell) || self.treat.is_some_and(|treat| treat.cell == cell)
         };
         let prize = refuges
             .iter()
-            .filter(|r| r.steps > 0 && wanted(r.cell))
+            .filter(onward)
+            .filter(|r| wanted(r.cell))
             // Nothing is worth being cornered for.
             .find(|r| danger > CLOSE || scene.danger(r.cell) > CLOSE);
         let away = refuges
             .iter()
-            .filter(|r| r.steps > 0)
+            .filter(onward)
             .max_by_key(|r| i32::from(scene.danger(r.cell)) * 2 - i32::from(r.steps));
         input.want = prize
             .or(away)

@@ -25,7 +25,7 @@ pub const REST: f32 = 3.6;
 /// Seconds for each number while the player counts to three.
 const PLAYER_BEAT: f32 = 0.5;
 
-/// Seconds after the count for which the last child to be it cannot be tagged.
+/// Seconds after the count for which another child who has just been it cannot be tagged.
 const NO_TAG_BACK: f32 = 1.5;
 
 /// Seconds of speed a treat gives, and how long one waits to be eaten.
@@ -324,7 +324,12 @@ impl World {
         let by = self.it;
         self.events.push(Event::Tagged { by, who });
         self.make_it(who);
-        self.children[by].safe = self.count + NO_TAG_BACK;
+        let shelter = if by == PLAYER {
+            self.skill.shelter
+        } else {
+            NO_TAG_BACK
+        };
+        self.children[by].safe = self.count + shelter;
         if by == PLAYER {
             self.score += 50;
             self.mercy = self.skill.mercy;

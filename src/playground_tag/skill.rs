@@ -30,6 +30,8 @@ pub struct Skill {
 
     /// Squares added to the player's distance when another child chooses whom to chase.
     pub kindness: f32,
+    /// Seconds after the count for which a player who has just tagged somebody is safe.
+    pub shelter: f32,
     /// Seconds for which nobody hunts the player who has just been tagged or passed it on.
     pub mercy: f32,
     /// Longest another child chases the player before trying someone else.
@@ -47,17 +49,18 @@ impl Skill {
         Self {
             stars: between(6.0, 3.0).round() as u8,
             clock: between(75.0, 60.0),
-            marbles: between(20.0, 40.0).round() as usize,
+            marbles: between(24.0, 44.0).round() as usize,
             player_pace: between(4.4, 5.9),
             flee_pace: between(2.6, 5.3),
-            chase_pace: between(2.8, 6.7),
+            chase_pace: between(2.6, 6.6),
             player_reach: between(1.2, 0.7),
-            other_reach: between(0.4, 0.7),
+            other_reach: between(0.35, 0.7),
             tiring: between(0.9, 0.3),
             whim: between(12.0, 2.0),
             count_beat: between(0.9, 0.5),
             patience: between(40.0, 14.0),
             kindness: between(14.0, -8.0),
+            shelter: between(5.0, 1.5),
             mercy: between(25.0, 3.0),
             interest: between(5.0, 30.0),
             foresight: between(0.0, 4.0).round() as usize,
