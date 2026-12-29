@@ -12,7 +12,8 @@ Options:
   --render-scale X    internal resolution as a multiple of 1280x720, 0.5 to 3
                       (default 1.5)
   --seed N            random seed
-  --skill N           skill level to start with, 1 to 5 (default 1)
+  --skill N           skill level to start with, 1 to 5 (default: the last
+                      one chosen)
   --autopilot         the game flies itself (for testing)
   --screen NAME       open on one screen (for testing); each game lists its own names
   --stats             print the CPU time, shape batches and corners of a frame on exit
@@ -26,7 +27,8 @@ pub struct Options {
     pub mute: bool,
     pub render_scale: f32,
     pub seed: u64,
-    pub skill: u8,
+    /// None starts at the level chosen last time.
+    pub skill: Option<u8>,
     pub autopilot: bool,
     pub screen: Option<String>,
     pub stats: bool,
@@ -42,7 +44,7 @@ impl Default for Options {
             mute: false,
             render_scale: RENDER_SCALE,
             seed: 1,
-            skill: 1,
+            skill: None,
             autopilot: false,
             screen: None,
             stats: false,
@@ -53,6 +55,11 @@ impl Default for Options {
 }
 
 impl Options {
+    /// Whether this run is for testing or for pictures, and so must save nothing.
+    pub fn is_test(&self) -> bool {
+        self.autopilot || self.capture.is_some() || self.screen.is_some()
+    }
+
     /// Reads the process arguments. Prints help or an error and exits when asked to
     /// or when an argument is wrong.
     pub fn from_env() -> Self {
@@ -83,11 +90,12 @@ impl Options {
                 "--stats" => options.stats = true,
                 "--screen" => options.screen = Some(value()?.clone()),
                 "--skill" => {
-                    options.skill = value()?
+                    let level = value()?
                         .parse()
                         .ok()
                         .filter(|skill| (1..=5).contains(skill))
                         .ok_or("--skill must be from 1 to 5")?;
+                    options.skill = Some(level);
                 }
                 "--render-scale" => {
                     options.render_scale = number(arg, value()?)?;

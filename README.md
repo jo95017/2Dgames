@@ -59,12 +59,13 @@ cargo run --release --bin storm-petrel -- --help
 ```
 
 Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`,
-`brick-bounce`, `gem-drop`, `playground-tag` or `moon-guard`. Each has five skills, chosen on its title
-screen. Skill 1 is meant for a player of 6 or 7. P or Esc pauses, M mutes and F11 fills the
-screen, except where a game below says otherwise.
+`brick-bounce`, `gem-drop`, `playground-tag` or `moon-guard`. Each has five
+skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
+player of 6 or 7. P or Esc pauses, M mutes and F11 fills the screen, except where a game
+below says otherwise.
 
-High scores are kept in `~/Library/Application Support/<game>/` on macOS, and in
-`$XDG_DATA_HOME/<game>/` or `~/.local/share/<game>/` on Linux.
+High scores and the skill level are kept in `~/Library/Application Support/<game>/` on macOS,
+and in `$XDG_DATA_HOME/<game>/` or `~/.local/share/<game>/` on Linux.
 
 ### Storm Petrel
 

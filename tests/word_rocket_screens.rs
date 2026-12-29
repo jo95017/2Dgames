@@ -15,7 +15,7 @@ impl Player {
     fn on(screen: &str) -> Self {
         let options = Options {
             screen: Some(screen.into()),
-            skill: 5,
+            skill: Some(5),
             ..Options::default()
         };
         let mut player = Self(Shell::new(&options, Audio::silent()).unwrap());

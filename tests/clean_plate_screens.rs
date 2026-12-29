@@ -10,7 +10,7 @@ use retro2d::shared::options::Options;
 fn shell(screen: &str, skill: u8) -> Shell<CleanPlate> {
     let options = Options {
         screen: Some(screen.into()),
-        skill,
+        skill: Some(skill),
         ..Options::default()
     };
     Shell::new(&options, Audio::silent()).unwrap()

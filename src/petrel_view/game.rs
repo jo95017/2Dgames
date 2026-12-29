@@ -1,7 +1,7 @@
 //! The running game: which screen is showing, the camera, and what moves between the
 //! rules, the pictures and the sound.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use macroquad::math::{Vec2, vec2};
 
@@ -22,6 +22,7 @@ use crate::shared::run;
 pub use crate::shared::run::Wish;
 use crate::shared::scores::{self, Entry, Table};
 use crate::shared::screens::Signature;
+use crate::shared::skill::Choice;
 use crate::shared::stage::STEP;
 use crate::storm_petrel::aircraft::{CEILING, Damage, Flight, TOP_SPEED};
 use crate::storm_petrel::course::FINISH;
@@ -50,7 +51,7 @@ enum Screen {
 pub struct Game {
     screen: Screen,
     world: World,
-    level: u8,
+    choice: Choice,
     seed: u64,
     autopilot: bool,
 
@@ -105,21 +106,34 @@ impl run::Show for Show {
 
 impl Game {
     pub fn new(options: &Options) -> Result<Self, String> {
-        let testing = options.autopilot || options.capture.is_some() || options.screen.is_some();
-        let file = scores::file("storm-petrel");
-        let table = file.as_deref().map(Table::load).unwrap_or_default();
+        let folder = scores::data_folder("storm-petrel");
+        if !options.is_test() {
+            return Self::keeping_in(options, folder.as_deref());
+        }
+        // The real scores can be looked at, and are never changed.
+        let mut game = Self::keeping_in(options, None)?;
+        if let Some(folder) = folder {
+            game.table = Table::load(&folder.join("scores.txt"));
+        }
+        Ok(game)
+    }
+
+    /// Keeps high scores and the skill level in `folder`. Without one, nothing is saved.
+    pub fn keeping_in(options: &Options, folder: Option<&Path>) -> Result<Self, String> {
+        let file = folder.map(|folder| folder.join("scores.txt"));
+        let choice = Choice::open(options.skill, folder);
 
         let mut game = Self {
             screen: Screen::Title {
                 item: 0,
                 scores: false,
             },
-            world: World::new(options.skill, options.seed),
-            level: options.skill,
+            world: World::new(choice.level(), options.seed),
+            choice,
             seed: options.seed,
             autopilot: options.autopilot,
-            table,
-            file: if testing { None } else { file },
+            table: file.as_deref().map(Table::load).unwrap_or_default(),
+            file,
             effects: Effects::new(),
             letters: Lettering::new(),
             petrel: Petrel::new(),
@@ -187,7 +201,7 @@ impl Game {
     }
 
     fn start_mission(&mut self) {
-        self.world = World::new(self.level, self.seed);
+        self.world = World::new(self.choice.level(), self.seed);
         self.effects = Effects::new();
         self.screen = Screen::Mission { paused: None };
         self.caption = 0.0;
@@ -276,11 +290,12 @@ impl Game {
             let up = keys.right || keys.confirm;
             if up || keys.left {
                 // Enter goes round and round; the arrows stop at the ends.
-                self.level = match self.level {
+                let level = match self.choice.level() {
                     5 if keys.confirm => 1,
                     level if up => (level + 1).min(5),
                     level => level.saturating_sub(1).max(1),
                 };
+                self.choice.choose(level);
                 sound.play("ui_move", 0.7);
             }
             return Wish::Nothing;
@@ -524,7 +539,7 @@ impl Game {
         match &self.screen {
             Screen::Title { item, scores } => {
                 let table = scores.then_some(&self.table);
-                kit.title(ink, self.time, *item, self.level, table);
+                kit.title(ink, self.time, *item, self.choice.level(), table);
             }
             Screen::Mission { .. } => self.draw_mission(ink),
             Screen::End { age, .. } => {

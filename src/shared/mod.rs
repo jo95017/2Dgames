@@ -12,6 +12,7 @@ pub mod random;
 pub mod run;
 pub mod scores;
 pub mod screens;
+pub mod skill;
 pub mod stage;
 pub mod stats;
 

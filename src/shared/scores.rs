@@ -95,12 +95,7 @@ fn parse(line: &str) -> Option<Entry> {
     })
 }
 
-/// A game's high-score file, if the system names a data folder.
-pub fn file(game: &str) -> Option<PathBuf> {
-    Some(data_folder(game)?.join("scores.txt"))
-}
-
-/// Where a game keeps what it remembers about its player.
+/// Where a game keeps what it remembers about its player, if the system names a place.
 pub fn data_folder(game: &str) -> Option<PathBuf> {
     let folder = |name| {
         std::env::var_os(name)

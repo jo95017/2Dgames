@@ -1,7 +1,7 @@
 //! The shell around a game: its title, high scores, pause sheet and endings, and the way
 //! between them. A game supplies its rules and pictures as an [`Act`].
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use macroquad::math::Vec2;
@@ -15,6 +15,7 @@ use super::options::Options;
 use super::run::{self, Wish};
 use super::scores::{self, Entry, Table};
 use super::screens::{self, PAUSE, Sheets, Signature, Theme};
+use super::skill::Choice;
 use super::stage::STEP;
 
 /// Longest game, in seconds, played at once to show an ending.
@@ -114,7 +115,7 @@ pub struct Shell<A: Act> {
     props: A::Props,
     letters: Lettering,
     audio: Audio,
-    level: u8,
+    choice: Choice,
     seed: u64,
     autopilot: bool,
     table: Table,
@@ -136,12 +137,19 @@ pub fn main<A: Act + 'static>(title: &str, icon: &[u8]) {
 
 impl<A: Act> Shell<A> {
     pub fn new(options: &Options, audio: Audio) -> Result<Self, String> {
-        let testing = options.autopilot || options.capture.is_some() || options.screen.is_some();
-        let file = if testing {
+        let folder = if options.is_test() {
             None
         } else {
-            scores::file(A::FOLDER)
+            scores::data_folder(A::FOLDER)
         };
+        Self::keeping_in(options, audio, folder.as_deref())
+    }
+
+    /// Keeps high scores and the skill level in `folder`. Without one, nothing is saved.
+    fn keeping_in(options: &Options, audio: Audio, folder: Option<&Path>) -> Result<Self, String> {
+        let testing = options.is_test();
+        let file = folder.map(|folder| folder.join("scores.txt"));
+        let choice = Choice::open(options.skill, folder);
         let props = A::props(testing);
         // A new set of games each time the program opens, except when testing.
         let seed = if testing {
@@ -152,11 +160,11 @@ impl<A: Act> Shell<A> {
 
         let mut shell = Self {
             screen: Screen::Title { item: 0 },
-            act: A::new(options.skill, seed, &props),
+            act: A::new(choice.level(), seed, &props),
             props,
             letters: Lettering::new(),
             audio,
-            level: options.skill,
+            choice,
             seed,
             autopilot: options.autopilot,
             table: file.as_deref().map(Table::load).unwrap_or_default(),
@@ -208,7 +216,7 @@ impl<A: Act> Shell<A> {
     }
 
     fn start(&mut self) {
-        self.act = A::new(self.level, self.seed, &self.props);
+        self.act = A::new(self.choice.level(), self.seed, &self.props);
         self.screen = Screen::Play;
     }
 
@@ -231,7 +239,7 @@ impl<A: Act> Shell<A> {
     }
 
     pub fn level(&self) -> u8 {
-        self.level
+        self.choice.level()
     }
 
     fn menu() -> Vec<&'static str> {
@@ -322,11 +330,12 @@ impl<A: Act> Shell<A> {
         if menu[next] == "SKILL" {
             if confirm || keys.left || keys.right {
                 // Enter goes round and round; the arrows stop at the ends.
-                self.level = match self.level {
+                let level = match self.choice.level() {
                     5 if confirm => 1,
                     level if confirm || keys.right => (level + 1).min(5),
                     level => level.saturating_sub(1).max(1),
                 };
+                self.choice.choose(level);
                 self.audio.play("ui_move", 0.7, 0.0, 1.0);
             }
             return Wish::Nothing;
@@ -427,7 +436,7 @@ impl<A: Act> Shell<A> {
             *place = self.table.insert(Entry {
                 name: signed.name(),
                 score: self.act.score(),
-                skill: self.level,
+                skill: self.choice.level(),
             });
             *signature = None;
             if let Some(file) = &self.file
@@ -471,7 +480,7 @@ impl<A: Act> run::Show for Shell<A> {
                 A::draw_title(ink, letters, props, self.time);
                 let sheets = self.sheets();
                 let menu = Self::menu();
-                sheets.menu(ink, &menu, &A::SKILLS, self.time, item, self.level);
+                sheets.menu(ink, &menu, &A::SKILLS, self.time, item, self.choice.level());
                 sheets.keys(ink, A::KEYS);
             }
             Screen::Scores => {
@@ -629,6 +638,32 @@ mod tests {
         assert_eq!((shell.showing(), shell.act().score()), ("pause", 3));
         shell.answer(&pause, 1);
         assert_eq!(shell.showing(), "play");
+    }
+
+    #[test]
+    fn the_skill_chosen_is_there_the_next_time() {
+        let folder = std::env::temp_dir().join(format!("arcade-skill-{}", std::process::id()));
+        let open = |skill| {
+            let options = Options {
+                skill,
+                ..Options::default()
+            };
+            Shell::<Counter>::keeping_in(&options, Audio::silent(), Some(&folder)).unwrap()
+        };
+        let mut shell = open(None);
+        assert_eq!(shell.level(), 1);
+        let down = Keys { down: true, ..NONE };
+        let right = Keys {
+            right: true,
+            ..NONE
+        };
+        shell.answer(&down, 1);
+        shell.answer(&right, 1);
+        shell.answer(&right, 1);
+
+        let (next, asked) = (open(None).level(), open(Some(5)).level());
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!((next, asked), (3, 5));
     }
 
     #[test]

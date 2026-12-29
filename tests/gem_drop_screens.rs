@@ -19,7 +19,7 @@ impl Player {
     fn on(screen: &str, skill: u8) -> Self {
         let options = Options {
             screen: Some(screen.into()),
-            skill,
+            skill: Some(skill),
             ..Options::default()
         };
         Self(Shell::new(&options, Audio::silent()).unwrap())

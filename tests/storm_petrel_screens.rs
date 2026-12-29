@@ -86,6 +86,26 @@ fn the_title_starts_a_mission_at_the_chosen_skill() {
 }
 
 #[test]
+fn the_skill_chosen_is_there_the_next_time() {
+    let folder = std::env::temp_dir().join(format!("petrel-skill-{}", std::process::id()));
+    let open = || Player {
+        game: Game::keeping_in(&Options::default(), Some(&folder)).unwrap(),
+        sound: Sound::new(Audio::load(Path::new("no such folder"), true)),
+    };
+    let mut player = open();
+    player.press(DOWN);
+    for _ in 0..3 {
+        player.press(Keys {
+            right: true,
+            ..NONE
+        });
+    }
+    let next = open();
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(next.game.world().skill.level, 4);
+}
+
+#[test]
 fn the_title_opens_the_scores_and_quits() {
     let mut player = Player::on("title");
     player.press(DOWN);
