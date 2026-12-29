@@ -159,11 +159,10 @@ fn the_ball_never_passes_through_a_brick() {
             world.bricks[0].at = target;
             let hit = (0..60).any(|_| {
                 world.step(&STILL, DT);
-                let hit = world
+                world
                     .take_events()
                     .iter()
-                    .any(|e| matches!(e, Event::BrickHit { .. } | Event::BrickBroken { .. }));
-                hit
+                    .any(|e| matches!(e, Event::BrickHit { .. } | Event::BrickBroken { .. }))
             });
             assert!(hit, "tilt {tilt}, shift {shift}");
         }
