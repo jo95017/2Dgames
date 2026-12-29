@@ -58,10 +58,10 @@ teal lights. Everything is invented.
 ## Constraints
 
 - Raspberry Pi 5 GPU: at most 3 full-screen blended layers, one cheap full-screen
-  shader pass, textures at most 2048 px a side, about 400 particles, few draw calls.
+  shader pass, done while copying the canvas to the window, textures at most 2048 px a
+  side, about 400 particles, few draw calls.
   Shaders are GLSL `#version 100` and must run on OpenGL ES.
-- Drawing uses the 1280x720 space in `src/shared/stage.rs`, straight into the window.
-  Storing and copying a full picture costs a Pi 5 about 5 ms at 1920x1080.
+- Drawing uses the 1280x720 canvas in `src/shared/stage.rs`.
 - The window may never be presented when an agent runs it, so check pictures with
   `--capture`.
 

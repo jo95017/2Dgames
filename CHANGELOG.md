@@ -37,6 +37,7 @@
 - Skills 4 and 5 can now be won: hits hurt no more than at skill 3, though there are more
   enemies, which aim better and fire faster.
 - `--stats` reports frames a second and how many frames came late.
-- The game draws straight into its window at the window's own sharpness, instead of drawing
-  a separate picture and copying it, to reach 60 frames a second on a Raspberry Pi 5.
-  `--render-scale` still draws a separate picture.
+- Less work for the graphics chip: the paper grain is added while the picture is copied to
+  the screen, instead of in a pass of its own.
+- On a Raspberry Pi 5 the game draws at 1280x720 and enlarges the picture, for a steady 60
+  frames a second. The direct drawing tried in v0.1.5 did not help and is gone.

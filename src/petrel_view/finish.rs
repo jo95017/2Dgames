@@ -1,13 +1,10 @@
-//! The printed-paper finish: one cheap pass over the finished picture.
+//! The printed-paper finish: paper grain and darker corners.
 //!
-//! It draws a single quad that multiplies what is already there, so it never reads the
-//! picture back. That adds paper grain, darkens the corners, and costs one texture read
-//! for each pixel.
+//! It is added while the canvas is copied to the window. A pass of its own would paint
+//! every pixel once more, which a Raspberry Pi 5 has no time for at 1920x1080.
 
-use macroquad::miniquad::{BlendFactor, BlendState, BlendValue, Equation, PipelineParams};
 use macroquad::prelude::*;
 
-use crate::shared::stage::{HEIGHT, WIDTH};
 use crate::storm_petrel::random::{Random, noise};
 
 const GRAIN: u16 = 256;
@@ -17,84 +14,54 @@ attribute vec3 position;
 attribute vec2 texcoord;
 varying mediump vec2 at;
 varying highp vec2 grain;
+varying highp vec2 place;
 uniform mat4 Model;
 uniform mat4 Projection;
 void main() {
     gl_Position = Projection * Model * vec4(position, 1.0);
+    place = texcoord;
     at = texcoord * 2.0 - 1.0;
-    grain = position.xy / 256.0;
+    grain = texcoord * vec2(1280.0, 720.0) / 256.0;
 }";
 
-/// Half-way grey leaves the picture as it was; the blending doubles it.
 const FRAGMENT: &str = "#version 100
 precision mediump float;
 varying mediump vec2 at;
 varying highp vec2 grain;
+varying highp vec2 place;
 uniform sampler2D Texture;
+uniform sampler2D Grain;
 void main() {
-    float paper = texture2D(Texture, fract(grain)).r - 0.5;
+    float paper = texture2D(Grain, fract(grain)).r - 0.5;
     float corner = dot(at * at, at * at);
-    float light = 0.5 + paper * 0.085 - corner * 0.03;
-    gl_FragColor = vec4(vec3(light), 1.0);
+    float light = 1.0 + paper * 0.17 - corner * 0.06;
+    gl_FragColor = vec4(texture2D(Texture, place).rgb * light, 1.0);
 }";
 
-pub struct Finish {
-    grain: Texture2D,
-    material: Option<Material>,
-}
+/// The material that copies the canvas with the finish added. If the shader cannot be
+/// built the game goes on without it.
+pub fn load() -> Option<Material> {
+    let grain = Texture2D::from_image(&paper());
+    grain.set_filter(FilterMode::Linear);
 
-impl Default for Finish {
-    fn default() -> Self {
-        Self::new()
-    }
-}
+    let material = load_material(
+        ShaderSource::Glsl {
+            vertex: VERTEX,
+            fragment: FRAGMENT,
+        },
+        MaterialParams {
+            textures: vec!["Grain".to_owned()],
+            ..Default::default()
+        },
+    )
+    .inspect_err(|error| eprintln!("no paper finish: {error}"))
+    .ok()?;
 
-impl Finish {
-    /// If the shader cannot be built the game goes on without the finish.
-    pub fn new() -> Self {
-        let grain = Texture2D::from_image(&paper());
-        grain.set_filter(FilterMode::Linear);
-
-        let material = load_material(
-            ShaderSource::Glsl {
-                vertex: VERTEX,
-                fragment: FRAGMENT,
-            },
-            MaterialParams {
-                pipeline_params: PipelineParams {
-                    color_blend: Some(BlendState::new(
-                        Equation::Add,
-                        BlendFactor::Value(BlendValue::DestinationColor),
-                        BlendFactor::Value(BlendValue::SourceColor),
-                    )),
-                    ..Default::default()
-                },
-                ..Default::default()
-            },
-        )
-        .inspect_err(|error| eprintln!("no paper finish: {error}"))
-        .ok();
-
-        Self { grain, material }
-    }
-
-    pub fn draw(&self) {
-        let Some(material) = &self.material else {
-            return;
-        };
-        gl_use_material(material);
-        draw_texture_ex(
-            &self.grain,
-            0.0,
-            0.0,
-            WHITE,
-            DrawTextureParams {
-                dest_size: Some(vec2(WIDTH, HEIGHT)),
-                ..Default::default()
-            },
-        );
-        gl_use_default_material();
-    }
+    material.set_texture("Grain", grain.weak_clone());
+    // The material keeps only the texture's number, and dropping the texture deletes it.
+    // It is needed until the game closes.
+    std::mem::forget(grain);
+    Some(material)
 }
 
 /// Speckle, with longer fibres across it.

@@ -2,11 +2,19 @@
 
 use std::path::PathBuf;
 
+/// A Raspberry Pi 5 cannot draw 1920x1080 at 60 frames a second, but holds 60 at 1280x720.
+const RENDER_SCALE: f32 = if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
+    1.0
+} else {
+    1.5
+};
+
 pub const USAGE: &str = "\
 Options:
   --fullscreen        start full screen
   --mute              no sound
-  --render-scale X    draw at a multiple of 1280x720, 0.5 to 3 (default: the window's own size)
+  --render-scale X    internal resolution as a multiple of 1280x720, 0.5 to 3
+                      (default 1.5, or 1 on a Raspberry Pi)
   --seed N            random seed
   --skill N           skill level to start with, 1 to 5 (default 1)
   --autopilot         the game flies itself (for testing)
@@ -20,8 +28,7 @@ Options:
 pub struct Options {
     pub fullscreen: bool,
     pub mute: bool,
-    /// Pixels drawn for each unit of 1280x720; the window's own when not given.
-    pub render_scale: Option<f32>,
+    pub render_scale: f32,
     pub seed: u64,
     pub skill: u8,
     pub autopilot: bool,
@@ -37,7 +44,7 @@ impl Default for Options {
         Self {
             fullscreen: false,
             mute: false,
-            render_scale: None,
+            render_scale: RENDER_SCALE,
             seed: 1,
             skill: 1,
             autopilot: false,
@@ -87,11 +94,10 @@ impl Options {
                         .ok_or("--skill must be from 1 to 5")?;
                 }
                 "--render-scale" => {
-                    let scale = number(arg, value()?)?;
-                    if !(0.5..=3.0).contains(&scale) {
+                    options.render_scale = number(arg, value()?)?;
+                    if !(0.5..=3.0).contains(&options.render_scale) {
                         return Err("--render-scale must be from 0.5 to 3".into());
                     }
-                    options.render_scale = Some(scale);
                 }
                 "--seed" => {
                     options.seed = value()?

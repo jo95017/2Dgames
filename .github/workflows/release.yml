@@ -58,7 +58,7 @@ jobs:
           cat /usr/local/share/applications/storm-petrel.desktop
           test -z "$(find /opt/storm-petrel ! -user root -o -perm /022)"
           timeout 300 xvfb-run -s "-screen 0 1280x720x24" /opt/storm-petrel/storm-petrel \
-            --autopilot --mute --render-scale 1 --stats --capture shot.png --at 5,60
+            --autopilot --mute --stats --capture shot.png --at 5,60
           ls -l shot*.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
