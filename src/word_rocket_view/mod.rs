@@ -11,7 +11,6 @@ mod screens;
 mod worlds;
 
 use std::collections::VecDeque;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use macroquad::math::{Vec2, vec2};
 
@@ -284,22 +283,13 @@ impl Act for WordRocket {
     const MOUSE: bool = true;
     const TYPING: bool = true;
 
-    /// Added to the seed. The shell counts seeds from 1 each time the program opens, which
-    /// would bring the same words every day; tests and captures still need that.
-    type Props = u64;
+    type Props = ();
 
-    fn props(testing: bool) -> u64 {
-        if testing {
-            return 0;
-        }
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |since| since.as_millis() as u64)
-    }
+    fn props(_testing: bool) {}
 
-    fn new(level: u8, seed: u64, stir: &u64) -> Self {
+    fn new(level: u8, seed: u64, (): &()) -> Self {
         Self {
-            world: World::new(level, seed.wrapping_add(*stir)),
+            world: World::new(level, seed),
             pressed: VecDeque::new(),
             hurry: false,
             cursor: 0,
@@ -362,19 +352,19 @@ impl Act for WordRocket {
         vec2(sway(1), sway(2))
     }
 
-    fn draw_title(ink: &mut Ink, letters: &Lettering, _: &u64, time: f32) {
+    fn draw_title(ink: &mut Ink, letters: &Lettering, _: &(), time: f32) {
         screens::title(ink, letters, time);
     }
 
-    fn draw_scene(&self, ink: &mut Ink, letters: &Lettering, _: &u64) {
+    fn draw_scene(&self, ink: &mut Ink, letters: &Lettering, _: &()) {
         scene::draw(self, ink, letters);
     }
 
-    fn draw_front(&self, ink: &mut Ink, letters: &Lettering, _: &u64) {
+    fn draw_front(&self, ink: &mut Ink, letters: &Lettering, _: &()) {
         scene::draw_front(self, ink, letters);
     }
 
-    fn draw_end(&self, ink: &mut Ink, letters: &Lettering, _: &u64, age: f32) {
+    fn draw_end(&self, ink: &mut Ink, letters: &Lettering, _: &(), age: f32) {
         if self.is_won() {
             screens::home(ink, letters, &self.world, age);
         } else {
@@ -382,7 +372,7 @@ impl Act for WordRocket {
         }
     }
 
-    fn draw_icon(ink: &mut Ink, _: &Lettering, _: &u64) {
+    fn draw_icon(ink: &mut Ink, _: &Lettering, _: &()) {
         screens::icon(ink);
     }
 }

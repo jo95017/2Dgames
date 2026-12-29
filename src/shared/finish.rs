@@ -38,6 +38,28 @@ void main() {
     gl_FragColor = vec4(texture2D(Texture, place).rgb * light, 1.0);
 }";
 
+const PLAIN: &str = "#version 100
+precision mediump float;
+varying highp vec2 place;
+uniform sampler2D Texture;
+void main() {
+    gl_FragColor = vec4(texture2D(Texture, place).rgb, 1.0);
+}";
+
+/// The material that copies the canvas as it is. Soft edges leave the canvas slightly
+/// see-through, and an ordinary copy would let the black window darken them.
+pub fn plain() -> Option<Material> {
+    load_material(
+        ShaderSource::Glsl {
+            vertex: VERTEX,
+            fragment: PLAIN,
+        },
+        MaterialParams::default(),
+    )
+    .inspect_err(|error| eprintln!("soft edges may look dark: {error}"))
+    .ok()
+}
+
 /// The material that copies the canvas with the finish added. If the shader cannot be
 /// built the game goes on without it.
 pub fn load() -> Option<Material> {

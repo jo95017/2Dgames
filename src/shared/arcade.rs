@@ -2,10 +2,12 @@
 //! between them. A game supplies its rules and pictures as an [`Act`].
 
 use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use macroquad::math::Vec2;
 
 use super::audio::Audio;
+use super::finish;
 use super::ink::Ink;
 use super::keys::{self, Keys};
 use super::lettering::Lettering;
@@ -126,15 +128,10 @@ pub struct Shell<A: Act> {
 
 /// Opens a window and plays a game in it.
 pub fn main<A: Act + 'static>(title: &str) {
-    run::run(
-        title,
-        Options::from_env(),
-        || None,
-        |options| {
-            let sounds = super::assets_dir(A::FOLDER).join("audio");
-            Shell::<A>::new(options, Audio::load(&sounds, options.mute))
-        },
-    );
+    run::run(title, Options::from_env(), finish::plain, |options| {
+        let sounds = super::assets_dir(A::FOLDER).join("audio");
+        Shell::<A>::new(options, Audio::load(&sounds, options.mute))
+    });
 }
 
 impl<A: Act> Shell<A> {
@@ -146,15 +143,21 @@ impl<A: Act> Shell<A> {
             scores::file(A::FOLDER)
         };
         let props = A::props(testing);
+        // A new set of games each time the program opens, except when testing.
+        let seed = if testing {
+            options.seed
+        } else {
+            options.seed.wrapping_add(clock())
+        };
 
         let mut shell = Self {
             screen: Screen::Title { item: 0 },
-            act: A::new(options.skill, options.seed, &props),
+            act: A::new(options.skill, seed, &props),
             props,
             letters: Lettering::new(),
             audio,
             level: options.skill,
-            seed: options.seed,
+            seed,
             autopilot: options.autopilot,
             table: file.as_deref().map(Table::load).unwrap_or_default(),
             file,
@@ -441,6 +444,12 @@ impl<A: Act> Shell<A> {
             theme: A::THEME,
         }
     }
+}
+
+fn clock() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis() as u64)
 }
 
 impl<A: Act> run::Show for Shell<A> {
