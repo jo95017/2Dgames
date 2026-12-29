@@ -37,8 +37,8 @@ catch the vegetables.
 
 - A Raspberry Pi 5 must hold 60 frames a second at 1920x1080: few draw calls, about 400
   particles at most, and new buffers after every camera change (`Ink::fresh_buffers`).
-- The README's download link points at the *latest* release, so every release must carry every
-  game's package, or Storm Petrel's link breaks.
+- Each game has its own releases. GitHub allows one *latest* release for the whole repository,
+  and Storm Petrel's download link uses it, so no other game may take it.
 
 **Approaches**
 
@@ -69,8 +69,8 @@ Each step ends with tests passing and its own commit.
 6. **Sound:** shared building blocks move out of `tools/gen_audio.py`, then bouncy music and
    effects for this game. Storm Petrel's sound files are not regenerated.
 7. **Packaging:** `packaging/storm-petrel/install.sh`, `packaging/check/desktop.sh` and
-   `.github/workflows/release.yml` take the game's name, and each release builds, tries and
-   publishes both packages. Icon, README, CHANGELOG and feature record.
+   `.github/workflows/release.yml` take the game's name, and a release builds, tries and
+   publishes that game alone. Icon, README, CHANGELOG and feature record.
 
 I will ask before publishing the release.
 
@@ -84,7 +84,7 @@ I will ask before publishing the release.
 - **Pacing:** a test measures the longest stretch with nothing to catch or shoot.
 - **Pictures:** `--capture` of every course, the title, pause and both endings, which I look at.
 - **Speed:** `--stats` on the Mac, then on the Pi through a GitHub issue, as before.
-- **Packages:** GitHub installs both on clean systems and opens both icons.
+- **Packages:** GitHub installs it on clean systems and opens its icon.
 
 ## Later games
 

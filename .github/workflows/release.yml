@@ -1,12 +1,17 @@
-# Builds every game for the Raspberry Pi 5 and starts each on clean systems. A version tag
-# such as v0.1.0 also publishes the packages; a run started by hand does not. Every release
-# carries every game, because the README's links ask for the latest one.
-name: Raspberry Pi packages
+# Builds one game for the Raspberry Pi 5 and starts it on clean systems. Each game has its
+# own releases: the tag clean-plate-v0.1.0 also publishes Clean Plate. A run started by hand
+# does not publish.
+name: Raspberry Pi package
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["*-v[0-9]*"]
   workflow_dispatch:
+    inputs:
+      game:
+        description: The game's folder in packaging/
+        required: true
+        default: storm-petrel
 
 permissions:
   contents: read
@@ -16,12 +21,33 @@ jobs:
     runs-on: ubuntu-24.04-arm
     # Raspberry Pi OS Bookworm's older C library, so newer versions can run it too.
     container: rust:1-bookworm
+    outputs:
+      game: ${{ steps.name.outputs.game }}
+      version: ${{ steps.name.outputs.version }}
+      title: ${{ steps.name.outputs.title }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: name
+        env:
+          CHOSEN: ${{ inputs.game }}
+        run: |
+          if [ -n "$CHOSEN" ]; then
+            game="$CHOSEN" version=trial
+          else
+            game="${GITHUB_REF_NAME%-v*}" version="v${GITHUB_REF_NAME##*-v}"
+          fi
+          case "$game" in *[!a-z0-9-]*) echo "not a game's name: $game" >&2; exit 1 ;; esac
+          title="$(cat "packaging/$game/title")"
+          printf 'game=%s\nversion=%s\ntitle=%s\n' "$game" "$version" "$title" >> "$GITHUB_OUTPUT"
       - run: apt-get update && apt-get install -y --no-install-recommends pkg-config libasound2-dev
       - run: cargo test --locked
-      - run: cargo build --locked --release --bins
-      - run: packaging/package.sh "$GITHUB_REF_NAME"
+      - run: cargo build --locked --release --bin "$GAME"
+        env:
+          GAME: ${{ steps.name.outputs.game }}
+      - run: packaging/package.sh "$GAME" "$VERSION"
+        env:
+          GAME: ${{ steps.name.outputs.game }}
+          VERSION: ${{ steps.name.outputs.version }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package
@@ -35,6 +61,8 @@ jobs:
       matrix:
         system: [bookworm, trixie]
     container: debian:${{ matrix.system }}
+    env:
+      GAME: ${{ needs.build.outputs.game }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -48,15 +76,12 @@ jobs:
             libgl1-mesa-dri libx11-6 libxi6 libxkbcommon0
       - name: Install and play
         run: |
-          for archive in *-pi5.tar.gz; do
-            game="${archive%-pi5.tar.gz}"
-            tar xf "$archive"
-            "./$game/install.sh"
-            cat "/usr/local/share/applications/$game.desktop"
-            test -z "$(find "/opt/$game" ! -user root -o -perm /022)"
-            timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" "/opt/$game/$game" \
-              --autopilot --mute --stats --capture "shot-$game.png" --at 5,60
-          done
+          tar xf "$GAME-pi5.tar.gz"
+          "./$GAME/install.sh"
+          cat "/usr/local/share/applications/$GAME.desktop"
+          test -z "$(find "/opt/$GAME" ! -user root -o -perm /022)"
+          timeout 300 xvfb-run -s "-screen 0 1280x720x24" "/opt/$GAME/$GAME" \
+            --autopilot --mute --stats --capture shot.png --at 5,60
           ls -l shot*.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -68,11 +93,10 @@ jobs:
   desktop:
     needs: build
     runs-on: ubuntu-24.04-arm
-    strategy:
-      matrix:
-        game: [storm-petrel]
     container: debian:trixie
     timeout-minutes: 10
+    env:
+      GAME: ${{ needs.build.outputs.game }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -84,18 +108,18 @@ jobs:
             python3 procps dbus-daemon shared-mime-info libasound2t64 libgl1 libegl1 \
             libgl1-mesa-dri libxkbcommon0 libwayland-egl1
       - run: |
-          tar xf "${{ matrix.game }}-pi5.tar.gz"
-          "./${{ matrix.game }}/install.sh"
-          packaging/check/desktop.sh "${{ matrix.game }}"
+          tar xf "$GAME-pi5.tar.gz"
+          "./$GAME/install.sh"
+          packaging/check/desktop.sh "$GAME"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: pictures-desktop-${{ matrix.game }}
+          name: pictures-desktop
           path: shots
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [try, desktop]
+    if: github.ref_type == 'tag'
+    needs: [build, try, desktop]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -106,7 +130,24 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          GAME: ${{ needs.build.outputs.game }}
+          VERSION: ${{ needs.build.outputs.version }}
+          TITLE: ${{ needs.build.outputs.title }}
         run: |
-          gh release create "$GITHUB_REF_NAME" *-pi5.tar.gz \
-            --title "Retro 2D games $GITHUB_REF_NAME" \
-            --notes "For Raspberry Pi 5 with the 64-bit Raspberry Pi OS desktop. See the README for how to install them."
+          package="$GAME-pi5.tar.gz"
+          notes="For Raspberry Pi 5 with the 64-bit Raspberry Pi OS desktop. See the README for how to install it."
+
+          # GitHub has one "latest" release for the whole repository, and Storm Petrel's
+          # download link has always used it.
+          latest=false
+          [ "$GAME" != storm-petrel ] || latest=true
+          gh release create "$GITHUB_REF_NAME" "$package" --title "$TITLE $VERSION" \
+            --notes "$notes" --latest="$latest"
+
+          # Every other game keeps its newest package at an address that never changes.
+          if [ "$GAME" != storm-petrel ]; then
+            gh release view "$GAME" > /dev/null 2>&1 ||
+              gh release create "$GAME" --target "$GITHUB_SHA" --title "$TITLE: newest version" \
+                --notes "$notes" --latest=false
+            gh release upload "$GAME" "$package" --clobber
+          fi

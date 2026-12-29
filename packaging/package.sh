@@ -1,24 +1,19 @@
 #!/bin/sh
-# Makes one archive for each game that has a folder here, from the built programs.
-#   packaging/package.sh VERSION [folder of programs]
+# Makes the Raspberry Pi package of one game from its built program.
+#   packaging/package.sh GAME VERSION
 set -eu
 cd "$(dirname "$0")/.."
-version="$1"
-programs="${2:-target/release}"
+game="$1"
+version="$2"
+title="$(cat "packaging/$game/title")"
 
 rm -rf package
-for folder in packaging/*/title; do
-  slug="$(basename "$(dirname "$folder")")"
-  title="$(cat "$folder")"
-  out="package/$slug"
-
-  mkdir -p "$out/assets"
-  cp "$programs/$slug" "packaging/$slug/$slug.png" "$out/"
-  cp -r "assets/$slug" "$out/assets/"
-  sed -e "s/@SLUG@/$slug/g" -e "s/@TITLE@/$title/g" packaging/install.sh > "$out/install.sh"
-  chmod +x "$out/install.sh"
-  echo "$title $version" > "$out/VERSION"
-  tar -C package -czf "package/$slug-pi5.tar.gz" "$slug"
-  rm -r "$out"
-  echo "package/$slug-pi5.tar.gz"
-done
+mkdir -p "package/$game/assets"
+cp "target/release/$game" "packaging/$game/$game.png" "package/$game/"
+cp -r "assets/$game" "package/$game/assets/"
+sed -e "s/@SLUG@/$game/g" -e "s/@TITLE@/$title/g" packaging/install.sh > "package/$game/install.sh"
+chmod +x "package/$game/install.sh"
+echo "$title $version" > "package/$game/VERSION"
+tar -C package -czf "package/$game-pi5.tar.gz" "$game"
+rm -r "package/$game"
+echo "package/$game-pi5.tar.gz"

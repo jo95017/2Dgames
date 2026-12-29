@@ -113,8 +113,9 @@ Raspberry Pi:
 
 ### Making a release
 
-Pushing a tag such as `v0.1.0` makes GitHub build a Raspberry Pi package for every game, play
-each on clean Debian Bookworm and Trixie systems, open its icon on the desktop that the Pi uses
+Each game has its own releases. Pushing a tag made of its name and a version, such as
+`storm-petrel-v0.2.0`, makes GitHub build that game's Raspberry Pi package, play it on clean
+Debian Bookworm and Trixie systems, open its icon on the desktop that the Pi uses
 (`packaging/check/desktop.sh`), and publish it. The steps are in
 `.github/workflows/release.yml`.
 
