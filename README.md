@@ -7,11 +7,12 @@ Pi 5. They are native programs, not browser games.
 
 | Game | Status |
 |------|--------|
-| **Storm Petrel**: fly a jump jet from a carrier through a hostile island chain and back | In development |
+| **Storm Petrel**: fly a jump jet from a carrier through a hostile island chain and back | Released |
+| **Word Rocket**: guess the word, letter by letter, to build a rocket and launch it | Built, not yet released |
 
-The design brief is in [docs/plans/storm-petrel.md](docs/plans/storm-petrel.md).
+The design briefs are in [docs/plans/](docs/plans/).
 
-A game's rules (`src/storm_petrel/`) are kept apart from its drawing, sound and keys
+A game's rules (such as `src/storm_petrel/`) are kept apart from its drawing, sound and keys
 (`src/petrel_view/`). `src/shared/` serves every game: `run.rs` is the window's
 loop, and `arcade.rs` is the title, scores, pause and endings around a new game.
 
@@ -89,6 +90,25 @@ Harbour, and land back on the ship beyond the storm.
 
 High scores are kept in `~/Library/Application Support/storm-petrel/` on macOS, and in
 `$XDG_DATA_HOME/storm-petrel/` or `~/.local/share/storm-petrel/` on Linux.
+
+### Word Rocket
+
+Guess a hidden word to launch a rocket to the next world, eight times over. Each right letter
+adds to the rocket, and each wrong one takes one from the countdown. If it runs out the launch
+is rained off, and one of a few spare launches is used.
+
+| Key | Action |
+|-----|--------|
+| A to Z | Guess that letter |
+| Arrows, then Space or Enter | Choose a letter from the board and guess it |
+| Mouse | Point and click |
+| Esc | Pause |
+| M | Mute, in the menus |
+| F11 | Full screen |
+
+At skill 1 the words have three or four letters, a picture and their first letter given.
+Skill 5 has long words, a five-step countdown and only the kind of word as a clue. The words
+are in `src/word_rocket/words.rs`.
 
 ### Checking pictures and speed
 
