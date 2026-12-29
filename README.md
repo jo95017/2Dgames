@@ -13,6 +13,7 @@ Pi 5. They are native programs, not browser games.
 | **Brick Bounce**: bat and ball against eight walls and a vault | Built, not yet released |
 | **Gem Drop**: swap gems to line them up, and win back the jewels of a crown | Built, not yet released |
 | **Playground Tag**: gather marbles in the playground while somebody else is it | Built, not yet released |
+| **Moon Guard**: hold off marching rows of invaders, then their mothership | Built, not yet released |
 
 The design briefs are in [docs/plans/](docs/plans/).
 
@@ -65,7 +66,7 @@ cargo run --release --bin storm-petrel -- --help
 ```
 
 Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`,
-`brick-bounce`, `gem-drop` or `playground-tag`. Each has five skills, chosen on its title
+`brick-bounce`, `gem-drop`, `playground-tag` or `moon-guard`. Each has five skills, chosen on its title
 screen. Skill 1 is meant for a player of 6 or 7. P or Esc pauses, M mutes and F11 fills the
 screen, except where a game below says otherwise.
 
@@ -189,6 +190,22 @@ you are it, tag someone else.
 - **Stars:** being tagged costs one. So does staying it for too long, or being it when the
   bell rings.
 - **The others:** each has a nature of its own, so watch who does what.
+
+### Moon Guard
+
+Defend a moon base from eight waves of invaders and then their mothership.
+
+| Key | Action |
+|-----|--------|
+| Left and right arrows, or A and D | Move the cannon |
+| Space, held | Keep firing |
+
+- **The march:** it quickens as the invaders fall. If they reach the ground the game is over,
+  except at skill 1, where that only costs a cannon.
+- **Shields:** they crumble from both sides, so your own shots wear them away too.
+- **The bonus ship:** shoot it for the power it carries: a double shot, whole shields, a slow
+  march or a spare cannon.
+- **From skill 3:** hawks leave the line and dive at you, after a warning.
 
 ### Checking pictures and speed
 
