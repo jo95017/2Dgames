@@ -338,8 +338,8 @@ impl Act for PlaygroundTag {
         }
     }
 
-    fn draw_icon(ink: &mut Ink, letters: &Lettering, _props: &Naming) {
-        screens::icon(ink, letters);
+    fn draw_icon(ink: &mut Ink, _: &Lettering, _props: &Naming) {
+        screens::icon(ink);
     }
 
     fn update_extra(props: &mut Naming, keys: &Keys, audio: &mut Audio) -> bool {

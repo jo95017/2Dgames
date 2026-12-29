@@ -29,12 +29,14 @@ const SETTLED: u32 = 10;
 /// Frames to wait for a capture that is still all black before giving up.
 const CAPTURE_PATIENCE: u32 = 10;
 
-pub fn window_conf(title: &str, options: &Options) -> Conf {
+/// `icon` is the game's icon, as a PNG.
+pub fn window_conf(title: &str, icon: &[u8], options: &Options) -> Conf {
     Conf {
         window_title: title.to_owned(),
         window_width: WIDTH as i32,
         window_height: HEIGHT as i32,
         high_dpi: true,
+        icon: super::icon::from_png(icon),
         // On Wayland a window that opens full screen gets stuck at its windowed size, so
         // there it opens as a window and `Stage::present` fills the screen soon after.
         fullscreen: options.fullscreen && !cfg!(target_os = "linux"),

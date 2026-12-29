@@ -351,6 +351,7 @@ pub fn lost(ink: &mut Ink, letters: &Lettering, world: &World, age: f32) {
 // --- the icon ------------------------------------------------------------------------
 
 /// Three bricks, one of them breaking, and the ball that did it.
+/// One brick, and the ball that has just hit it.
 pub fn icon(ink: &mut Ink) {
     backdrop::sky(ink, &PLUM);
     let lamp = vec2(640.0, 760.0);
@@ -359,45 +360,39 @@ pub fn icon(ink: &mut Ink) {
         let far = |off: f32| lamp + Vec2::from_angle(angle + off) * 900.0;
         ink.convex(&[lamp, far(-0.1), far(0.1)], fade(PLUM.motif, 0.13));
     }
-    for (x, y, glass) in [
-        (428.0, 142.0, 0),
-        (640.0, 142.0, 2),
-        (852.0, 142.0, 3),
-        (428.0, 270.0, 2),
-        (852.0, 270.0, 1),
-    ] {
-        pane(ink, vec2(x, y), vec2(97.0, 54.0), PLUM.glass[glass], 0.0);
-    }
-    for k in 0..13 {
-        let way = Vec2::from_angle(k as f32 * 2.4);
-        let far = 40.0 + 74.0 * hash(3, k);
-        let at = vec2(640.0, 268.0) + way * vec2(far, far * 0.7);
-        shard(
-            ink,
-            at,
-            k as f32 * 1.9,
-            18.0 + 16.0 * hash(4, k),
-            PLUM.glass[1],
-        );
-    }
-    let ball = vec2(676.0, 404.0);
-    for k in (0..12).rev() {
-        let t = k as f32 / 12.0;
-        let at = ball + vec2(-150.0, 190.0) * t;
-        ink.circle(at, 50.0 * (1.0 - t * 0.7), fade(PLUM.neon, 0.09));
-    }
-    ink.circle(ball, 74.0, fade(PLUM.neon, 0.25));
-    ink.circle(ball, 52.0, mix(PLUM.neon, WHITE, 0.45));
-    ink.circle(ball - vec2(7.0, 9.0), 36.0, WHITE);
 
-    let bat = |by: f32, colour: Color, ink: &mut Ink| {
-        let (from, to) = (vec2(440.0, 628.0), vec2(760.0, 628.0));
-        ink.line(from, to, by * 2.0, colour);
-        ink.circle(from, by, colour);
-        ink.circle(to, by, colour);
-    };
-    bat(52.0, fade(PLUM.neon, 0.28), ink);
-    bat(36.0, NIGHT, ink);
-    bat(30.0, PLUM.neon, ink);
-    ink.line(vec2(446.0, 616.0), vec2(754.0, 616.0), 10.0, WHITE);
+    let ball = vec2(690.0, 478.0);
+    for k in (0..14).rev() {
+        let t = k as f32 / 14.0;
+        let at = ball + vec2(-300.0, 290.0) * t;
+        ink.circle(at, 100.0 * (1.0 - t * 0.6), fade(PLUM.neon, 0.09));
+    }
+    // Drawn here, because a pane's edges are too fine for one this big.
+    let glass = PLUM.glass[1];
+    let layers = [
+        (vec2(290.0, 142.0), 0.0, mix(glass, NIGHT, 0.75)),
+        (vec2(274.0, 126.0), 0.0, mix(glass, NIGHT, 0.3)),
+        (vec2(274.0, 112.0), -14.0, mix(glass, WHITE, 0.6)),
+        (vec2(250.0, 98.0), 0.0, glass),
+    ];
+    for (half, up, colour) in layers {
+        let corner = vec2(640.0, 220.0 + up) - half;
+        ink.rect(corner.x, corner.y, half.x * 2.0, half.y * 2.0, colour);
+    }
+    let gleam = [
+        (500.0, 122.0),
+        (590.0, 122.0),
+        (500.0, 318.0),
+        (410.0, 318.0),
+    ];
+    ink.convex(&gleam.map(Vec2::from), fade(WHITE, 0.3));
+    for k in 0..9 {
+        let way = Vec2::from_angle(PI * (0.08 + 0.105 * k as f32));
+        let at = vec2(690.0, 372.0) + way * vec2(230.0, 90.0 + 60.0 * hash(3, k));
+        let size = 24.0 + 16.0 * hash(4, k);
+        shard(ink, at, k as f32 * 1.9, size, PLUM.glass[1]);
+    }
+    ink.circle(ball, 136.0, fade(PLUM.neon, 0.25));
+    ink.circle(ball, 104.0, mix(PLUM.neon, WHITE, 0.45));
+    ink.circle(ball - vec2(13.0, 17.0), 74.0, WHITE);
 }

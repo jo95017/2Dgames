@@ -128,6 +128,7 @@ pub fn end(ink: &mut Ink, letters: &Lettering, gems: &Gems, world: &World, age: 
     sheets.total(ink, corner, 400.0, score);
 }
 
+/// The whole crown from the title, close up.
 pub fn icon(ink: &mut Ink, gems: &Gems) {
     let back: [Vec2; 4] = [
         vec2(270.0, -10.0),
@@ -137,16 +138,6 @@ pub fn icon(ink: &mut Ink, gems: &Gems) {
     ];
     ink.convex_blend(&back, (0.0, hex(0x7a3cc0)), (720.0, hex(0x241048)));
     rays(ink, vec2(640.0, 350.0), 620.0, 0.4);
-    let small = [
-        (Colour::Emerald, 420.0, 190.0, -0.3),
-        (Colour::Sapphire, 860.0, 186.0, 0.3),
-        (Colour::Topaz, 424.0, 556.0, -0.25),
-        (Colour::Amethyst, 862.0, 552.0, 0.2),
-    ];
-    for (colour, x, y, turn) in small {
-        gems.gem(ink, colour, &Pose::new(vec2(x, y), 128.0).turned(turn), 0.0);
-    }
-    let pose = Pose::new(vec2(640.0, 372.0), 214.0);
-    gems.gem(ink, Colour::Ruby, &pose, 0.6);
-    sparkle(ink, vec2(560.0, 264.0), 120.0, WHITE);
+    // The moment when the great ruby shines.
+    crown::draw(ink, gems, vec2(640.0, 416.0), 256.0, LEVELS.len(), 0.9);
 }

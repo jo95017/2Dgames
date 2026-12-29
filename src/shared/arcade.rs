@@ -126,9 +126,9 @@ pub struct Shell<A: Act> {
     full_screen: bool,
 }
 
-/// Opens a window and plays a game in it.
-pub fn main<A: Act + 'static>(title: &str) {
-    run::run(title, Options::from_env(), finish::plain, |options| {
+/// Opens a window and plays a game in it. `icon` is a PNG.
+pub fn main<A: Act + 'static>(title: &str, icon: &[u8]) {
+    run::run(title, icon, Options::from_env(), finish::plain, |options| {
         let sounds = super::assets_dir(A::FOLDER).join("audio");
         Shell::<A>::new(options, Audio::load(&sounds, options.mute))
     });

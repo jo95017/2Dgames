@@ -35,16 +35,17 @@ pub trait Show {
     fn draw_front(&self, ink: &mut Ink);
 }
 
-/// Opens a window and runs a game in it until the player leaves. `finish` makes the
-/// material that copies the picture to the window, for a game that has one.
+/// Opens a window and runs a game in it until the player leaves. `icon` is a PNG. `finish`
+/// makes the material that copies the picture to the window, for a game that has one.
 pub fn run<S: Show + 'static>(
     title: &str,
+    icon: &[u8],
     options: Options,
     finish: fn() -> Option<Material>,
     open: fn(&Options) -> Result<S, String>,
 ) {
     let name = title.to_owned();
-    macroquad::Window::from_config(stage::window_conf(title, &options), async move {
+    macroquad::Window::from_config(stage::window_conf(title, icon, &options), async move {
         if let Err(error) = play(options, finish, open).await {
             eprintln!("{name}: {error}");
             std::process::exit(1);

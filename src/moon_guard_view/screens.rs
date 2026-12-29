@@ -9,7 +9,7 @@ use super::palette::*;
 use super::scene;
 use super::sprites::{BLOCK, Sprites};
 use crate::moon_guard::{self, Kind, Power, WAVES};
-use crate::shared::ink::{Ink, fade, mix};
+use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::random::{hash, smoothstep};
 use crate::shared::stage::WIDTH;
@@ -280,26 +280,35 @@ fn result(ink: &mut Ink, letters: &Lettering, world: &moon_guard::World, corner:
     }
 }
 
+/// An invader in front of a full moon.
 pub fn icon(ink: &mut Ink, sprites: &Sprites) {
     let look = World::of(1);
     scene::sky(ink, look, 0.0);
-    scene::planet(ink, look, vec2(840.0, 190.0), 190.0, 0, 0.0);
-    ink.ellipse(vec2(640.0, 780.0), vec2(620.0, 190.0), look.ground);
-    ink.ellipse(
-        vec2(500.0, 672.0),
-        vec2(70.0, 15.0),
-        mix(look.ground, NIGHT, 0.3),
-    );
-    ink.ellipse(
-        vec2(850.0, 690.0),
-        vec2(56.0, 13.0),
-        mix(look.ground, NIGHT, 0.3),
-    );
-    let paint = look.paint(Kind::Drone);
-    sprites
-        .invader(Kind::Drone, 0)
-        .draw(ink, vec2(640.0, 235.0), 34.0, &paint, 0.0);
-    ink.rect(631.0, 415.0, 18.0, 62.0, CYAN);
-    ink.rect(636.0, 415.0, 8.0, 48.0, WHITE);
-    sprites.cannon[0].draw(ink, vec2(640.0, 580.0), 17.0, &ours(look.low), 0.0);
+    let moon = vec2(640.0, 360.0);
+    let (lit, dark) = (hex(0xe9ecf8), hex(0xc3c9e2));
+    ink.circle(moon, 326.0, fade(lit, 0.16));
+    ink.circle(moon, 304.0, lit);
+    for (x, y, size) in [
+        (-150.0, -190.0, 46.0),
+        (60.0, -236.0, 30.0),
+        (190.0, -170.0, 38.0),
+        (-60.0, 214.0, 50.0),
+        (130.0, 196.0, 30.0),
+        (-190.0, 150.0, 26.0),
+    ] {
+        ink.circle(moon + vec2(x, y), size, dark);
+    }
+    let invader = sprites.invader(Kind::Drone, 0);
+    let outline = Paint {
+        edge: NIGHT,
+        body: NIGHT,
+        light: NIGHT,
+        halo: NIGHT,
+        spark: NIGHT,
+    };
+    for i in 0..8 {
+        let way = Vec2::from_angle(i as f32 * std::f32::consts::FRAC_PI_4);
+        invader.draw(ink, moon + way * 14.0, 31.0, &outline, 0.0);
+    }
+    invader.draw(ink, moon, 31.0, &look.paint(Kind::Drone), 0.0);
 }

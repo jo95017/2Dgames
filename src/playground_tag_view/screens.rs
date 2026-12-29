@@ -12,9 +12,9 @@ use super::palette::{
     BOARD, BOARD_DEEP, CREAM, IT, LINE, LOOKS, STAR, THEME, WOOD, WOOD_DARK, YOU,
 };
 use super::{burst, star};
+use crate::playground_tag::World;
 use crate::playground_tag::maze::Dir;
 use crate::playground_tag::names::Names;
-use crate::playground_tag::{CHILDREN, World};
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::random::hash;
@@ -425,18 +425,22 @@ fn confetti(ink: &mut Ink, age: f32) {
     }
 }
 
-pub fn icon(ink: &mut Ink, letters: &Lettering) {
-    let look = &LOOKS[0];
-    ink.rect(-20.0, -20.0, WIDTH + 40.0, HEIGHT + 40.0, look.ground);
-    for i in 0..CHILDREN {
-        let radius = 150.0 + 85.0 * i as f32;
-        ink.ring(vec2(640.0, 420.0), radius, 9.0, fade(WHITE, 0.4));
+/// The player, running for it.
+pub fn icon(ink: &mut Ink) {
+    ink.rect(-20.0, -20.0, WIDTH + 40.0, HEIGHT + 40.0, hex(0x6cc4f2));
+    for i in 0..7 {
+        let x = 280.0 + 120.0 * i as f32;
+        ink.circle(vec2(x, 560.0), 92.0, LINE);
     }
-    let run = |stride: f32, mood| Pose::new(Dir::Right, mood, 0.4).running(stride);
-    ink.ellipse(vec2(500.0, 640.0), vec2(150.0, 46.0), fade(IT, 0.55));
-    child::draw(ink, 1, &run(1.2, Mood::Eager), vec2(490.0, 640.0), 7.6);
-    child::draw(ink, 0, &run(4.4, Mood::Scared), vec2(800.0, 610.0), 8.4);
-    it_burst(ink, letters, vec2(420.0, 135.0), 92.0);
+    for i in 0..7 {
+        let x = 280.0 + 120.0 * i as f32;
+        ink.circle(vec2(x, 560.0), 80.0, hex(0x5cb85a));
+    }
+    ink.rect(-20.0, 560.0, WIDTH + 40.0, 200.0, LOOKS[0].ground);
+    ink.rect(-20.0, 554.0, WIDTH + 40.0, 12.0, LINE);
+    let run = Pose::new(Dir::Right, Mood::Happy, 0.4).running(4.4);
+    ink.ellipse(vec2(650.0, 652.0), vec2(190.0, 34.0), fade(LINE, 0.3));
+    child::draw(ink, 0, &run, vec2(650.0, 650.0), 11.6);
 }
 
 /// A plain playground behind the names.

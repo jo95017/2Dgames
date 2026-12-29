@@ -3,6 +3,7 @@
 pub mod arcade;
 pub mod audio;
 pub mod finish;
+pub mod icon;
 pub mod ink;
 pub mod keys;
 pub mod lettering;
