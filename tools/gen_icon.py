@@ -1,4 +1,4 @@
-"""Render Storm Petrel's desktop icon: the Petrel over the sea at sunset.
+"""Render Storm Petrel's desktop icon: the Petrel against a storm.
 
     blender -b -P tools/gen_icon.py -- packaging/storm-petrel/icon.png [size]
 
@@ -7,6 +7,7 @@ an icon is small, so this one is lit and rendered as if it were a photograph.
 """
 
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -247,23 +248,19 @@ def node(tree, kind):
 
 
 def sky(scene):
-    """A real sunset sky, which lights everything."""
+    """The dull blue-grey light under a storm."""
     world = bpy.data.worlds.new("sky")
     scene.world = world
-    air = world.node_tree.nodes.new("ShaderNodeTexSky")
-    air.sun_elevation = math.radians(2.5)
-    air.sun_rotation = math.radians(325)
-    air.sun_intensity = 0.6
     background = node(world.node_tree, "BACKGROUND")
-    background.inputs["Strength"].default_value = 0.15
-    world.node_tree.links.new(air.outputs["Color"], background.inputs["Color"])
+    background.inputs["Color"].default_value = (0.10, 0.15, 0.23, 1)
+    background.inputs["Strength"].default_value = 0.9
 
 
 def near_light(scene):
-    """Low evening light on the side the camera sees, which the sun is behind."""
+    """Low sun through a break in the cloud, so the aircraft stands out from the dark."""
     data = bpy.data.lights.new("near light", "SUN")
-    data.color = (1.0, 0.74, 0.52)
-    data.energy = 5.0
+    data.color = (1.0, 0.84, 0.68)
+    data.energy = 6.5
     data.angle = 0.05
     lamp = bpy.data.objects.new("near light", data)
     lamp.rotation_euler = Vector((-0.75, 0.55, -0.34)).to_track_quat("-Z", "Y").to_euler()
@@ -291,8 +288,8 @@ def sea():
 
 
 def clouds():
-    """Scattered fair-weather cloud, far behind the aircraft."""
-    bpy.ops.mesh.primitive_cube_add(location=(-900, 1000, 190), scale=(1100, 500, 90))
+    """Heavy storm cloud, far behind the aircraft."""
+    bpy.ops.mesh.primitive_cube_add(location=(-900, 1000, 170), scale=(1100, 500, 229))
     material = bpy.data.materials.new("cloud")
     tree = material.node_tree
     tree.nodes.remove(node(tree, "BSDF_PRINCIPLED"))
@@ -306,17 +303,44 @@ def clouds():
     puffs.inputs["Detail"].default_value = 10
     puffs.inputs["Roughness"].default_value = 0.6
     shape = tree.nodes.new("ShaderNodeMapRange")
-    shape.inputs["From Min"].default_value = 0.54
-    shape.inputs["From Max"].default_value = 0.62
+    shape.inputs["From Min"].default_value = 0.47
+    shape.inputs["From Max"].default_value = 0.56
     shape.inputs["To Max"].default_value = 0.03
     volume = tree.nodes.new("ShaderNodeVolumePrincipled")
     volume.inputs["Anisotropy"].default_value = 0.4
+    volume.inputs["Color"].default_value = (0.5, 0.56, 0.68, 1)
     tree.links.new(place.outputs["Position"], flat.inputs[0])
     tree.links.new(flat.outputs["Vector"], puffs.inputs["Vector"])
     tree.links.new(puffs.outputs["Fac"], shape.inputs["Value"])
     tree.links.new(shape.outputs["Result"], volume.inputs["Density"])
     tree.links.new(volume.outputs["Volume"], node(tree, "OUTPUT_MATERIAL").inputs["Volume"])
     bpy.context.object.data.materials.append(material)
+
+
+def lightning(scene, seed):
+    """A forked bolt from the cloud to the sea, beyond the nose, and its flash."""
+    pick = random.Random(seed)
+    across = Vector((0.745, 0.667, 0))
+    top = Vector((17, -19, 0)) + Vector((-0.667, 0.745, 0)) * 640 + across * 82
+
+    def fork(at, lean, lowest, thick):
+        while at.z > lowest and thick > 0.35:
+            step = pick.uniform(9, 20)
+            end = at + across * (lean * step + pick.uniform(-12, 12)) - Vector((0, 0, step))
+            tube("bolt", at / UNIT, end / UNIT, thick / UNIT, thick * 0.97 / UNIT, 8)
+            if thick > 1.2 and pick.random() < 0.3:
+                fork(end, pick.choice((-1, 1)) * pick.uniform(0.6, 1.1), end.z - pick.uniform(35, 75), thick * 0.5)
+            at, thick = end, thick * 0.97
+
+    fork(top + Vector((0, 0, 170)), -0.1, -58, 2.4)
+
+    flash = bpy.data.lights.new("flash", "POINT")
+    flash.color = (0.62, 0.74, 1.0)
+    flash.energy = 9e5
+    flash.shadow_soft_size = 20
+    lamp = bpy.data.objects.new("flash", flash)
+    lamp.location = top + Vector((-0.667, 0.745, 0)) * 60 + Vector((0, 0, 120))
+    scene.collection.objects.link(lamp)
 
 
 def camera(scene, at, target, lens):
@@ -355,18 +379,21 @@ scene.render.image_settings.file_format = "PNG"
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - High Contrast"
 
+BOLT = 2  # which of the random bolts to draw
 P = {
     "hull": paint("hull", (0.84, 0.81, 0.74), 0.36, 0.1, panels=9, grime=0.18),
     "belly": paint("belly", (0.26, 0.30, 0.36), 0.42, 0.1, panels=9),
     "rust": paint("rust", (0.80, 0.13, 0.02), 0.34, grime=0.2),
     "glass": paint("glass", (0.02, 0.04, 0.06), 0.03, 0.5, grime=0),
     "steel": paint("steel", (0.24, 0.24, 0.26), 0.3, 0.9),
+    "bolt": paint("bolt", (0.72, 0.82, 1.0), glow=9),
     "black": paint("black", (0.02, 0.02, 0.025), 0.7),
 }
 sky(scene)
 near_light(scene)
 sea()
 clouds()
+lightning(scene, BOLT)
 petrel(turn=(16, -12, 0))
 camera(scene, at=(17, -19, 1.5), target=(-0.1, 0, 0.9), lens=70)
 scene.render.filepath = str(OUT)
