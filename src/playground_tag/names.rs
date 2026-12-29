@@ -13,7 +13,7 @@ pub const LONGEST: usize = 8;
 
 /// The player's name, then the sprinter's, the careful one's, the follower's and the
 /// daydreamer's.
-const USUAL: [&str; CHILDREN] = ["ALEX", "ZARA", "SAM", "POPPY", "LEO"];
+const USUAL: [&str; CHILDREN] = ["THOMAS", "ZARA", "SAM", "POPPY", "LEO"];
 
 /// More than five names need. Anything beyond it is not read.
 const LONGEST_FILE: u64 = 256;
