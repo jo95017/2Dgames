@@ -47,11 +47,12 @@ teal lights. Everything is invented.
   skill 3 both run out and the cannon overheats.
 - Damage in stages, not one-hit death. Ejecting saves the pilot (a life) but loses
   the aircraft. Three aircraft per game.
-- Five skill levels, changing the number and aim of enemies and terrain height.
+- Targets that fire back score more than harmless ones, except the domes.
+- Five skill levels, starting at 1, changing the number and aim of enemies and terrain height.
 - Score, high-score table saved between runs, title, pause, debrief, game over.
 - Instruments: speed, height, fuel, heat, rounds, bombs, damage, lives, score,
   mission progress and warnings, readable at arm's length on a small screen.
-- Keyboard play: arrows or WASD to fly, Space cannon, C or Shift bomb, E eject (held), Esc or P pause, F11 full screen, M mute. Controls are shown
+- Keyboard play: arrows or WASD to fly, Space cannon, B or Shift bomb, E eject (held), Esc or P pause, F11 full screen, M mute. Controls are shown
   on the title screen.
 
 ## Constraints

@@ -23,7 +23,7 @@ pub const MENU: [&str; 4] = ["FLY", "SKILL", "HIGH SCORES", "QUIT"];
 const KEYS: [(&str, &str); 7] = [
     ("ARROWS / WASD", "FLY"),
     ("SPACE", "CANNON"),
-    ("C / SHIFT", "BOMB"),
+    ("B / SHIFT", "BOMB"),
     ("E - HOLD", "EJECT"),
     ("P / ESC", "PAUSE"),
     ("M", "MUTE"),

@@ -683,6 +683,21 @@ fn fighters_can_be_shot_down() {
     assert!(world.score >= before + Kind::Fighter.points());
 }
 
+#[test]
+fn targets_that_fire_back_are_worth_more() {
+    let world = World::new(5, 1);
+    let points = |armed: bool| {
+        world
+            .enemies
+            .iter()
+            .map(|e| e.kind)
+            .filter(move |kind| kind.is_armed() == armed && *kind != Kind::Dome)
+            .map(Kind::points)
+    };
+    assert!(points(true).min() > points(false).max());
+    assert!(Some(Kind::Fighter.points()) > points(false).max());
+}
+
 /// Plays a whole mission. Returns the world as it ended.
 fn play(level: u8, seed: u64) -> World {
     let mut world = World::new(level, seed);

@@ -69,14 +69,17 @@ impl Kind {
         }
     }
 
+    /// Whatever fights back is worth more than anything that does not, except the domes,
+    /// which are the mission's main target.
     pub fn points(self) -> u32 {
         match self {
-            Self::Crane | Self::Shed | Self::Truck => 100,
-            Self::Boat => 150,
-            Self::GunPit => 200,
-            Self::Launcher | Self::Helicopter => 250,
-            Self::Mast | Self::Fighter | Self::Freighter => 300,
-            Self::Corvette => 1000,
+            Self::Crane | Self::Shed | Self::Truck => 50,
+            Self::Freighter => 100,
+            Self::Mast => 150,
+            Self::Boat | Self::GunPit => 300,
+            Self::Helicopter => 400,
+            Self::Launcher | Self::Fighter => 500,
+            Self::Corvette => 1500,
             Self::Dome => 1500,
         }
     }

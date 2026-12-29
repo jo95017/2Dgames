@@ -41,7 +41,7 @@ Harbour, and land back on the ship beyond the storm.
 | Right and left arrows, or D and A | Faster and slower. The speed you set is kept |
 | Up and down arrows, or W and S | Climb and dive |
 | Space | Cannon |
-| C or Shift | Bomb. The cross shows where one dropped now would go off |
+| B or Shift | Bomb. The cross shows where one dropped now would go off |
 | E, held | Eject: loses the aircraft, saves the pilot, and carries on close by |
 | P or Esc | Pause |
 | M | Mute |
@@ -63,6 +63,8 @@ Harbour, and land back on the ship beyond the storm.
 - **Radar masts:** each one left standing brings fighters sooner.
 - **Fighters and helicopters:** they come from ahead, hold their course and fly past.
   Nothing chases you, and nothing fires at you once you have passed it.
+- **Points:** targets that fire back are worth 300 or more, and harmless ones 150 or less.
+  The three fuel domes are worth 1500 each.
 - **Runs:** kills close together multiply the points. Near misses keep a run going.
 - **Landing:** slow right down over the deck, which then holds you level with the ship, and
   tap down. Both landing gauges must be green.

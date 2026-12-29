@@ -23,7 +23,7 @@ pub struct Keys {
     pub letter: Option<u8>,
 }
 
-const BOMB: [KeyCode; 3] = [KeyCode::C, KeyCode::LeftShift, KeyCode::RightShift];
+const BOMB: [KeyCode; 3] = [KeyCode::B, KeyCode::LeftShift, KeyCode::RightShift];
 
 pub fn read() -> Keys {
     let held = |keys: &[KeyCode]| keys.iter().any(|&key| is_key_down(key));

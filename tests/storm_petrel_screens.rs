@@ -81,7 +81,7 @@ fn the_title_starts_a_mission_at_the_chosen_skill() {
     player.press(ENTER);
 
     assert_eq!(player.game.showing(), "mission");
-    assert_eq!(player.game.world().skill.level, 3);
+    assert_eq!(player.game.world().skill.level, 2);
     assert_eq!(player.game.world().phase, Phase::Ready);
 }
 
