@@ -37,3 +37,5 @@
 - Skills 4 and 5 can now be won: hits hurt no more than at skill 3, though there are more
   enemies, which aim better and fire faster.
 - `--stats` reports frames a second and how many frames came late.
+- Less work for the graphics chip: the paper grain is added while the picture is copied to
+  the screen, instead of in a pass of its own.

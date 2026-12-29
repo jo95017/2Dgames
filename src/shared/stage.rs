@@ -48,7 +48,11 @@ pub fn window_conf(title: &str, options: &Options) -> Conf {
 }
 
 pub struct Stage {
-    pub canvas: RenderTarget,
+    canvas: RenderTarget,
+    /// Copies the canvas to the window, for a game that finishes its picture there.
+    finish: Option<Material>,
+    /// The finished picture, only for captures.
+    print: Option<RenderTarget>,
     options: Options,
     unsimulated: f32,
     steps_done: u64,
@@ -58,15 +62,20 @@ pub struct Stage {
 }
 
 impl Stage {
-    pub fn new(options: &Options) -> Self {
-        let canvas = render_target(
-            (WIDTH * options.render_scale) as u32,
-            (HEIGHT * options.render_scale) as u32,
-        );
-        canvas.texture.set_filter(FilterMode::Linear);
+    pub fn new(options: &Options, finish: Option<Material>) -> Self {
+        let picture = || {
+            let target = render_target(
+                (WIDTH * options.render_scale) as u32,
+                (HEIGHT * options.render_scale) as u32,
+            );
+            target.texture.set_filter(FilterMode::Linear);
+            target
+        };
 
         Self {
-            canvas,
+            canvas: picture(),
+            finish,
+            print: options.capture.is_some().then(picture),
             options: options.clone(),
             unsimulated: 0.0,
             steps_done: 0,
@@ -97,10 +106,14 @@ impl Stage {
 
     /// Camera for drawing on the canvas. Shift `offset` for screen shake.
     pub fn camera(&self, offset: Vec2) -> Camera2D {
+        Self::camera_on(&self.canvas, offset)
+    }
+
+    fn camera_on(target: &RenderTarget, offset: Vec2) -> Camera2D {
         Camera2D {
             zoom: vec2(2.0 / WIDTH, 2.0 / HEIGHT),
             target: vec2(WIDTH, HEIGHT) / 2.0 + offset,
-            render_target: Some(self.canvas.clone()),
+            render_target: Some(target.clone()),
             ..Default::default()
         }
     }
@@ -113,6 +126,11 @@ impl Stage {
             set_fullscreen(true);
         }
 
+        if let Some(print) = &self.print {
+            set_camera(&Self::camera_on(print, Vec2::ZERO));
+            self.copy(Vec2::ZERO, vec2(WIDTH, HEIGHT));
+        }
+
         set_default_camera();
         clear_background(BLACK);
 
@@ -120,6 +138,16 @@ impl Stage {
         let size = vec2(WIDTH, HEIGHT) * scale;
         let corner = (vec2(screen_width(), screen_height()) - size) / 2.0;
 
+        self.copy(corner, size);
+
+        self.capture()
+    }
+
+    /// Draws the canvas with its finish.
+    fn copy(&self, corner: Vec2, size: Vec2) {
+        if let Some(finish) = &self.finish {
+            gl_use_material(finish);
+        }
         draw_texture_ex(
             &self.canvas.texture,
             corner.x,
@@ -130,13 +158,13 @@ impl Stage {
                 ..Default::default()
             },
         );
-
-        self.capture()
+        gl_use_default_material();
     }
 
     fn capture(&mut self) -> Result<bool, String> {
-        let (Some(path), Some(&time)) = (
+        let (Some(path), Some(print), Some(&time)) = (
             &self.options.capture,
+            &self.print,
             self.options.capture_at.get(self.next_capture),
         ) else {
             return Ok(true);
@@ -146,14 +174,14 @@ impl Stage {
             return Ok(true);
         }
 
-        // macroquad submits its draw calls when the frame ends, so the canvas read here
+        // macroquad submits its draw calls when the frame ends, so the print read here
         // is the previous frame's. Repeat the frame once before reading it.
         self.frames_waited += 1;
         if self.frames_waited == 1 {
             return Ok(true);
         }
 
-        let image = self.canvas.texture.get_texture_data();
+        let image = print.texture.get_texture_data();
         if image.get_image_data().iter().all(|p| p[..3] == [0, 0, 0]) {
             return if self.frames_waited > CAPTURE_PATIENCE {
                 Err(format!("the frame at {time} s stayed black"))
