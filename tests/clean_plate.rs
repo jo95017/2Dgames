@@ -293,3 +293,17 @@ fn wild_input_never_moves_the_plate_off_the_table() {
         assert!((400.0..700.0).contains(&at.y));
     }
 }
+
+#[test]
+fn a_bin_cannot_waste_a_vegetable_that_the_cake_still_hides() {
+    let mut world = World::bare(1);
+    world.put_cake();
+    run(&mut world, STILL, 4.0);
+    let cake = world.cake.as_ref().map_or(world.plate.pos, |cake| cake.pos);
+    world.put(Kind::Broccoli, cake.x, cake.y - 60.0);
+    world.plate.pos.x = cake.x;
+    let mut events = run(&mut world, TAP, DT * 1.5);
+    events.extend(run(&mut world, STILL, 0.45));
+    assert!(events.iter().any(|e| matches!(e, Event::CakeHit { .. })));
+    assert!(!events.iter().any(|e| matches!(e, Event::Wasted { .. })));
+}

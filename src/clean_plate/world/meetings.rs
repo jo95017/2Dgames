@@ -49,11 +49,19 @@ impl World {
     /// Lets a bin swallow whatever it has reached. Returns whether it is used up.
     fn bin_lands(&mut self, at: Vec2) -> bool {
         let aim = vec2(self.skill.aim, MOUTH);
+        // The cake shields what it is still throwing, so nobody wastes what they cannot see.
+        let shielded = self
+            .cake
+            .as_ref()
+            .map_or(f32::MIN, |cake| cake.pos.y + 16.0);
         let hit = self
             .foods
             .iter()
             .enumerate()
             .filter(|(_, food)| {
+                if food.pos.y < shielded {
+                    return false;
+                }
                 let reach = if food.kind.is_treat() { aim } else { WASTE };
                 meets(at, food.pos, reach)
             })
