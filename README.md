@@ -228,9 +228,19 @@ Raspberry Pi:
 
 ### Making a release
 
-Each game has its own releases. Pushing a tag made of its name and a version, such as
-`storm-petrel-v0.2.0`, makes GitHub build that game's Raspberry Pi package, play it on clean
-Debian Bookworm and Trixie systems, open its icon on the desktop that the Pi uses
+Each game has its own releases:
+
+```sh
+packaging/release.sh clean-plate 0.2.0
+```
+
+This stops unless everything is committed and pushed to `main`, the version is higher than the
+last, and the formatting, linter and tests pass. Then it pushes a tag made of the game's name
+and version, such as `clean-plate-v0.2.0`. Release at most three games at a time, because
+GitHub starts nothing when more than three tags arrive at once.
+
+The tag makes GitHub build that game's Raspberry Pi package, play it on clean Debian Bookworm
+and Trixie systems, open its icon on the desktop that the Pi uses
 (`packaging/check/desktop.sh`), and publish it. The steps are in
 `.github/workflows/release.yml`.
 

@@ -64,3 +64,4 @@
 - Moon Guard and Clean Plate no longer pay for refusing to play. A cannon parked in a corner
   at skill 1 could score for ever; now at most five bonus ships come in a wave. The wedding
   cake's food is worth nothing once the cake has stood for two minutes.
+- `packaging/release.sh` checks that a game is ready to publish, then publishes it.
