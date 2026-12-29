@@ -14,8 +14,6 @@ pub struct Skill {
     pub reload: f32,
     /// Multiplies terrain height.
     pub terrain: f32,
-    /// Radians per second a missile can turn.
-    pub missile_turn: f32,
     /// Fighters in each formation.
     pub formation: usize,
     /// Multiplies damage taken.
@@ -34,10 +32,14 @@ impl Skill {
             aim_error: 0.18 - 0.15 * hard,
             reload: 1.6 - 0.8 * hard,
             terrain: 0.75 + 0.4 * hard,
-            missile_turn: 1.0 + 0.9 * hard,
             formation: [2, 2, 3, 4, 5][usize::from(level - 1)],
             damage: 0.5 + 0.5 * hard,
         }
+    }
+
+    /// Whether bombs and rounds run out, and the cannon overheats.
+    pub fn limits_weapons(&self) -> bool {
+        self.level > 2
     }
 
     pub fn name(&self) -> &'static str {

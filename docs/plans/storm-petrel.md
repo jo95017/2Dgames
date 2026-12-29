@@ -23,25 +23,29 @@ teal lights. Everything is invented.
   Shelf, low islands with gun pits and radar masts; the Caldera, tall terrain with
   steep open-topped valleys to dip between; Tarn Harbour, an industrial port whose
   three fuel domes are the main target; then a storm front on the way out, with
-  pursuing fighters, and the *Fulmar* beyond it.
+  more fighters, and the *Fulmar* beyond it.
 - Open sky above all terrain: one ground height at each point, and no overhanging
   rocks, ceilings, arches, caves or tunnels.
-- Enemy fighters attack in several stages, from ahead and from behind, and can be
-  shot down with cannon or rockets.
+- Threats are realistic machines. Nothing hangs in the air: whatever is off the ground is
+  flying towards the player.
+- Enemy fighters attack in every stage, always from ahead, and can be shot down with the
+  cannon. Helicopters patrol some stretches. Neither turns or chases.
+- Missiles are aimed once, at launch, and fly straight. A threat that has been passed is
+  over: it does not fire again.
 - Radar masts matter: each one left standing makes later fighters arrive sooner.
-  Flying low hides the Petrel from missiles.
+  Flying low hides the Petrel from the radars that launch missiles.
 - Speed is the player's choice, and full throttle burns fuel much faster. A sensible
   player finishes with some fuel left; one at full throttle throughout does not.
-- Weapons: unlimited cannon that overheats, a limited stock of rockets that fly
-  forward, and a limited stock of bombs that fall with the aircraft's speed.
+- Weapons: a cannon, and bombs that fall with the aircraft's speed. At skills 1 and 2
+  both are unlimited, shown by an infinity sign, and the cannon does not overheat. From
+  skill 3 both run out and the cannon overheats.
 - Damage in stages, not one-hit death. Ejecting saves the pilot (a life) but loses
   the aircraft. Three aircraft per game.
 - Five skill levels, changing the number and aim of enemies and terrain height.
 - Score, high-score table saved between runs, title, pause, debrief, game over.
-- Instruments: speed, height, fuel, heat, rockets, bombs, damage, lives, score,
+- Instruments: speed, height, fuel, heat, rounds, bombs, damage, lives, score,
   mission progress and warnings, readable at arm's length on a small screen.
-- Keyboard play: arrows or WASD to fly, Space cannon, X or Ctrl rocket, C or Shift
-  bomb, E eject (held), Esc or P pause, F11 full screen, M mute. Controls are shown
+- Keyboard play: arrows or WASD to fly, Space cannon, C or Shift bomb, E eject (held), Esc or P pause, F11 full screen, M mute. Controls are shown
   on the title screen.
 
 ## Constraints

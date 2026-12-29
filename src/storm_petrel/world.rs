@@ -11,7 +11,7 @@ use super::enemies::{Enemy, Kind};
 use super::events::{Event, Loss};
 use super::random::Random;
 use super::skill::Skill;
-use super::weapons::{Bomb, Missile, Rocket, Shot};
+use super::weapons::{Bomb, Missile, Shot};
 use super::{Input, autopilot};
 
 /// Aircraft, and pilots, at the start of a game.
@@ -36,16 +36,9 @@ const TOP_COMBO: u32 = 8;
 const PILOT_BONUS: u32 = 1500;
 const DOMES_BONUS: u32 = 3000;
 
-/// Places that send a formation, and whether it comes from behind.
-const PATROLS: [(f32, bool); 8] = [
-    (6_200.0, false),
-    (16_600.0, true),
-    (24_000.0, false),
-    (34_000.0, true),
-    (47_000.0, false),
-    (54_500.0, true),
-    (62_300.0, false),
-    (73_600.0, true),
+/// Places that send a formation.
+const PATROLS: [f32; 8] = [
+    6_200.0, 16_600.0, 24_000.0, 34_000.0, 47_000.0, 54_500.0, 62_300.0, 73_600.0,
 ];
 
 /// How far ahead a peak still hides the aircraft behind it.
@@ -101,7 +94,6 @@ pub struct World {
     pub ship: Ship,
     pub enemies: Vec<Enemy>,
     pub shots: Vec<Shot>,
-    pub rockets: Vec<Rocket>,
     pub bombs: Vec<Bomb>,
     pub missiles: Vec<Missile>,
     /// The pilot, under a parachute.
@@ -142,7 +134,7 @@ impl World {
             course,
             time: 0.0,
             phase: Phase::Ready,
-            aircraft: Aircraft::new(vec2(0.0, DECK_HEIGHT + aircraft::WHEELS)),
+            aircraft: Aircraft::new(vec2(0.0, DECK_HEIGHT + aircraft::WHEELS), &skill),
             airframes: LIVES,
             pilots: LIVES,
             ship: Ship {
@@ -152,7 +144,6 @@ impl World {
             },
             enemies,
             shots: Vec::new(),
-            rockets: Vec::new(),
             bombs: Vec::new(),
             missiles: Vec::new(),
             parachute: None,
@@ -177,7 +168,7 @@ impl World {
     /// Puts a flying aircraft at a place on the route, for tests and captures.
     pub fn start_at(&mut self, x: f32) {
         self.relaunch(x);
-        self.patrols_sent = PATROLS.iter().filter(|(at, _)| *at < x).count();
+        self.patrols_sent = PATROLS.iter().filter(|at| **at < x).count();
         self.events.clear();
     }
 
@@ -213,7 +204,15 @@ impl World {
         (pos.y - aircraft::WHEELS - below).max(0.0)
     }
 
-    /// Progress of the launcher nearest to firing, from 0 to 1.
+    /// Whether a missile is still on its way towards the aircraft.
+    pub fn missile_coming(&self) -> bool {
+        self.missiles.iter().any(|missile| {
+            let gap = missile.pos - self.aircraft.pos;
+            gap.dot(missile.vel() - self.aircraft.vel) < 0.0
+        })
+    }
+
+    /// Progress of the radar nearest to firing, from 0 to 1.
     pub fn lock(&self) -> f32 {
         self.enemies.iter().fold(0.0, |most, e| e.lock.max(most))
     }
@@ -263,7 +262,6 @@ impl World {
         self.send_fighters(dt);
         self.move_enemies(dt);
         self.move_shots(dt);
-        self.move_rockets(dt);
         self.move_bombs(dt);
         self.move_missiles(dt);
         self.held = *input;
@@ -324,7 +322,7 @@ impl World {
         let ahead = (FINISH - x) / FINISH;
         let floor = self.course.highest(x - 100.0, x + 500.0);
 
-        let mut fresh = Aircraft::new(vec2(x, floor + 130.0));
+        let mut fresh = Aircraft::new(vec2(x, floor + 130.0), &self.skill);
         fresh.flight = Flight::Flying;
         fresh.throttle = 0.5;
         fresh.vel.x = 0.5 * aircraft::TOP_SPEED;
@@ -335,7 +333,7 @@ impl World {
         self.phase = Phase::Flying;
         self.shots.clear();
         self.missiles.clear();
-        self.enemies.retain(|enemy| enemy.formation.is_none());
+        self.enemies.retain(|enemy| enemy.kind != Kind::Fighter);
         self.was_low = false;
         self.stage = Stage::at(x);
     }

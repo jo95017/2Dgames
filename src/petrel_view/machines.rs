@@ -11,7 +11,7 @@ use super::palette::{AMBER, INK, PAPER, PAPER_SHADE, Palette, RUST, RUST_SHADE, 
 use crate::shared::ink::{Ink, Place, Shape, fade, hex, mix};
 use crate::storm_petrel::World;
 use crate::storm_petrel::enemies::{Enemy, Kind};
-use crate::storm_petrel::weapons::{Bomb, Missile, Rocket, Shell, Shot};
+use crate::storm_petrel::weapons::{Bomb, Missile, Shell, Shot};
 use crate::storm_petrel::world::{DECK_HEIGHT, Ship};
 
 const DARK: Color = hex(0x1c2038);
@@ -55,7 +55,7 @@ pub struct Machines {
     corvette: Cutout,
     pit: Cutout,
     launcher: Cutout,
-    drone: Cutout,
+    helicopter: Cutout,
     fighter: Cutout,
     shed: Cutout,
     crane: Cutout,
@@ -98,9 +98,13 @@ impl Machines {
                 (PLATE, &[(-30., -8.), (-22., 6.), (26., 6.), (32., -8.)]),
                 (TEAL, &[(-34., -18.), (-32., -14.), (32., -14.), (34., -18.)]),
             ]),
-            drone: Cutout::new(&[
-                (DARK, &[(-22., 0.), (0., 20.), (22., 0.), (0., -20.)]),
-                (PLATE, &[(-22., 0.), (0., 20.), (22., 0.), (0., 6.)]),
+            // Faces left.
+            helicopter: Cutout::new(&[
+                (PLATE, &[(48., 2.), (56., 22.), (64., 22.), (62., 0.)]),
+                (DARK, &[(-46., -4.), (-34., 8.), (-14., 15.), (12., 15.), (24., 7.), (64., 4.), (64., -1.), (22., -8.), (10., -14.), (-30., -14.), (-44., -9.)]),
+                (EDGE, &[(-14., 15.), (-8., 20.), (10., 20.), (12., 15.)]),
+                (PLATE, &[(-8., -6.), (-4., -1.), (18., -1.), (14., -6.)]),
+                (TEAL, &[(-40., 0.), (-33., 6.), (-18., 11.), (-16., 1.)]),
             ]),
             // Faces right, like the player.
             fighter: Cutout::new(&[
@@ -216,13 +220,18 @@ impl Machines {
                 self.launcher.draw(ink, &place, edge);
                 lock_light(ink, place.apply(vec2(0.0, -1.0)), enemy.lock, time);
             }
-            Kind::Drone => {
-                self.drone
-                    .draw(ink, &place.turned((enemy.age * 1.7).sin() * 0.12), edge);
-                let pulse = 0.6 + 0.4 * (enemy.age * 5.0).sin();
-                ink.circle(at, 10.0 + 3.0 * pulse, fade(TEAL, 0.3));
-                ink.circle(at, 5.5, TEAL);
-                ink.circle(at, 2.2, WHITE_HOT);
+            Kind::Helicopter => {
+                let place = Place::new(at + vec2(0.0, (enemy.age * 1.6).sin() * 3.0)).turned(0.06);
+                gun(
+                    ink,
+                    place.apply(vec2(-26.0, -14.0)),
+                    gap,
+                    20.0,
+                    enemy.windup,
+                    edge,
+                );
+                self.helicopter.draw(ink, &place, edge);
+                rotor(ink, &place, time, edge);
             }
             Kind::Fighter => self.fighter(ink, enemy, at, world, edge),
             Kind::Crane => {
@@ -259,12 +268,8 @@ impl Machines {
     }
 
     fn fighter(&self, ink: &mut Ink, enemy: &Enemy, at: Vec2, world: &World, edge: Color) {
-        // Facing follows its speed past the ground, so a head-on fighter faces left. One
-        // that wheels round looks narrow for a moment, as if turning through the picture.
-        let way = if enemy.vel.x < 0.0 { -1.0 } else { 1.0 };
-        let narrow = (enemy.vel.x.abs() / 130.0).clamp(0.22, 1.0);
-        let tilt = (enemy.vel.y / 420.0).clamp(-0.6, 0.6) * way;
-        let place = Place::new(at).turned(tilt).scaled(way * narrow, 1.0);
+        // It always flies left, towards the player.
+        let place = Place::new(at).scaled(-1.0, 1.0);
 
         let flicker = 0.8 + 0.2 * (world.time * 63.0 + enemy.pos.x).sin();
         let flame = [
@@ -320,6 +325,28 @@ fn gun(ink: &mut Ink, at: Vec2, gap: Vec2, length: f32, windup: f32, edge: Color
     if windup > 0.0 {
         glow(ink, tip, windup);
     }
+}
+
+/// Blades turning too fast to follow: a pale blur with two dark ends flickering in it.
+fn rotor(ink: &mut Ink, place: &Place, time: f32, edge: Color) {
+    let hub = vec2(1.0, 27.0);
+    ink.line(
+        place.apply(hub - vec2(0.0, 8.0)),
+        place.apply(hub),
+        5.0,
+        DARK,
+    );
+    let reach = 30.0 + 28.0 * (time * 41.0).cos().abs();
+    let blade = |half: f32| [hub - vec2(half, 0.0), hub + vec2(half, 0.0)].map(|p| place.apply(p));
+    let [from, to] = blade(60.0);
+    ink.line(from, to, 6.0, fade(edge, 0.6));
+    let [from, to] = blade(reach);
+    ink.line(from, to, 3.5, DARK);
+
+    let tail = place.apply(vec2(61.0, 14.0));
+    let turn = Vec2::from_angle(time * 37.0) * 12.0;
+    ink.circle(tail, 13.0, fade(edge, 0.45));
+    ink.line(tail - turn, tail + turn, 3.0, DARK);
 }
 
 /// A light that swells just before a shot.
@@ -485,26 +512,12 @@ pub fn draw_bomb(ink: &mut Ink, view: &View, bomb: &Bomb) {
     ink.convex(&body.map(|p| place.apply(p)), INK);
 }
 
-pub fn draw_rocket(ink: &mut Ink, view: &View, rocket: &Rocket) {
-    dart(
-        ink,
-        view.place(rocket.pos),
-        rocket.vel.to_angle(),
-        1.0,
-        PAPER,
-        RUST,
-    );
-}
-
 pub fn draw_missile(ink: &mut Ink, view: &View, missile: &Missile, time: f32) {
     let at = view.place(missile.pos);
     let pulse = 0.5 + 0.5 * (time * 22.0).sin();
     ink.ring(at, 21.0 + 4.0 * pulse, 2.5, fade(HOT, 0.75));
-    dart(ink, at, missile.angle, 1.25, DARK, HOT);
-}
 
-fn dart(ink: &mut Ink, at: Vec2, angle: f32, size: f32, body: Color, nose: Color) {
-    let place = Place::new(at).turned(angle).scaled(size, size);
+    let place = Place::new(at).turned(missile.angle).scaled(1.25, 1.25);
     let hull = [
         vec2(18., 0.),
         vec2(11., 3.5),
@@ -517,13 +530,8 @@ fn dart(ink: &mut Ink, at: Vec2, angle: f32, size: f32, body: Color, nose: Color
     let flame = [vec2(-16., 3.), vec2(-36., 0.), vec2(-16., -3.)];
 
     ink.convex(&flame.map(|p| place.apply(p)), AMBER);
-    ink.stroke(
-        &hull.map(|p| place.apply(p)),
-        4.5,
-        if body == DARK { WHITE_HOT } else { INK },
-        true,
-    );
-    ink.convex(&tail.map(|p| place.apply(p)), nose);
-    ink.convex(&hull.map(|p| place.apply(p)), body);
-    ink.convex(&tip.map(|p| place.apply(p)), nose);
+    ink.stroke(&hull.map(|p| place.apply(p)), 4.5, WHITE_HOT, true);
+    ink.convex(&tail.map(|p| place.apply(p)), HOT);
+    ink.convex(&hull.map(|p| place.apply(p)), DARK);
+    ink.convex(&tip.map(|p| place.apply(p)), HOT);
 }

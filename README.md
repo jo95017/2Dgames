@@ -40,8 +40,7 @@ Harbour, and land back on the ship beyond the storm.
 |-----|--------|
 | Right and left arrows, or D and A | Faster and slower. The speed you set is kept |
 | Up and down arrows, or W and S | Climb and dive |
-| Space | Cannon. It overheats |
-| X or Ctrl | Rocket |
+| Space | Cannon |
 | C or Shift | Bomb. The two small arrows on the ground show where it would land |
 | E, held | Eject: loses the aircraft, saves the pilot, and carries on close by |
 | P or Esc | Pause |
@@ -50,11 +49,16 @@ Harbour, and land back on the ship beyond the storm.
 
 - **Fuel:** the yellow notch on the gauge is what a steady cruise home will use. The green
   band on the throttle is that cruise.
-- **Radar:** missiles need to see you. Fly low, or behind a peak, and the height gauge
-  reads HIDDEN.
+- **Weapons:** at skills 1 and 2, rounds and bombs never run out and the cannon never
+  overheats. From skill 3 each aircraft carries 400 rounds and 20 bombs, and the cannon
+  overheats if you hold the trigger too long.
+- **Radar:** missiles are fired only when radar can see you. Fly low, or behind a peak, and
+  the height gauge reads HIDDEN.
+- **Missiles:** each is aimed once, at where you are heading, and then flies straight.
+  Change course to dodge it.
 - **Radar masts:** each one left standing brings fighters sooner.
-- **Fighters:** they come from ahead and from behind. Those from behind shoot, overtake,
-  then wheel round and attack head-on.
+- **Fighters and helicopters:** they come from ahead, hold their course and fly past.
+  Nothing chases you, and nothing fires at you once you have passed it.
 - **Runs:** kills close together multiply the points. Near misses keep a run going.
 - **Landing:** slow right down over the deck, which then holds you level with the ship, and
   tap down. Both landing gauges must be green.

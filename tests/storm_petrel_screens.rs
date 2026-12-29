@@ -53,7 +53,6 @@ const NONE: Keys = Keys {
         throttle: 0.0,
         climb: 0.0,
         cannon: false,
-        rocket: false,
         bomb: false,
         eject: false,
     },
@@ -129,7 +128,7 @@ fn a_bomb_key_tapped_between_steps_is_not_lost() {
             ..NONE
         });
     }
-    let before = player.game.world().aircraft.bombs;
+    assert!(player.game.world().bombs.is_empty());
 
     let tap = Keys {
         flying: Input {
@@ -140,7 +139,7 @@ fn a_bomb_key_tapped_between_steps_is_not_lost() {
     };
     player.game.update(&tap, 0, &mut player.sound);
     player.wait(2);
-    assert_eq!(player.game.world().aircraft.bombs, before - 1);
+    assert_eq!(player.game.world().bombs.len(), 1);
 }
 
 #[test]

@@ -31,7 +31,8 @@ const QUAY_HEIGHT: f32 = 46.0;
 /// The three fuel domes, the mission's main target.
 pub const DOMES: [f32; 3] = [68_300.0, 69_500.0, 70_700.0];
 
-const DRONE_STRINGS: [f32; 8] = [
+/// Where helicopters patrol.
+const HELICOPTERS: [f32; 8] = [
     3_000.0, 7_600.0, 12_300.0, 18_100.0, 27_500.0, 44_300.0, 79_000.0, 86_500.0,
 ];
 
@@ -175,21 +176,19 @@ impl Course {
             }
         }
 
-        // Strings of drones, set along a wave to be flown through with the trigger held.
-        for x in DRONE_STRINGS {
-            let middle = random.range(150.0, 230.0) + self.highest(x, x + 700.0) * 0.8;
-            let sweep = random.range(30.0, 60.0);
-            for i in 0..3 + usize::from(skill.level) {
-                let along = i as f32 * 125.0;
+        // Helicopters fly level, clear of everything they could pass over.
+        for x in HELICOPTERS {
+            for i in 0..1 + usize::from(skill.level) / 2 {
+                let x = x + i as f32 * 280.0;
                 self.posts.push(Post {
-                    kind: Kind::Drone,
-                    x: x + along,
-                    y: middle + sweep * (along / 160.0).sin(),
+                    kind: Kind::Helicopter,
+                    x,
+                    y: self.highest(x - 3_000.0, x) + random.range(110.0, 190.0),
                 });
             }
         }
 
-        // Launchers watch from some of the peaks. Drones and guns wait in the valleys.
+        // Launchers watch from some of the peaks. Guns wait in some of the valleys.
         for (i, peak) in peaks.iter().enumerate() {
             if i % 3 == 1 && filled(random) {
                 self.post(Kind::Launcher, peak.x);
@@ -199,16 +198,6 @@ impl Course {
             let valley = (pair[0].x + pair[1].x) / 2.0;
             if i % 3 == 0 && filled(random) {
                 self.post(Kind::GunPit, valley);
-            } else if filled(random) {
-                for along in [-70.0, 70.0] {
-                    let x = valley + along;
-                    let y = self.surface(x) + random.range(85.0, 150.0);
-                    self.posts.push(Post {
-                        kind: Kind::Drone,
-                        x,
-                        y,
-                    });
-                }
             }
         }
 

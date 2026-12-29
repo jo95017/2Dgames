@@ -23,7 +23,6 @@ pub struct Keys {
     pub letter: Option<u8>,
 }
 
-const ROCKET: [KeyCode; 3] = [KeyCode::X, KeyCode::LeftControl, KeyCode::RightControl];
 const BOMB: [KeyCode; 3] = [KeyCode::C, KeyCode::LeftShift, KeyCode::RightShift];
 
 pub fn read() -> Keys {
@@ -46,7 +45,6 @@ pub fn read() -> Keys {
             climb: axis(&[KeyCode::Up, KeyCode::W], &[KeyCode::Down, KeyCode::S]),
             // A tap shorter than a frame still counts.
             cannon: held(&[KeyCode::Space]) || pressed(&[KeyCode::Space]),
-            rocket: held(&ROCKET) || pressed(&ROCKET),
             bomb: held(&BOMB) || pressed(&BOMB),
             eject: held(&[KeyCode::E]),
         },

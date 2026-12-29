@@ -81,9 +81,8 @@ fn attack(world: &World) -> Input {
     Input {
         throttle: throttle_for(world, speed),
         climb: climb_to(pos.y, craft.vel.y, height),
-        cannon: craft.heat < 80.0 && target_ahead(world, 780.0, false),
-        rocket: craft.rockets > 0 && blink(world, 0.7) && target_ahead(world, 620.0, true),
-        bomb: craft.bombs > 0 && blink(world, 0.45) && bomb_would_hit(world),
+        cannon: craft.heat < 80.0 && target_ahead(world, 780.0),
+        bomb: craft.bombs != Some(0) && blink(world, 0.45) && bomb_would_hit(world),
         eject: false,
     }
 }
@@ -105,6 +104,13 @@ fn wanted_height(world: &World) -> f32 {
         .filter(|shot| shot.shell != Shell::Round)
         .map(|shot| (shot.pos, shot.vel))
         .chain(world.missiles.iter().map(|m| (m.pos, m.vel())))
+        .chain(
+            world
+                .enemies
+                .iter()
+                .filter(|e| e.kind.flies())
+                .map(|e| (e.pos, e.vel)),
+        )
         .filter_map(|(at, vel)| miss_distance(at - pos, vel - world.aircraft.vel))
         .min_by(|a, b| a.abs().total_cmp(&b.abs()));
     if let Some(miss) = threat {
@@ -116,7 +122,7 @@ fn wanted_height(world: &World) -> f32 {
     world
         .enemies
         .iter()
-        .filter(|e| matches!(e.kind, Kind::Fighter | Kind::Drone))
+        .filter(|e| e.kind.flies())
         .filter(|e| (120.0..800.0).contains(&(e.pos.x - pos.x)))
         .map(|e| e.pos.y)
         .next()
@@ -157,15 +163,12 @@ fn safe_height(world: &World, wanted: f32) -> f32 {
     wanted.max(climb_line(world) + 62.0).max(tall + 40.0)
 }
 
-fn target_ahead(world: &World, range: f32, tough: bool) -> bool {
+fn target_ahead(world: &World, range: f32) -> bool {
     let craft = &world.aircraft;
     world.enemies.iter().any(|enemy| {
         let gap = enemy.pos - craft.pos;
         let line = craft.pitch.tan() * gap.x;
-        let worth_it = !tough || enemy.toughness > 3.0 && enemy.kind != Kind::Shed;
-        worth_it
-            && (60.0..range).contains(&gap.x)
-            && (gap.y - line).abs() < enemy.kind.half_size().y + 10.0
+        (60.0..range).contains(&gap.x) && (gap.y - line).abs() < enemy.kind.half_size().y + 10.0
     })
 }
 
@@ -181,8 +184,9 @@ fn bomb_would_hit(world: &World) -> bool {
 
     !on_its_way
         && world.enemies.iter().any(|enemy| {
-            let saved_for_domes = craft.bombs <= 5 && enemy.kind != Kind::Dome;
-            let worth_it = !matches!(enemy.kind, Kind::Fighter | Kind::Drone | Kind::Shed);
+            let saved_for_domes =
+                craft.bombs.is_some_and(|left| left <= 5) && enemy.kind != Kind::Dome;
+            let worth_it = !enemy.kind.flies() && enemy.kind != Kind::Shed;
             worth_it
                 && !(saved_for_domes && world.stage < Stage::Storm)
                 && (enemy.pos.x - impact.x).abs() < enemy.kind.half_size().x + 25.0

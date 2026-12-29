@@ -69,7 +69,7 @@ pub struct Effects {
     bursts: Vec<Burst>,
     fountains: Vec<Fountain>,
     popups: Vec<Popup>,
-    /// Ribbons behind rockets and missiles, by serial number: places and their ages.
+    /// Ribbons behind missiles, by serial number: places and their ages.
     trails: HashMap<u32, Vec<(Vec2, f32)>>,
     /// The ribbon from the Petrel's wing: places, ages and strengths.
     vapour: Vec<(Vec2, f32, f32)>,
@@ -224,10 +224,6 @@ impl Effects {
                 self.popup(at + vec2(0.0, 30.0), points.to_string(), grown, colour);
             }
             Event::SonicBoom => self.boom = 0.0,
-            Event::RocketAway => {
-                let at = world.aircraft.pos - vec2(20.0, 8.0);
-                self.spray(Look::Smoke, at, 4, 60.0, 0.4, 9.0);
-            }
             Event::MissileAway { at } => self.spray(Look::Smoke, at, 6, 70.0, 0.6, 11.0),
             Event::Relaunched => {
                 self.trails.clear();
@@ -286,11 +282,10 @@ impl Effects {
         }
         self.trails.retain(|_, trail| !trail.is_empty());
 
-        let rockets = world.rockets.iter().map(|r| (r.serial, r.pos, r.vel));
-        let missiles = world.missiles.iter().map(|m| (m.serial, m.pos, m.vel()));
-        for (serial, pos, vel) in rockets.chain(missiles) {
-            let tail = pos - vel.normalize_or(Vec2::X) * 20.0;
-            self.trails.entry(serial).or_default().push((tail, 0.0));
+        for missile in &world.missiles {
+            let tail = missile.pos - Vec2::from_angle(missile.angle) * 20.0;
+            let trail = self.trails.entry(missile.serial).or_default();
+            trail.push((tail, 0.0));
         }
     }
 

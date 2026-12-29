@@ -12,3 +12,10 @@
 - Storm Petrel's look: a screen-printed poster drawn entirely by code, with its own
   lettering.
 - `--skill`, `--screen` and `--stats` options, and a mute that works while playing.
+
+## 2026-12-29
+- Storm Petrel's threats are over once passed: fighters come only from ahead and hold their
+  course, missiles fly straight from where they were aimed, and nothing fires backwards.
+- Helicopters replace the floating drones. Rockets are gone, leaving the cannon and bombs.
+- At skills 1 and 2 rounds and bombs are unlimited and the cannon does not overheat. From
+  skill 3 each aircraft carries 400 rounds and 20 bombs.

@@ -20,10 +20,9 @@ use crate::storm_petrel::world::{DECK_HEIGHT, SHIP_SPEED, Ship};
 
 pub const MENU: [&str; 4] = ["FLY", "SKILL", "HIGH SCORES", "QUIT"];
 
-const KEYS: [(&str, &str); 8] = [
+const KEYS: [(&str, &str); 7] = [
     ("ARROWS / WASD", "FLY"),
     ("SPACE", "CANNON"),
-    ("X / CTRL", "ROCKET"),
     ("C / SHIFT", "BOMB"),
     ("E - HOLD", "EJECT"),
     ("P / ESC", "PAUSE"),

@@ -150,7 +150,7 @@ fn an_empty_tank_brings_the_aircraft_down() {
 
 #[test]
 fn the_cannon_overheats_and_recovers() {
-    let mut world = quiet_world(5_000.0);
+    let mut world = quiet_world_at_skill(3, 5_000.0);
     let fire = Input {
         cannon: true,
         climb: 0.1,
@@ -221,20 +221,20 @@ fn a_bomb_keeps_the_speed_of_the_aircraft_and_lands_where_predicted() {
 
 #[test]
 fn a_held_trigger_drops_one_bomb() {
-    let mut world = quiet_world(5_000.0);
+    let mut world = quiet_world_at_skill(3, 5_000.0);
     let bomb = Input {
         bomb: true,
         ..idle()
     };
 
     run(&mut world, bomb, 0.5);
-    assert_eq!(world.aircraft.bombs, aircraft::FULL_BOMBS - 1);
+    assert_eq!(world.aircraft.bombs, Some(aircraft::FULL_BOMBS - 1));
 }
 
 #[test]
 fn damage_comes_in_stages() {
-    let mut craft = Aircraft::new(macroquad::math::Vec2::ZERO);
     let skill = retro2d::storm_petrel::Skill::new(3);
+    let mut craft = Aircraft::new(macroquad::math::Vec2::ZERO, &skill);
     let mut stages = vec![craft.damage()];
 
     while craft.damage() != Damage::Wrecked {
@@ -260,10 +260,11 @@ fn damage_comes_in_stages() {
 #[test]
 fn no_single_hit_destroys_a_healthy_aircraft_at_any_skill() {
     for level in 1..=5 {
-        let mut craft = Aircraft::new(macroquad::math::Vec2::ZERO);
+        let skill = retro2d::storm_petrel::Skill::new(level);
+        let mut craft = Aircraft::new(macroquad::math::Vec2::ZERO, &skill);
         craft.flight = Flight::Flying;
         // A missile, the worst thing the enemy has.
-        craft.hurt(32.0, &retro2d::storm_petrel::Skill::new(level));
+        craft.hurt(32.0, &skill);
         assert!(craft.hull > 50.0);
     }
 }
@@ -298,10 +299,7 @@ fn every_mast_left_standing_brings_fighters_sooner() {
         for step in 0..2400 {
             world.aircraft.pos.y = 400.0;
             world.step(&idle(), DT);
-            if world
-                .take_events()
-                .contains(&Event::Fighters { behind: true })
-            {
+            if world.take_events().contains(&Event::Fighters) {
                 return step as f32 * DT;
             }
         }
@@ -521,24 +519,88 @@ fn a_peak_hides_the_aircraft_and_climbing_over_it_does_not() {
 }
 
 #[test]
-fn fighters_come_from_both_sides_in_several_stages() {
+fn fighters_come_in_every_stage() {
     let mut world = World::new(1, 1);
     let mut seen = Vec::new();
     while !world.is_finished() && world.time < 600.0 {
         let input = world.autopilot();
         world.step(&input, DT);
-        for event in world.take_events() {
-            if let Event::Fighters { behind } = event {
-                seen.push((world.stage, behind));
-            }
+        if world.take_events().contains(&Event::Fighters) {
+            seen.push(world.stage);
         }
     }
 
     for stage in Stage::ALL {
-        assert!(seen.iter().any(|(s, _)| *s == stage), "none in {stage:?}");
+        assert!(seen.contains(&stage), "none in {stage:?}");
     }
-    assert!(seen.iter().any(|(_, behind)| *behind));
-    assert!(seen.iter().any(|(_, behind)| !behind));
+}
+
+#[test]
+fn fighters_in_a_formation_never_overlap() {
+    let world = meet_fighters(5);
+    let half = Kind::Fighter.half_size();
+    for (i, a) in world.enemies.iter().enumerate() {
+        for b in &world.enemies[i + 1..] {
+            let gap = (a.pos - b.pos).abs();
+            assert!(gap.x > half.x * 2.0 || gap.y > half.y * 2.0, "{gap}");
+        }
+    }
+}
+
+#[test]
+fn fighters_never_fly_through_anything_else() {
+    for level in [1, 3, 5] {
+        let mut world = World::new(level, 2);
+        while !world.is_finished() && world.time < 600.0 {
+            let input = world.autopilot();
+            world.step(&input, DT);
+            let fighters = world.enemies.iter().filter(|e| e.kind == Kind::Fighter);
+            for fighter in fighters {
+                for other in world.enemies.iter().filter(|e| e.kind != Kind::Fighter) {
+                    let gap = (fighter.pos - other.pos).abs()
+                        - fighter.kind.half_size()
+                        - other.kind.half_size();
+                    assert!(
+                        gap.x > 0.0 || gap.y > 0.0,
+                        "skill {level}: through a {:?} at {}",
+                        other.kind,
+                        other.pos
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_helicopter_shoots_and_can_be_shot_down() {
+    let mut world = World::new(1, 1);
+    world.enemies.retain(|e| e.kind == Kind::Helicopter);
+    let height = world.enemies[0].pos.y;
+    world.start_at(world.enemies[0].pos.x - 1_200.0);
+
+    let mut shot_at = false;
+    for _ in 0..400 {
+        world.aircraft.pos.y = height;
+        world.aircraft.shielded = 1.0;
+        let near = world.enemies[0].pos.x - world.aircraft.pos.x < 500.0;
+        world.step(
+            &Input {
+                cannon: near,
+                ..idle()
+            },
+            DT,
+        );
+        shot_at |= world
+            .take_events()
+            .iter()
+            .any(|e| matches!(e, Event::EnemyShot { .. }));
+        if world.tally.kills > 0 {
+            break;
+        }
+    }
+    assert!(shot_at, "it never fired");
+    assert_eq!(world.tally.kills, 1);
 }
 
 /// Waits for the first patrol, with no other enemy about.
@@ -547,10 +609,7 @@ fn meet_fighters(level: u8) -> World {
     world.aircraft.pos.y = 300.0;
     for _ in 0..600 {
         world.step(&idle(), DT);
-        if world
-            .take_events()
-            .contains(&Event::Fighters { behind: false })
-        {
+        if world.take_events().contains(&Event::Fighters) {
             return world;
         }
     }
@@ -603,43 +662,24 @@ fn a_fighter_gives_warning_before_its_missile() {
 }
 
 #[test]
-fn fighters_can_be_shot_down_with_cannon_or_rockets() {
-    let cannon = Input {
-        cannon: true,
-        ..idle()
-    };
-    let rocket = Input {
-        rocket: true,
-        ..idle()
-    };
-
-    for weapon in [cannon, rocket] {
-        let mut world = meet_fighters(1);
-        let before = world.score;
-        let mut fired = false;
-        for step in 0..600 {
-            // Held level with one fighter, as a player would.
-            let Some(fighter) = world.enemies.first().map(|e| e.pos) else {
-                break;
-            };
-            world.aircraft.pos.y = fighter.y;
-            world.aircraft.shielded = 1.0;
-            let close = fighter.x - world.aircraft.pos.x < 800.0;
-            fired |= close;
-            // Rockets leave one for each press, so the trigger is let go in between.
-            let pressed = weapon.cannon || step % 15 == 0;
-            let input = if close && pressed { weapon } else { idle() };
-            world.step(&input, DT);
-            if world.tally.kills > 0 {
-                break;
-            }
+fn fighters_can_be_shot_down() {
+    let mut world = meet_fighters(1);
+    let before = world.score;
+    for _ in 0..600 {
+        // Held level with one fighter, as a player would.
+        let Some(fighter) = world.enemies.first().map(|e| e.pos) else {
+            break;
+        };
+        world.aircraft.pos.y = fighter.y;
+        world.aircraft.shielded = 1.0;
+        let cannon = fighter.x - world.aircraft.pos.x < 800.0;
+        world.step(&Input { cannon, ..idle() }, DT);
+        if world.tally.kills > 0 {
+            break;
         }
-        assert!(
-            fired && world.tally.kills > 0,
-            "{weapon:?} destroyed nothing"
-        );
-        assert!(world.score >= before + Kind::Fighter.points());
     }
+    assert!(world.tally.kills > 0, "the cannon destroyed nothing");
+    assert!(world.score >= before + Kind::Fighter.points());
 }
 
 /// Plays a whole mission. Returns the world as it ended.

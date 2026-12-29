@@ -26,7 +26,6 @@ pub enum Event {
     Overheated,
     /// A trigger was pressed with nothing left to fire.
     Empty,
-    RocketAway,
     BombAway,
     Explosion {
         at: Vec2,
@@ -71,10 +70,8 @@ pub enum Event {
         dome: bool,
     },
     StageEntered(Stage),
-    /// Fighters have been sent, from behind when `behind` is true.
-    Fighters {
-        behind: bool,
-    },
+    /// Fighters are on their way from ahead.
+    Fighters,
     SonicBoom,
     LowFuel,
     Flameout,

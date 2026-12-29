@@ -22,8 +22,9 @@ pub const WHEELS: f32 = 17.0;
 /// Highest the aircraft can fly.
 pub const CEILING: f32 = 800.0;
 
-pub const FULL_ROCKETS: u32 = 10;
-pub const FULL_BOMBS: u32 = 14;
+/// What it carries at the skills that limit weapons.
+pub const FULL_ROUNDS: u32 = 400;
+pub const FULL_BOMBS: u32 = 20;
 pub const FULL_HULL: f32 = 100.0;
 pub const FULL_FUEL: f32 = 100.0;
 
@@ -78,8 +79,10 @@ pub struct Aircraft {
     pub heat: f32,
     pub overheated: bool,
     cannon_wait: f32,
-    pub rockets: u32,
-    pub bombs: u32,
+    overheats: bool,
+    /// Rounds and bombs left, or `None` where they never run out.
+    pub rounds: Option<u32>,
+    pub bombs: Option<u32>,
     pub eject_held: f32,
     /// Seconds for which nothing can hurt it.
     pub shielded: f32,
@@ -88,7 +91,8 @@ pub struct Aircraft {
 }
 
 impl Aircraft {
-    pub fn new(pos: Vec2) -> Self {
+    pub fn new(pos: Vec2, skill: &Skill) -> Self {
+        let limited = skill.limits_weapons();
         Self {
             pos,
             vel: Vec2::ZERO,
@@ -102,8 +106,9 @@ impl Aircraft {
             heat: 0.0,
             overheated: false,
             cannon_wait: 0.0,
-            rockets: FULL_ROCKETS,
-            bombs: FULL_BOMBS,
+            overheats: limited,
+            rounds: limited.then_some(FULL_ROUNDS),
+            bombs: limited.then_some(FULL_BOMBS),
             eject_held: 0.0,
             shielded: 0.0,
             bouncing: 0.0,
@@ -204,7 +209,7 @@ impl Aircraft {
     pub fn work_cannon(&mut self, trigger: bool, dt: f32) -> bool {
         self.cannon_wait = (self.cannon_wait - dt).max(0.0);
 
-        let firing = trigger && !self.overheated;
+        let firing = trigger && !self.overheated && self.rounds != Some(0);
         if !firing {
             self.heat = (self.heat - COOLING * dt).max(0.0);
             if self.heat <= COOL_ENOUGH {
@@ -217,8 +222,11 @@ impl Aircraft {
         }
 
         self.cannon_wait = CANNON_INTERVAL;
-        self.heat = (self.heat + HEAT_PER_SHOT).min(100.0);
-        self.overheated = self.heat >= 100.0;
+        self.rounds = self.rounds.map(|rounds| rounds - 1);
+        if self.overheats {
+            self.heat = (self.heat + HEAT_PER_SHOT).min(100.0);
+            self.overheated = self.heat >= 100.0;
+        }
         true
     }
 

@@ -326,7 +326,6 @@ impl Game {
         }
 
         self.tapped.cannon |= keys.flying.cannon;
-        self.tapped.rocket |= keys.flying.rocket;
         self.tapped.bomb |= keys.flying.bomb;
 
         for _ in 0..steps {
@@ -340,7 +339,6 @@ impl Game {
             } else {
                 Input {
                     cannon: self.tapped.cannon,
-                    rocket: self.tapped.rocket,
                     bomb: self.tapped.bomb,
                     ..keys.flying
                 }
@@ -481,15 +479,7 @@ impl Game {
     fn wanted_camera(&self) -> (f32, f32) {
         let craft = &self.world.aircraft;
         let speed = (craft.vel.x / TOP_SPEED).clamp(0.0, 1.0);
-        let chased =
-            self.world.enemies.iter().any(|e| {
-                e.formation.is_some() && (-700.0..-60.0).contains(&(e.pos.x - craft.pos.x))
-            });
-
         let mut lead = 480.0 - 190.0 * speed;
-        if chased {
-            lead += 170.0;
-        }
         if self.world.ship.home && self.world.over_deck() {
             lead = 600.0;
         }
@@ -629,9 +619,6 @@ impl Game {
         let world = &self.world;
         for bomb in &world.bombs {
             machines::draw_bomb(ink, view, bomb);
-        }
-        for rocket in &world.rockets {
-            machines::draw_rocket(ink, view, rocket);
         }
         for missile in &world.missiles {
             machines::draw_missile(ink, view, missile, world.time);

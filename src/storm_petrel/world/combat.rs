@@ -6,9 +6,9 @@ use super::{COMBO_TIME, MAST_WARNING, PATROLS, Phase, TOP_COMBO, World};
 use crate::storm_petrel::Input;
 use crate::storm_petrel::aircraft::Flight;
 use crate::storm_petrel::course::{FINISH, Stage};
-use crate::storm_petrel::enemies::{Enemy, Fire, Formation, Kind, Target};
+use crate::storm_petrel::enemies::{Enemy, Fire, Kind, Target};
 use crate::storm_petrel::events::{Blast, Event};
-use crate::storm_petrel::weapons::{self, Bomb, Missile, Pass, Rocket, Shell, Shot};
+use crate::storm_petrel::weapons::{self, Bomb, Missile, Pass, Shell, Shot};
 
 impl World {
     pub(super) fn fire(&mut self, input: &Input, dt: f32) {
@@ -20,6 +20,9 @@ impl World {
         let vel = self.aircraft.vel;
         let heading = self.aircraft.heading();
 
+        if input.cannon && !self.held.cannon && self.aircraft.rounds == Some(0) {
+            self.events.push(Event::Empty);
+        }
         let was_overheated = self.aircraft.overheated;
         if self.aircraft.work_cannon(input.cannon, dt) {
             let aim = Vec2::from_angle(self.random.spread(0.008)).rotate(heading);
@@ -36,25 +39,9 @@ impl World {
             self.events.push(Event::Overheated);
         }
 
-        if input.rocket && !self.held.rocket {
-            if self.aircraft.rockets > 0 {
-                self.aircraft.rockets -= 1;
-                self.launches += 1;
-                self.rockets.push(Rocket {
-                    serial: self.launches,
-                    pos: pos + heading * 20.0 - vec2(0.0, 12.0),
-                    vel: heading * (vel.length() + 160.0),
-                    life: 1.6,
-                });
-                self.events.push(Event::RocketAway);
-            } else {
-                self.events.push(Event::Empty);
-            }
-        }
-
         if input.bomb && !self.held.bomb {
-            if self.aircraft.bombs > 0 {
-                self.aircraft.bombs -= 1;
+            if self.aircraft.bombs != Some(0) {
+                self.aircraft.bombs = self.aircraft.bombs.map(|bombs| bombs - 1);
                 self.bombs.push(Bomb {
                     pos: pos - vec2(0.0, 14.0),
                     vel,
@@ -155,30 +142,6 @@ impl World {
         false
     }
 
-    pub(super) fn move_rockets(&mut self, dt: f32) {
-        let mut rockets = std::mem::take(&mut self.rockets);
-
-        rockets.retain_mut(|rocket| {
-            rocket.fly(dt);
-            // A fuse sets it off beside a fighter, which would otherwise dodge it.
-            let struck = self.enemies.iter().any(|e| {
-                let fuse = if e.kind == Kind::Fighter {
-                    weapons::ROCKET_FUSE
-                } else {
-                    10.0
-                };
-                e.touches(rocket.pos, fuse)
-            });
-            if rocket.life > 0.0 && !struck && !self.hits_landscape(rocket.pos) {
-                return true;
-            }
-            self.explode(rocket.pos, Blast::Medium);
-            self.blast(rocket.pos, weapons::ROCKET_REACH, weapons::ROCKET_POWER);
-            false
-        });
-        self.rockets = rockets;
-    }
-
     pub(super) fn move_bombs(&mut self, dt: f32) {
         let mut bombs = std::mem::take(&mut self.bombs);
 
@@ -204,12 +167,15 @@ impl World {
 
     pub(super) fn move_missiles(&mut self, dt: f32) {
         let mut missiles = std::mem::take(&mut self.missiles);
-        let target = (self.can_be_hit() && self.is_visible()).then_some(self.aircraft.pos);
 
         missiles.retain_mut(|missile| {
-            missile.fly(target, self.skill.missile_turn, dt);
+            missile.pos += missile.vel() * dt;
+            missile.life -= dt;
 
-            if missile.life <= 0.0 || self.hits_landscape(missile.pos) {
+            if missile.life <= 0.0 {
+                return false;
+            }
+            if self.hits_landscape(missile.pos) {
                 self.explode(missile.pos, Blast::Small);
                 return false;
             }
@@ -269,7 +235,6 @@ impl World {
 
         let size = match enemy.kind {
             Kind::Dome | Kind::Corvette => Blast::Large,
-            Kind::Drone => Blast::Small,
             _ => Blast::Medium,
         };
         self.explode(enemy.pos, size);
@@ -317,7 +282,7 @@ impl World {
         }
 
         let x = self.aircraft.pos.x;
-        if let Some(&(at, behind)) = PATROLS.get(self.patrols_sent) {
+        if let Some(&at) = PATROLS.get(self.patrols_sent) {
             let early = if at > Stage::Caldera.start() {
                 MAST_WARNING * self.masts_standing() as f32
             } else {
@@ -325,7 +290,7 @@ impl World {
             };
             if x > at - early {
                 self.patrols_sent += 1;
-                self.formation(behind);
+                self.send_formation();
             }
         }
 
@@ -334,36 +299,40 @@ impl World {
             let flying = self
                 .enemies
                 .iter()
-                .filter(|e| e.formation.is_some())
+                .filter(|e| e.kind == Kind::Fighter)
                 .count();
             if self.next_fighters <= 0.0 && flying <= self.skill.formation {
                 self.next_fighters = self.fighter_delay();
-                self.formation(true);
+                self.send_formation();
             }
         }
     }
 
-    /// Sends a wedge of fighters.
-    pub(super) fn formation(&mut self, behind: bool) {
-        let lead = self.aircraft.pos + vec2(if behind { -760.0 } else { 1250.0 }, 40.0);
+    /// Sends a wedge of fighters to fly level past the aircraft, clear of everything
+    /// else in its path.
+    fn send_formation(&mut self) {
+        let x = self.aircraft.pos.x;
+        let path = x - 950.0..x + 1_800.0;
+        let fighters = self.skill.formation;
 
-        for i in 0..self.skill.formation {
+        let tallest = self
+            .enemies
+            .iter()
+            .filter(|e| e.kind != Kind::Fighter && path.contains(&e.pos.x))
+            .map(|e| e.pos.y + e.kind.half_size().y)
+            .fold(self.course.highest(path.start, path.end), f32::max);
+        let lowest = tallest + 60.0 + 58.0 * (fighters / 2) as f32;
+        let level = self.aircraft.pos.y + self.random.range(-70.0, 110.0);
+        let lead = vec2(x + 1_560.0, level.max(lowest));
+
+        for i in 0..fighters {
             let rank = i.div_ceil(2) as f32;
             let side = if i % 2 == 0 { 1.0 } else { -1.0 };
-            let trail = if behind { -55.0 } else { 70.0 };
-            let slot = vec2(rank * trail, rank * side * 58.0);
-
-            let mut pos = lead + slot;
-            pos.y = pos
-                .y
-                .max(self.course.highest(pos.x - 100.0, pos.x + 100.0) + 80.0);
-            self.enemies.push(Enemy::fighter(
-                pos,
-                Formation { behind, slot },
-                &mut self.random,
-            ));
+            let slot = vec2(rank * 70.0, rank * side * 58.0);
+            self.enemies
+                .push(Enemy::fighter(lead + slot, i == 0, &mut self.random));
         }
-        self.events.push(Event::Fighters { behind });
+        self.events.push(Event::Fighters);
     }
 
     pub(super) fn move_enemies(&mut self, dt: f32) {
@@ -378,7 +347,7 @@ impl World {
         self.enemies.retain(|enemy| !enemy.has_left(target.pos));
 
         for enemy in &mut self.enemies {
-            if !(-1000.0..1600.0).contains(&(enemy.pos.x - target.pos.x)) {
+            if !(-1000.0..2000.0).contains(&(enemy.pos.x - target.pos.x)) {
                 enemy.lock = 0.0;
                 continue;
             }
@@ -389,20 +358,10 @@ impl World {
             };
 
             let (shell, from, vel, life) = match fire {
-                Fire::Missile { from } => {
+                Fire::Missile { from, angle } => {
                     if self.missiles.len() < most_missiles {
                         self.launches += 1;
-                        self.missiles
-                            .push(Missile::new(self.launches, from, target.pos));
-                        self.events.push(Event::MissileAway { at: from });
-                    }
-                    continue;
-                }
-                Fire::AirMissile { from, vel } => {
-                    if self.missiles.len() < most_missiles {
-                        self.launches += 1;
-                        self.missiles
-                            .push(Missile::from_air(self.launches, from, vel));
+                        self.missiles.push(Missile::new(self.launches, from, angle));
                         self.events.push(Event::MissileAway { at: from });
                     }
                     continue;
@@ -434,13 +393,8 @@ impl World {
             gap.x < 32.0 && gap.y < 9.0
         });
         if let Some(i) = struck {
-            let damage = if self.enemies[i].kind == Kind::Drone {
-                12.0
-            } else {
-                24.0
-            };
             self.strike(i, 6.0, pos);
-            self.hurt(damage);
+            self.hurt(24.0);
             self.aircraft.vel.y = self.aircraft.vel.y.max(120.0);
         }
     }

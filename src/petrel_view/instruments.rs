@@ -11,7 +11,9 @@ use super::{PANEL, SCENE, View};
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::stage::{HEIGHT, WIDTH};
-use crate::storm_petrel::aircraft::{EJECT_HOLD, FULL_FUEL, Flight, LOW_FUEL, TOP_SPEED};
+use crate::storm_petrel::aircraft::{
+    EJECT_HOLD, FULL_BOMBS, FULL_FUEL, FULL_ROUNDS, Flight, LOW_FUEL, TOP_SPEED,
+};
 use crate::storm_petrel::course::{FINISH, Stage};
 use crate::storm_petrel::weapons::bomb_target;
 use crate::storm_petrel::world::{DECK_HEIGHT, LIVES, SOFT_SINK, SOFT_SLIDE};
@@ -166,6 +168,9 @@ impl Panel<'_> {
         ink.convex(&mark, AMBER);
         ink.rect(notch - 1.0, y, 2.0, 18.0, AMBER);
 
+        if !self.world.skill.limits_weapons() {
+            return;
+        }
         self.label(
             ink,
             if craft.overheated { "TOO HOT" } else { "HEAT" },
@@ -184,27 +189,22 @@ impl Panel<'_> {
 
     fn weapons(&self, ink: &mut Ink, x: f32) {
         let craft = &self.world.aircraft;
-        for (label, count, x) in [
-            ("ROCKETS", craft.rockets, x),
-            ("BOMBS", craft.bombs, x + 94.0),
+        for (label, left, full, x) in [
+            ("ROUNDS", craft.rounds, FULL_ROUNDS, x),
+            ("BOMBS", craft.bombs, FULL_BOMBS, x + 94.0),
         ] {
             self.label(ink, label, x, SCENE + 20.0);
-            let colour = if count == 0 { RUST } else { INK };
-            self.number(ink, &format!("{count:02}"), x, SCENE + 38.0, colour);
+            let Some(left) = left else {
+                endless(ink, vec2(x + 32.0, SCENE + 56.0));
+                continue;
+            };
+            let colour = if left == 0 { RUST } else { INK };
+            self.number(ink, &format!("{left:02}"), x, SCENE + 38.0, colour);
 
-            for i in 0..count.min(14) {
-                let at = vec2(
-                    x + (i % 7) as f32 * 9.0 + 3.0,
-                    SCENE + 83.0 + (i / 7) as f32 * 9.0,
-                );
-                ink.rect(
-                    at.x - 3.0,
-                    at.y - 2.5,
-                    6.5,
-                    5.0,
-                    if label == "BOMBS" { INK } else { RUST },
-                );
-            }
+            let width = 70.0;
+            ink.rect(x, SCENE + 85.0, width, 8.0, TRACK);
+            let share = left as f32 / full as f32;
+            ink.rect(x, SCENE + 85.0, width * share, 8.0, INK);
         }
     }
 
@@ -321,14 +321,9 @@ impl Panel<'_> {
                     self.banner(ink, "HOLD E TO EJECT", RUST, WHITE_HOT);
                 }
             }
-            Phase::Flying if !world.missiles.is_empty() => {
+            Phase::Flying if world.missile_coming() => {
                 if blink {
-                    let text = if world.is_visible() {
-                        "MISSILE - GO LOW"
-                    } else {
-                        "MISSILE - LOST YOU"
-                    };
-                    self.banner(ink, text, RUST, WHITE_HOT);
+                    self.banner(ink, "MISSILE - DODGE", RUST, WHITE_HOT);
                 }
             }
             Phase::Flying if world.lock() > 0.05 => {
@@ -416,7 +411,7 @@ impl Panel<'_> {
     fn bomb_sight(&self, ink: &mut Ink, view: &View) {
         let craft = &self.world.aircraft;
         let homeward = self.world.ship.home && self.world.ship.x - craft.pos.x < 2500.0;
-        if craft.bombs == 0 || craft.vel.x < 120.0 || homeward {
+        if craft.bombs == Some(0) || craft.vel.x < 120.0 || homeward {
             return;
         }
 
@@ -487,6 +482,17 @@ impl Panel<'_> {
             ink.rect(at.x + 78.0 + 60.0, y + 5.0, 2.5, 18.0, AMBER);
         }
     }
+}
+
+/// The sign for a stock that never runs out, as tall as the numbers beside it.
+fn endless(ink: &mut Ink, at: Vec2) {
+    let loops: Vec<Vec2> = (0..40)
+        .map(|i| {
+            let turn = i as f32 / 40.0 * std::f32::consts::TAU;
+            at + vec2(26.0 * turn.cos(), 11.0 * (turn * 2.0).sin())
+        })
+        .collect();
+    ink.stroke(&loops, 6.5, INK, true);
 }
 
 /// A pilot's helmet.

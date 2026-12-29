@@ -54,7 +54,6 @@ impl Sound {
             Event::Cannon => self.play_at("cannon", 0.42, craft, view, 1.0),
             Event::Overheated => self.play_at("hit", 0.6, craft, view, 0.55),
             Event::Empty => self.play("ui_move", 0.7),
-            Event::RocketAway => self.play_at("rocket", 0.7, craft, view, 1.1),
             Event::BombAway => {
                 self.play_at("bomb_release", 0.7, craft, view, 1.0);
                 self.play_at("bomb_whistle", 0.35, craft, view, 1.15);
@@ -87,10 +86,7 @@ impl Sound {
                 let rate = 0.9 + 0.09 * combo as f32;
                 self.audio.play("ui_select", 0.5, 0.0, rate);
             }
-            Event::Fighters { behind } => {
-                let pan = if behind { -0.9 } else { 0.9 };
-                self.audio.play("flyby", 0.8, pan, 0.8);
-            }
+            Event::Fighters => self.audio.play("flyby", 0.8, 0.9, 0.8),
             Event::StageEntered(_) => self.play("ui_select", 0.7),
             Event::SonicBoom => self.audio.play("explosion_large", 0.5, 0.0, 1.7),
             Event::Flameout => self.audio.play("hit", 0.8, 0.0, 0.4),
@@ -143,10 +139,11 @@ impl Sound {
             .set_loop(LOOPS[2], wind, 0.8 + 0.5 * speed.max(0.0));
 
         self.until_missile = (self.until_missile - dt).max(0.0);
-        let danger = !world.missiles.is_empty() || world.lock() > 0.25;
+        let coming = world.missile_coming();
+        let danger = coming || world.lock() > 0.25;
         if danger && world.phase == Phase::Flying && self.until_missile == 0.0 {
             self.until_missile = MISSILE_BEAT;
-            let rate = if world.missiles.is_empty() { 0.8 } else { 1.05 };
+            let rate = if coming { 1.05 } else { 0.8 };
             self.audio.play("missile_warning", 0.55, 0.0, rate);
         }
 

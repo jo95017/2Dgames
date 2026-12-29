@@ -28,7 +28,6 @@ pub struct Input {
     /// -1 dives, 1 climbs.
     pub climb: f32,
     pub cannon: bool,
-    pub rocket: bool,
     pub bomb: bool,
     pub eject: bool,
 }
