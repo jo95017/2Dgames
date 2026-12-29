@@ -2,6 +2,7 @@
 
 use macroquad::math::{Vec2, vec2};
 
+use super::aircraft::Aircraft;
 use super::course::Course;
 
 pub const GRAVITY: f32 = 460.0;
@@ -76,6 +77,13 @@ pub struct Bomb {
 }
 
 impl Bomb {
+    pub fn dropped_from(craft: &Aircraft) -> Self {
+        Self {
+            pos: craft.pos - vec2(0.0, 14.0),
+            vel: craft.vel,
+        }
+    }
+
     pub fn fall(&mut self, dt: f32) {
         self.vel.y -= GRAVITY * dt;
         self.pos += self.vel * dt;

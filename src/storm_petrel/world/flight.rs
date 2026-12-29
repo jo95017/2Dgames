@@ -12,15 +12,20 @@ use crate::storm_petrel::events::{Blast, Event, Loss};
 use crate::storm_petrel::random::noise;
 
 impl World {
-    pub(super) fn fly(&mut self, input: &Input, dt: f32) {
+    /// The speed at which the aircraft hangs still, and the push from the wind.
+    pub(super) fn air(&self, time: f32) -> (f32, f32) {
         let near_deck = self.over_deck() && self.aircraft.pos.y < DECK_HEIGHT + 260.0;
         let drift = if near_deck { self.ship.vel } else { 0.0 };
         let gust = if self.stage == Stage::Storm {
-            noise(self.seed + 9, self.time * 0.9) * 34.0
+            noise(self.seed + 9, time * 0.9) * 34.0
         } else {
             0.0
         };
+        (drift, gust)
+    }
 
+    pub(super) fn fly(&mut self, input: &Input, dt: f32) {
+        let (drift, gust) = self.air(self.time);
         let had_fuel = self.aircraft.fuel > 0.0;
         self.aircraft.fly(input, drift, gust, dt);
 

@@ -14,6 +14,8 @@ pub struct Skill {
     pub reload: f32,
     /// Multiplies terrain height.
     pub terrain: f32,
+    /// Multiplies the fuel burned.
+    pub thirst: f32,
     /// Fighters in each formation.
     pub formation: usize,
     /// Multiplies damage taken.
@@ -32,6 +34,7 @@ impl Skill {
             aim_error: 0.18 - 0.15 * hard,
             reload: 1.6 - 0.8 * hard,
             terrain: 0.75 + 0.4 * hard,
+            thirst: if level == 1 { 0.65 } else { 1.0 },
             formation: [2, 2, 3, 4, 5][usize::from(level - 1)],
             damage: 0.5 + 0.5 * hard,
         }

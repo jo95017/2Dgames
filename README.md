@@ -41,16 +41,20 @@ Harbour, and land back on the ship beyond the storm.
 | Right and left arrows, or D and A | Faster and slower. The speed you set is kept |
 | Up and down arrows, or W and S | Climb and dive |
 | Space | Cannon |
-| C or Shift | Bomb. The two small arrows on the ground show where it would land |
+| C or Shift | Bomb. The cross shows where one dropped now would go off |
 | E, held | Eject: loses the aircraft, saves the pilot, and carries on close by |
 | P or Esc | Pause |
 | M | Mute |
 | F11 | Full screen |
 
-- **Fuel:** the yellow notch on the gauge is what a steady cruise home will use. The green
-  band on the throttle is that cruise.
+- **Bombsight:** the cross turns red when a bomb dropped now would hit something, and
+  brackets frame everything it would damage. It allows for targets that move.
+- **Fuel:** the notch on the gauge is what getting home will burn at your present throttle,
+  so it slides up as you go faster. If it passes your fuel it turns red and the gauge reads
+  TOO FAST. The green band on the throttle is the thriftiest cruise. Skill 1 burns about a
+  third less fuel.
 - **Weapons:** at skills 1 and 2, rounds and bombs never run out and the cannon never
-  overheats. From skill 3 each aircraft carries 400 rounds and 20 bombs, and the cannon
+  overheats. From skill 3 each aircraft carries 400 rounds and 40 bombs, and the cannon
   overheats if you hold the trigger too long.
 - **Radar:** missiles are fired only when radar can see you. Fly low, or behind a peak, and
   the height gauge reads HIDDEN.

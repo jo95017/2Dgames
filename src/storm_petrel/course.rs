@@ -31,6 +31,10 @@ const QUAY_HEIGHT: f32 = 46.0;
 /// The three fuel domes, the mission's main target.
 pub const DOMES: [f32; 3] = [68_300.0, 69_500.0, 70_700.0];
 
+/// Longest stretch of the route with no target on it, and where it must have one.
+const LONGEST_GAP: f32 = 1_250.0;
+const BUSY: (f32, f32) = (3_000.0, FINISH - 5_500.0);
+
 /// Where helicopters patrol.
 const HELICOPTERS: [f32; 8] = [
     3_000.0, 7_600.0, 12_300.0, 18_100.0, 27_500.0, 44_300.0, 79_000.0, 86_500.0,
@@ -176,15 +180,9 @@ impl Course {
             }
         }
 
-        // Helicopters fly level, clear of everything they could pass over.
         for x in HELICOPTERS {
             for i in 0..1 + usize::from(skill.level) / 2 {
-                let x = x + i as f32 * 280.0;
-                self.posts.push(Post {
-                    kind: Kind::Helicopter,
-                    x,
-                    y: self.highest(x - 3_000.0, x) + random.range(110.0, 190.0),
-                });
+                self.patrol(x + i as f32 * 280.0, random);
             }
         }
 
@@ -224,6 +222,78 @@ impl Course {
                 self.post(Kind::Boat, x);
             }
         }
+        self.fill_gaps(random);
+    }
+
+    /// Adds targets, most of them harmless, wherever the route would be empty for long.
+    fn fill_gaps(&mut self, random: &mut Random) {
+        let mut places: Vec<f32> = self.posts.iter().map(|post| post.x).collect();
+        places.retain(|x| (BUSY.0..BUSY.1).contains(x));
+        places.push(BUSY.1);
+        places.sort_by(f32::total_cmp);
+
+        let mut last = BUSY.0;
+        for next in places {
+            while next - last > LONGEST_GAP {
+                last = self.fill(last, next, random);
+            }
+            last = next;
+        }
+    }
+
+    /// Puts something between two places, on the flattest spot within reach. Returns
+    /// where.
+    fn fill(&mut self, from: f32, to: f32, random: &mut Random) -> f32 {
+        let start = random.range(550.0, 850.0);
+        let x = (0..8)
+            .map(|i| from + start + i as f32 * 50.0)
+            .filter(|x| x + 100.0 < to)
+            .min_by(|a, b| self.unevenness(*a).total_cmp(&self.unevenness(*b)))
+            .unwrap_or((from + to) / 2.0);
+
+        let roll = random.unit();
+        if roll < 0.04 {
+            self.patrol(x, random);
+        } else if self.is_water(x) {
+            self.post(
+                if roll < 0.12 {
+                    Kind::Boat
+                } else {
+                    Kind::Freighter
+                },
+                x,
+            );
+        } else if roll < 0.08 {
+            self.post(Kind::GunPit, x);
+        } else if roll < 0.35 && self.unevenness(x) < 12.0 {
+            self.post(Kind::Shed, x);
+        } else {
+            // A convoy, bunched closely enough for one bomb to catch two.
+            for along in [-80.0, 0.0, 80.0] {
+                if !self.is_water(x + along) {
+                    self.post(Kind::Truck, x + along);
+                }
+            }
+        }
+        x
+    }
+
+    /// How much the surface rises and falls about a place. A coast counts as rough,
+    /// so that ships stay afloat and buildings stay ashore.
+    fn unevenness(&self, x: f32) -> f32 {
+        let (left, right) = (x - 150.0, x + 150.0);
+        let coast = self.is_water(left) != self.is_water(right);
+        let lowest = steps(left, right).fold(f32::INFINITY, |low, x| self.surface(x).min(low));
+        self.highest(left, right) - lowest + if coast { 1_000.0 } else { 0.0 }
+    }
+
+    /// A helicopter, level and clear of everything it could pass over.
+    fn patrol(&mut self, x: f32, random: &mut Random) {
+        self.posts.push(Post {
+            kind: Kind::Helicopter,
+            x,
+            y: self.highest(x - 3_000.0, x) + random.range(110.0, 190.0),
+        });
     }
 
     /// Stands an enemy on the ground or the sea.

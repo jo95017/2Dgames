@@ -23,3 +23,8 @@
   the title, and brass for the two endings.
 - Helicopters have a rotor sound that swells, crosses the speakers and drops in pitch as
   they pass.
+- Far more to attack: cargo ships, truck convoys and depots fill every empty stretch, most
+  of them unarmed. Aircraft carry 40 bombs at the skills that limit them.
+- A bombsight that marks where a bomb dropped now would go off and frames what it would hit.
+- The fuel gauge's notch follows the throttle, and warns when you are flying too fast to get
+  home. Skill 1 burns about a third less fuel. The gauge no longer blinks empty.

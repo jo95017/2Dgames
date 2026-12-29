@@ -82,6 +82,14 @@ pub struct Tally {
     pub bonuses: Vec<(&'static str, u32)>,
 }
 
+/// What a bomb dropped now would do.
+pub struct Sight {
+    /// Where it would go off.
+    pub at: Vec2,
+    /// Places in [`World::enemies`] of everything it would damage.
+    pub hits: Vec<usize>,
+}
+
 pub struct World {
     pub skill: Skill,
     pub course: Course,
@@ -215,6 +223,11 @@ impl World {
     /// Progress of the radar nearest to firing, from 0 to 1.
     pub fn lock(&self) -> f32 {
         self.enemies.iter().fold(0.0, |most, e| e.lock.max(most))
+    }
+
+    /// Fuel that getting home would burn at the throttle set now.
+    pub fn fuel_home(&self) -> f32 {
+        self.aircraft.fuel_for(FINISH - self.aircraft.pos.x)
     }
 
     pub fn progress(&self) -> f32 {

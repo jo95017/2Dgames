@@ -63,7 +63,8 @@ fn attack(world: &World) -> Input {
     let craft = &world.aircraft;
     let pos = craft.pos;
 
-    let fuel_home = Aircraft::burn_rate(CRUISE / TOP_SPEED, CRUISE) * (FINISH - pos.x) / CRUISE;
+    let fuel_home =
+        Aircraft::burn_rate(CRUISE / TOP_SPEED, CRUISE) * craft.thirst * (FINISH - pos.x) / CRUISE;
     let launching = !world.ship.home && world.over_deck();
     let speed = if launching && pos.y < DECK_HEIGHT + 70.0 {
         world.ship.vel

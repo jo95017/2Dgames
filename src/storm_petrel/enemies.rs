@@ -22,9 +22,6 @@ const FIGHTER_RADAR: (f32, f32) = (240.0, 1500.0);
 /// A fighter stops shooting closer than this.
 const FIGHTER_BREAK: f32 = 160.0;
 
-const FIGHTER_SPEED: f32 = 210.0;
-const HELICOPTER_SPEED: f32 = 70.0;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Boat,
@@ -36,6 +33,9 @@ pub enum Kind {
     Crane,
     Dome,
     Shed,
+    Truck,
+    /// A cargo ship.
+    Freighter,
     Fighter,
 }
 
@@ -51,16 +51,19 @@ impl Kind {
             Self::Crane => vec2(46.0, 84.0),
             Self::Dome => vec2(105.0, 55.0),
             Self::Shed => vec2(95.0, 30.0),
+            Self::Truck => vec2(28.0, 13.0),
+            Self::Freighter => vec2(135.0, 32.0),
             Self::Fighter => vec2(42.0, 12.0),
         }
     }
 
     pub fn toughness(self) -> f32 {
         match self {
+            Self::Truck => 2.0,
             Self::Fighter | Self::GunPit => 4.0,
             Self::Boat | Self::Mast | Self::Launcher | Self::Helicopter => 5.0,
             Self::Shed => 6.0,
-            Self::Crane => 9.0,
+            Self::Crane | Self::Freighter => 9.0,
             Self::Dome => 14.0,
             Self::Corvette => 26.0,
         }
@@ -68,11 +71,11 @@ impl Kind {
 
     pub fn points(self) -> u32 {
         match self {
-            Self::Crane | Self::Shed => 100,
+            Self::Crane | Self::Shed | Self::Truck => 100,
             Self::Boat => 150,
             Self::GunPit => 200,
             Self::Launcher | Self::Helicopter => 250,
-            Self::Mast | Self::Fighter => 300,
+            Self::Mast | Self::Fighter | Self::Freighter => 300,
             Self::Corvette => 1000,
             Self::Dome => 1500,
         }
@@ -80,7 +83,22 @@ impl Kind {
 
     /// Whether it fights back, rather than just standing there.
     pub fn is_armed(self) -> bool {
-        !matches!(self, Self::Mast | Self::Crane | Self::Dome | Self::Shed)
+        !matches!(
+            self,
+            Self::Mast | Self::Crane | Self::Dome | Self::Shed | Self::Truck | Self::Freighter
+        )
+    }
+
+    /// How fast it moves, always towards the player.
+    fn speed(self) -> f32 {
+        match self {
+            Self::Corvette => 14.0,
+            Self::Freighter => 18.0,
+            Self::Boat => 28.0,
+            Self::Helicopter => 70.0,
+            Self::Fighter => 210.0,
+            _ => 0.0,
+        }
     }
 
     pub fn flies(self) -> bool {
@@ -140,7 +158,7 @@ impl Enemy {
         Self {
             kind,
             pos,
-            vel: Vec2::ZERO,
+            vel: vec2(-kind.speed(), 0.0),
             toughness: kind.toughness(),
             age: random.range(0.0, 6.0),
             windup: 0.0,
@@ -205,13 +223,10 @@ impl Enemy {
 
     /// Everything that moves holds its course, whatever the aircraft does.
     fn travel(&mut self, course: &Course, dt: f32) {
-        self.vel.x = match self.kind {
-            Kind::Boat if course.is_water(self.pos.x - 90.0) => -28.0,
-            Kind::Corvette => -14.0,
-            Kind::Helicopter => -HELICOPTER_SPEED,
-            Kind::Fighter => -FIGHTER_SPEED,
-            _ => 0.0,
-        };
+        let bow = self.pos.x - self.kind.half_size().x - 30.0;
+        if matches!(self.kind, Kind::Boat | Kind::Freighter) && !course.is_water(bow) {
+            self.vel.x = 0.0;
+        }
         self.pos += self.vel * dt;
     }
 

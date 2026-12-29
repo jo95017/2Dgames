@@ -24,7 +24,7 @@ pub const CEILING: f32 = 800.0;
 
 /// What it carries at the skills that limit weapons.
 pub const FULL_ROUNDS: u32 = 400;
-pub const FULL_BOMBS: u32 = 20;
+pub const FULL_BOMBS: u32 = 40;
 pub const FULL_HULL: f32 = 100.0;
 pub const FULL_FUEL: f32 = 100.0;
 
@@ -80,6 +80,8 @@ pub struct Aircraft {
     pub overheated: bool,
     cannon_wait: f32,
     overheats: bool,
+    /// Multiplies the fuel burned.
+    pub thirst: f32,
     /// Rounds and bombs left, or `None` where they never run out.
     pub rounds: Option<u32>,
     pub bombs: Option<u32>,
@@ -107,6 +109,7 @@ impl Aircraft {
             overheated: false,
             cannon_wait: 0.0,
             overheats: limited,
+            thirst: skill.thirst,
             rounds: limited.then_some(FULL_ROUNDS),
             bombs: limited.then_some(FULL_BOMBS),
             eject_held: 0.0,
@@ -130,6 +133,14 @@ impl Aircraft {
     pub fn burn_rate(throttle: f32, speed: f32) -> f32 {
         let hover = (1.0 - speed / HOVER_SPEED).clamp(0.0, 1.0);
         0.12 + 0.16 * throttle + 0.62 * throttle.powi(4) + 0.28 * hover
+    }
+
+    /// Fuel that covering a distance would burn at the throttle set now.
+    pub fn fuel_for(&self, distance: f32) -> f32 {
+        // Slower than this it is hovering or landing, not going anywhere.
+        let throttle = self.throttle.max(0.3);
+        let speed = throttle * TOP_SPEED;
+        Self::burn_rate(throttle, speed) * self.thirst * distance.max(0.0) / speed
     }
 
     /// 1 with the nozzles pointing down, 0 with them pointing back.
@@ -168,7 +179,7 @@ impl Aircraft {
         } else {
             0.0
         };
-        let burn = Self::burn_rate(self.throttle, self.vel.x) + leak;
+        let burn = Self::burn_rate(self.throttle, self.vel.x) * self.thirst + leak;
         self.fuel = (self.fuel - burn * dt).max(0.0);
         let powered = self.fuel > 0.0;
 

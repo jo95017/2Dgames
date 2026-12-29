@@ -100,7 +100,8 @@ fn it_lifts_off_vertically_and_then_flies_forward() {
 
 /// Fuel left on reaching the ship at a steady throttle, or how far it got without.
 fn trip(throttle: f32) -> Result<f32, f32> {
-    let mut world = quiet_world(400.0);
+    // Skill 1 carries fuel to spare.
+    let mut world = quiet_world_at_skill(2, 400.0);
     world.aircraft.fuel = aircraft::FULL_FUEL;
     // Twenty minutes: far longer than any real trip, so a stalled one fails, not hangs.
     let limit = (20.0 * 60.0 / DT) as u32;

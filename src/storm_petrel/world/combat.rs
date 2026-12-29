@@ -2,13 +2,16 @@
 
 use macroquad::math::{Vec2, vec2};
 
-use super::{COMBO_TIME, MAST_WARNING, PATROLS, Phase, TOP_COMBO, World};
+use super::{COMBO_TIME, MAST_WARNING, PATROLS, Phase, Sight, TOP_COMBO, World};
 use crate::storm_petrel::Input;
 use crate::storm_petrel::aircraft::Flight;
 use crate::storm_petrel::course::{FINISH, Stage};
 use crate::storm_petrel::enemies::{Enemy, Fire, Kind, Target};
 use crate::storm_petrel::events::{Blast, Event};
 use crate::storm_petrel::weapons::{self, Bomb, Missile, Pass, Shell, Shot};
+
+/// How close a bomb must come to an enemy to go off.
+const BOMB_FUSE: f32 = 6.0;
 
 impl World {
     pub(super) fn fire(&mut self, input: &Input, dt: f32) {
@@ -42,14 +45,46 @@ impl World {
         if input.bomb && !self.held.bomb {
             if self.aircraft.bombs != Some(0) {
                 self.aircraft.bombs = self.aircraft.bombs.map(|bombs| bombs - 1);
-                self.bombs.push(Bomb {
-                    pos: pos - vec2(0.0, 14.0),
-                    vel,
-                });
+                self.bombs.push(Bomb::dropped_from(&self.aircraft));
                 self.events.push(Event::BombAway);
             } else {
                 self.events.push(Event::Empty);
             }
+        }
+    }
+
+    /// Follows a bomb dropped on the next step down to whatever it would strike,
+    /// allowing for enemies that move meanwhile.
+    pub fn bomb_sight(&self) -> Sight {
+        const STEP: f32 = 1.0 / 60.0;
+
+        let mut craft = self.aircraft.clone();
+        let (drift, gust) = self.air(self.time + STEP);
+        craft.fly(&Input::default(), drift, gust, STEP);
+        let mut bomb = Bomb::dropped_from(&craft);
+
+        let mut near: Vec<(usize, Enemy)> = self
+            .enemies
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| (-400.0..1_800.0).contains(&(e.pos.x - craft.pos.x)))
+            .map(|(i, e)| (i, e.clone()))
+            .collect();
+        for _ in 0..240 {
+            bomb.fall(STEP);
+            for (_, enemy) in &mut near {
+                enemy.pos += enemy.vel * STEP;
+            }
+            let struck = near.iter().any(|(_, e)| e.touches(bomb.pos, BOMB_FUSE));
+            if struck || self.hits_landscape(bomb.pos) {
+                break;
+            }
+        }
+
+        near.retain(|(_, enemy)| enemy.touches(bomb.pos, weapons::BOMB_REACH));
+        Sight {
+            at: bomb.pos,
+            hits: near.into_iter().map(|(i, _)| i).collect(),
         }
     }
 
@@ -147,7 +182,7 @@ impl World {
 
         bombs.retain_mut(|bomb| {
             bomb.fall(dt);
-            let struck = self.enemies.iter().any(|e| e.touches(bomb.pos, 6.0));
+            let struck = self.enemies.iter().any(|e| e.touches(bomb.pos, BOMB_FUSE));
             if !struck && !self.hits_landscape(bomb.pos) {
                 return true;
             }
@@ -234,7 +269,7 @@ impl World {
         }
 
         let size = match enemy.kind {
-            Kind::Dome | Kind::Corvette => Blast::Large,
+            Kind::Dome | Kind::Corvette | Kind::Freighter => Blast::Large,
             _ => Blast::Medium,
         };
         self.explode(enemy.pos, size);

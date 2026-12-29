@@ -58,6 +58,8 @@ pub struct Machines {
     helicopter: Cutout,
     fighter: Cutout,
     shed: Cutout,
+    truck: Cutout,
+    freighter: Cutout,
     crane: Cutout,
     ship: Cutout,
     tower: Cutout,
@@ -120,6 +122,24 @@ impl Machines {
                     (0., 32.), (0., 12.), (33., 32.), (33., 12.), (66., 32.), (66., 12.), (98., 32.), (98., -34.),
                 ]),
                 (PLATE, &[(-98., 6.), (-98., 12.), (98., 12.), (98., 6.)]),
+            ]),
+            // These two face left.
+            truck: Cutout::new(&[
+                (DARK, &[(-30., -8.), (-30., 0.), (-25., 8.), (-15., 8.), (-15., -8.)]),
+                (PLATE, &[(-12., -8.), (-12., 11.), (-7., 14.), (25., 14.), (30., 11.), (30., -8.)]),
+                (EDGE, &[(-12., 7.), (-12., 11.), (-7., 14.), (25., 14.), (30., 11.), (30., 7.)]),
+                (TEAL, &[(-27., 0.), (-23., 5.), (-19., 5.), (-19., 0.)]),
+            ]),
+            freighter: Cutout::new(&[
+                (PLATE, &[(72., 0.), (72., 34.), (76., 40.), (108., 40.), (112., 0.)]),
+                (HOT, &[(94., 40.), (94., 54.), (106., 54.), (106., 40.)]),
+                (TEAL, &[(76., 27.), (76., 33.), (104., 33.), (104., 27.)]),
+                (EDGE, &[(-96., 0.), (-96., 17.), (-58., 17.), (-58., 0.)]),
+                (RUST_SHADE, &[(-54., 0.), (-54., 26.), (-16., 26.), (-16., 0.)]),
+                (PLATE, &[(-12., 0.), (-12., 17.), (26., 17.), (26., 0.)]),
+                (EDGE, &[(30., 0.), (30., 26.), (66., 26.), (66., 0.)]),
+                (DARK, &[(-140., 10.), (-118., 2.), (134., 2.), (138., -6.), (126., -34.), (-118., -34.)]),
+                (HOT, &[(-122., -26.), (-118., -34.), (126., -34.), (129., -26.)]),
             ]),
             crane: Cutout::new(&[
                 (DARK, &[(-40., -88.), (-30., 48.), (-20., 48.), (-28., -88.)]),
@@ -232,6 +252,19 @@ impl Machines {
                 );
                 self.helicopter.draw(ink, &place, edge);
                 rotor(ink, &place, time, edge);
+            }
+            Kind::Truck => {
+                let place = place.turned(world.course.slope(enemy.pos.x).atan());
+                for x in [-21.0, 6.0, 21.0] {
+                    ink.circle(place.apply(vec2(x, -8.0)), 7.5, edge);
+                    ink.circle(place.apply(vec2(x, -8.0)), 5.5, DARK);
+                }
+                self.truck.draw(ink, &place, edge);
+            }
+            Kind::Freighter => {
+                let place = Place::new(at).turned((enemy.age * 0.8).sin() * 0.008);
+                self.freighter.draw(ink, &place, edge);
+                wake(ink, place.apply(vec2(-128.0, -31.0)), time, 1.4);
             }
             Kind::Fighter => self.fighter(ink, enemy, at, world, edge),
             Kind::Crane => {

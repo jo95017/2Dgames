@@ -35,7 +35,13 @@ teal lights. Everything is invented.
 - Radar masts matter: each one left standing makes later fighters arrive sooner.
   Flying low hides the Petrel from the radars that launch missiles.
 - Speed is the player's choice, and full throttle burns fuel much faster. A sensible
-  player finishes with some fuel left; one at full throttle throughout does not.
+  player finishes with some fuel left; one at full throttle throughout does not, except at
+  skill 1, which has fuel to spare. The gauge shows what the present throttle will burn on
+  the way home.
+- There is always a target within four seconds at a cruise, from just after take-off to the
+  run in to land. The ones that fill gaps are mostly unarmed: cargo ships, truck convoys
+  and depots.
+- A bombsight shows exactly what a bomb dropped now would hit.
 - Weapons: a cannon, and bombs that fall with the aircraft's speed. At skills 1 and 2
   both are unlimited, shown by an infinity sign, and the cannon does not overheat. From
   skill 3 both run out and the cannon overheats.

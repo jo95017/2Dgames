@@ -15,16 +15,12 @@ use crate::storm_petrel::aircraft::{
     EJECT_HOLD, FULL_BOMBS, FULL_FUEL, FULL_ROUNDS, Flight, LOW_FUEL, TOP_SPEED,
 };
 use crate::storm_petrel::course::{FINISH, Stage};
-use crate::storm_petrel::weapons::bomb_target;
 use crate::storm_petrel::world::{DECK_HEIGHT, LIVES, SOFT_SINK, SOFT_SLIDE};
 use crate::storm_petrel::{Phase, World};
 
 const SEEN: Color = RUST;
 const HIDDEN: Color = hex(0x1f8a7d);
 const TRACK: Color = hex(0xd6c19b);
-
-/// Fuel each unit of distance costs at a steady cruise.
-const CRUISE_COST: f32 = 0.000_78;
 
 pub struct Panel<'a> {
     pub letters: &'a Lettering,
@@ -147,26 +143,28 @@ impl Panel<'_> {
 
         let low = craft.fuel < LOW_FUEL;
         let colour = if low { RUST } else { INK };
-        self.label(ink, "FUEL", x, SCENE + 20.0);
+        // The notch is what getting home will burn at this throttle, so it moves with it.
+        let need = self.world.fuel_home();
+        let short = need > craft.fuel && self.world.phase == Phase::Flying;
+        let label = if short { "FUEL - TOO FAST" } else { "FUEL" };
+        self.label(ink, label, x, SCENE + 20.0);
         let amount = format!("{:.0}", craft.fuel);
         let style = Style::new(12.0, colour).weight(0.2).right();
         self.letters
             .write(ink, &amount, vec2(x + width, SCENE + 20.0), &style);
         let y = SCENE + 37.0;
         ink.rect(x, y, width, 18.0, TRACK);
-        if !low || blink {
-            ink.rect(x, y, width * craft.fuel / FULL_FUEL, 18.0, colour);
-        }
-        // A notch marks the fuel that a steady cruise home will take.
-        let need = ((FINISH - craft.pos.x).max(0.0) * CRUISE_COST).min(FULL_FUEL);
-        let notch = x + width * need / FULL_FUEL;
+        let colour = if low && blink { AMBER } else { colour };
+        ink.rect(x, y, width * craft.fuel / FULL_FUEL, 18.0, colour);
+        let notch = x + width * (need / FULL_FUEL).min(1.0);
         let mark = [
             vec2(notch - 6.0, y - 5.0),
             vec2(notch + 6.0, y - 5.0),
             vec2(notch, y + 5.0),
         ];
-        ink.convex(&mark, AMBER);
-        ink.rect(notch - 1.0, y, 2.0, 18.0, AMBER);
+        let sign = if short { RUST } else { AMBER };
+        ink.convex(&mark, sign);
+        ink.rect(notch - 1.0, y, 2.0, 18.0, sign);
 
         if !self.world.skill.limits_weapons() {
             return;
@@ -407,27 +405,39 @@ impl Panel<'_> {
         self.letters.write(ink, stage.name(), vec2(x, y), &big);
     }
 
-    /// A small mark where a bomb let go now would land.
+    /// A cross where a bomb let go now would go off. It turns red, and brackets frame
+    /// everything the bomb would damage.
     fn bomb_sight(&self, ink: &mut Ink, view: &View) {
-        let craft = &self.world.aircraft;
-        let homeward = self.world.ship.home && self.world.ship.x - craft.pos.x < 2500.0;
+        let world = self.world;
+        let craft = &world.aircraft;
+        let homeward = world.ship.home && world.ship.x - craft.pos.x < 2500.0;
         if craft.bombs == Some(0) || craft.vel.x < 120.0 || homeward {
             return;
         }
 
-        let at = view.place(bomb_target(craft.pos, craft.vel, &self.world.course));
-        if at.y > SCENE - 4.0 {
-            return;
+        let sight = world.bomb_sight();
+        let on = !sight.hits.is_empty();
+        for &i in &sight.hits {
+            let enemy = &world.enemies[i];
+            brackets(ink, view.place(enemy.pos), enemy.kind.half_size() + 12.0);
         }
-        for side in [-1.0, 1.0] {
-            let mark = [
-                at + vec2(side * 9.0, -2.0),
-                at + vec2(side * 23.0, -10.0),
-                at + vec2(side * 23.0, 4.0),
-            ];
-            ink.stroke(&mark, 4.0, INK, true);
-            ink.convex(&mark, PAPER);
+
+        // From high up the ground is out of the picture, so it rides on the edge.
+        let at = view.place(sight.at);
+        let at = vec2(at.x, at.y.min(SCENE - 26.0));
+        let (size, colour) = if on { (17.0, RUST) } else { (13.0, PAPER) };
+        for (width, colour) in [(8.0, INK), (4.0, colour)] {
+            ink.ring(at, size, width, colour);
+            for way in [Vec2::X, Vec2::Y, -Vec2::X, -Vec2::Y] {
+                ink.line(
+                    at + way * (size - 5.0),
+                    at + way * (size + 9.0),
+                    width,
+                    colour,
+                );
+            }
         }
+        ink.circle(at, 3.5, colour);
     }
 
     /// On the way in: how fast it sinks and slides, and whether the deck will take it.
@@ -493,6 +503,20 @@ fn endless(ink: &mut Ink, at: Vec2) {
         })
         .collect();
     ink.stroke(&loops, 6.5, INK, true);
+}
+
+/// Four corners round something about to be hit.
+fn brackets(ink: &mut Ink, at: Vec2, half: Vec2) {
+    for (x, y) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+        let corner = at + half * vec2(x, y);
+        let points = [
+            corner - vec2(x * 14.0, 0.0),
+            corner,
+            corner - vec2(0.0, y * 14.0),
+        ];
+        ink.stroke(&points, 7.0, INK, false);
+        ink.stroke(&points, 3.5, WHITE_HOT, false);
+    }
 }
 
 /// A pilot's helmet.
