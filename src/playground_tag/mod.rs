@@ -5,6 +5,7 @@
 
 pub mod autopilot;
 pub mod child;
+pub mod events;
 pub mod maze;
 pub mod mind;
 pub mod names;

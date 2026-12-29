@@ -1,12 +1,18 @@
 //! The state of a game of tag, and the rules that move it on.
 
+mod places;
+mod running;
+
 use super::child::{Child, Nature};
+pub use super::events::{Event, Input, Outcome, Phase, Treat};
 use super::maze::{Cell, Dir, Maze};
 use super::mind::{Mind, Scene};
 use super::playgrounds::PLANS;
 use super::skill::Skill;
 use super::{CHILDREN, PLAYER};
 use crate::shared::random::Random;
+
+pub use running::DASH_REST;
 
 pub const ROUNDS: usize = PLANS.len();
 
@@ -22,26 +28,12 @@ const PLAYER_BEAT: f32 = 0.5;
 /// Seconds after the count for which the last child to be it cannot be tagged.
 const NO_TAG_BACK: f32 = 1.5;
 
-/// Seconds a turn is remembered after its key is let go.
-const REMEMBER: f32 = 0.9;
-
-/// How far past a corner a new press still means that corner, in squares.
-const LATE: f32 = 0.3;
-
-const DASH: f32 = 0.5;
-pub const DASH_REST: f32 = 5.0;
-const DASH_PACE: f32 = 1.7;
-
 /// Seconds of speed a treat gives, and how long one waits to be eaten.
 pub const TREAT: f32 = 5.0;
-const TREAT_PACE: f32 = 1.45;
 const TREAT_WAITS: f32 = 14.0;
 
 /// Share of the clock left when each treat arrives.
 const TREATS: [f32; 2] = [0.8, 0.4];
-
-/// Pace through a tunnel, as a share of a run.
-const CRAWL: f32 = 0.6;
 
 /// Every child but the player, in order.
 const NATURES: [Nature; CHILDREN - 1] = [
@@ -50,76 +42,6 @@ const NATURES: [Nature; CHILDREN - 1] = [
     Nature::Follower,
     Nature::Dreamer,
 ];
-
-/// What the player presses.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Input {
-    /// The way they want to go. None carries on.
-    pub want: Option<Dir>,
-    pub dash: bool,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Phase {
-    /// The playground's name is on show.
-    Ready,
-    Playing,
-    /// The playtime is over, and how it went is on show.
-    Rest(Outcome),
-    Finished,
-}
-
-/// How a playtime ended.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Outcome {
-    AllMarbles,
-    /// The bell went while somebody else was it.
-    Free,
-    /// The bell went while the player was it.
-    Caught,
-    OutOfStars,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Event {
-    Marble {
-        at: Cell,
-    },
-    TreatArrives {
-        at: Cell,
-    },
-    TreatEaten {
-        at: Cell,
-    },
-    Tagged {
-        by: usize,
-        who: usize,
-    },
-    /// Whoever is it calls one, two or three.
-    Count {
-        number: u8,
-    },
-    /// The count is over, and the chase is on.
-    Chase,
-    Dash,
-    StarLost,
-    StarWon,
-    /// The player has been it for too long.
-    TooLong,
-    /// One of the last ten seconds.
-    Tick,
-    Bell {
-        outcome: Outcome,
-    },
-    /// The next playground opens.
-    Opens,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Treat {
-    pub cell: Cell,
-    pub left: f32,
-}
 
 pub struct World {
     pub skill: Skill,
@@ -228,74 +150,6 @@ impl World {
         self.events.push(Event::Opens);
     }
 
-    /// The player starts near the middle, with the others well apart. Every second
-    /// playtime is the player's turn to be it. In the rest, whoever is it starts farthest
-    /// away.
-    fn scatter_children(&mut self) {
-        let (across, down) = (self.maze.width() / 2, self.maze.height() / 2);
-        let start = self
-            .maze
-            .open()
-            .iter()
-            .copied()
-            .min_by_key(|c| (c.x - across).pow(2) + (c.y - down).pow(2))
-            .unwrap_or_default();
-
-        let mut places = vec![start];
-        while places.len() < CHILDREN {
-            let mut best = (start, f32::NEG_INFINITY);
-            for &cell in self.maze.open() {
-                if self.maze.is_tunnel(cell) {
-                    continue;
-                }
-                let apart = places.iter().map(|&p| self.maze.steps(cell, p)).min();
-                let worth = f32::from(apart.unwrap_or(0)) + self.random.range(0.0, 4.0);
-                if worth > best.1 {
-                    best = (cell, worth);
-                }
-            }
-            places.push(best.0);
-        }
-
-        let others = CHILDREN - 1;
-        let first = 1 + (self.random.unit() * others as f32) as usize;
-        self.it = if self.round % 2 == 1 { PLAYER } else { first };
-        for (who, child) in self.children.iter_mut().enumerate() {
-            // The place found first is the farthest from the player.
-            let place = if who == PLAYER {
-                0
-            } else {
-                1 + (who + others - first) % others
-            };
-            *child = Child::new(child.nature, places[place]);
-        }
-    }
-
-    fn scatter_marbles(&mut self) {
-        let start = self.children[PLAYER].cell;
-        let mut places: Vec<Cell> = self
-            .maze
-            .open()
-            .iter()
-            .copied()
-            .filter(|&cell| cell != start && !self.maze.is_tunnel(cell))
-            .collect();
-        self.marbles.clear();
-        while self.marbles.len() < self.skill.marbles && !places.is_empty() {
-            // The loneliest of a few, so that they spread over the whole playground.
-            let mut best = (0, -1);
-            for _ in 0..6 {
-                let i = (self.random.unit() * places.len() as f32) as usize;
-                let steps = |&other: &Cell| i32::from(self.maze.steps(places[i], other));
-                let lonely = self.marbles.iter().map(steps).min().unwrap_or(i32::MAX);
-                if lonely > best.1 {
-                    best = (i, lonely);
-                }
-            }
-            self.marbles.push(places.swap_remove(best.0));
-        }
-    }
-
     pub fn take_events(&mut self) -> Vec<Event> {
         std::mem::take(&mut self.events)
     }
@@ -354,62 +208,6 @@ impl World {
         }
     }
 
-    /// Whether the player is running faster than usual.
-    pub fn is_dashing(&self) -> bool {
-        self.dash > 0.0
-    }
-
-    /// How fast a child runs now, in squares a second.
-    fn pace(&self, who: usize) -> f32 {
-        let child = &self.children[who];
-        let pace = if who == PLAYER {
-            self.player_pace()
-        } else {
-            self.other_pace(who)
-        };
-        let crawls = self.maze.is_tunnel(child.cell) || self.maze.is_tunnel(child.next(&self.maze));
-        if crawls { pace * CRAWL } else { pace }
-    }
-
-    fn player_pace(&self) -> f32 {
-        let help = if self.dash > 0.0 {
-            DASH_PACE
-        } else if self.boost > 0.0 {
-            TREAT_PACE
-        } else {
-            1.0
-        };
-        self.skill.player_pace * help
-    }
-
-    fn other_pace(&self, who: usize) -> f32 {
-        let skill = &self.skill;
-        let child = &self.children[who];
-        let base = if who == self.it {
-            skill.chase_pace
-        } else if child.mind.calm {
-            skill.flee_pace * 0.75
-        } else if self.it == PLAYER {
-            // They tire, so that the player is not it for ever.
-            skill.flee_pace * (1.0 - skill.tiring * self.it_time / skill.patience)
-        } else {
-            skill.flee_pace
-        };
-        let puff = if child.mind.sprint > 0.0 {
-            1.45
-        } else if child.mind.puffed > 0.0 {
-            0.55
-        } else {
-            1.0
-        };
-        let bent = match child.nature {
-            Some(Nature::Careful) => 0.96,
-            Some(Nature::Dreamer) => 0.93,
-            _ => 1.0,
-        };
-        base * puff * bent
-    }
-
     /// Runs one step of `dt` seconds.
     pub fn step(&mut self, input: &Input, dt: f32) {
         self.time += dt;
@@ -435,17 +233,6 @@ impl World {
                 }
             }
             Phase::Finished => {}
-        }
-    }
-
-    /// Notes what the player wants, and remembers it for a moment.
-    fn hear(&mut self, input: &Input, dt: f32) {
-        self.wish_left -= dt;
-        if input.want.is_some() {
-            self.wish = input.want;
-            self.wish_left = REMEMBER;
-        } else if self.wish_left <= 0.0 {
-            self.wish = None;
         }
     }
 
@@ -485,78 +272,6 @@ impl World {
             None => self.events.push(Event::Chase),
             Some(number) if number != before => self.events.push(Event::Count { number }),
             Some(_) => {}
-        }
-    }
-
-    /// Whether a child must stand and count.
-    fn stands(&self, who: usize) -> bool {
-        who == self.it && self.count > 0.0
-    }
-
-    /// Answers the dash key, and a press to turn round or to take a corner just missed.
-    fn run_player(&mut self, input: &Input) {
-        let fresh = input.want.is_some() && input.want != self.want;
-        self.want = input.want;
-        if self.stands(PLAYER) {
-            return;
-        }
-
-        let child = &mut self.children[PLAYER];
-        let Some(heading) = child.heading else {
-            return;
-        };
-        if input.dash && self.dash_rest <= 0.0 {
-            self.dash = DASH;
-            self.dash_rest = DASH_REST;
-            self.events.push(Event::Dash);
-        }
-
-        if let Some(wish) = self.wish {
-            let back = wish == heading.opposite();
-            let missed = fresh
-                && wish != heading
-                && child.progress < LATE
-                && self.maze.leads(child.cell, wish);
-            if back || missed {
-                child.turn_round(&self.maze);
-            }
-        }
-    }
-
-    fn move_player(&mut self, distance: f32) {
-        if self.stands(PLAYER) {
-            return;
-        }
-        let (maze, wish) = (&self.maze, self.wish);
-        self.children[PLAYER].run(maze, distance, |child| {
-            let open = |dir: &Dir| maze.leads(child.cell, *dir);
-            let ahead = child.heading;
-            wish.filter(open).or(ahead.filter(open)).or_else(|| {
-                // A bend with one way on needs no key.
-                let back = ahead?.opposite();
-                let mut on = maze
-                    .exits(child.cell)
-                    .map(|(dir, _)| dir)
-                    .filter(|&d| d != back);
-                on.next().filter(|_| on.next().is_none())
-            })
-        });
-    }
-
-    fn run_others(&mut self, dt: f32) {
-        for who in 1..CHILDREN {
-            if self.stands(who) {
-                continue;
-            }
-            let distance = self.pace(who) * dt;
-            let mut child = self.children[who].clone();
-            let mut random = self.random.clone();
-            let scene = self.scene();
-            child.run(scene.maze, distance, |child| {
-                scene.decide(who, child, &mut random)
-            });
-            self.children[who] = child;
-            self.random = random;
         }
     }
 

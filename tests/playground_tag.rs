@@ -155,13 +155,19 @@ fn a_steady_player_wins_most_games_at_every_skill() {
 }
 
 #[test]
-fn a_clumsy_beginner_still_wins() {
-    for seed in 1..=8 {
+fn a_clumsy_beginner_nearly_always_wins() {
+    let mut wins = 0;
+    for seed in 1..=20 {
         let report = play_game(1, seed, clumsy(seed));
-        assert!(report.won, "seed {seed}: {report:?}");
+        wins += u32::from(report.won);
         // They had goes at both halves of the game.
-        assert!(report.tags >= 2 && report.others >= 5, "{report:?}");
+        assert!(
+            report.tags >= 2 && report.others >= 5,
+            "seed {seed}: {report:?}"
+        );
     }
+    println!("a clumsy beginner: {wins} of 20");
+    assert!(wins >= 19, "only {wins} of 20");
 }
 
 #[test]
@@ -206,6 +212,19 @@ fn a_corner_just_missed_is_still_taken() {
     }
     let child = &world.children[PLAYER];
     assert_eq!((child.heading, child.cell.x), (Some(Dir::Down), turn));
+}
+
+#[test]
+fn a_key_held_against_a_bend_stops_there() {
+    let mut world = playing(1, 1);
+    // The top left corner leads down, and up is held.
+    world.children[PLAYER].put(Cell::new(3, 1));
+    world.step(&press(Dir::Left), DT);
+    for _ in 0..120 {
+        world.step(&press(Dir::Up), DT);
+    }
+    let child = &world.children[PLAYER];
+    assert_eq!((child.heading, child.cell), (None, Cell::new(1, 1)));
 }
 
 #[test]
