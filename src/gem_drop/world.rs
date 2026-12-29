@@ -398,7 +398,8 @@ impl World {
     }
 
     fn fall(&mut self) {
-        self.board.collapse(self.skill.colours, &mut self.random);
+        self.board
+            .refill(self.skill.need, self.skill.colours, &mut self.random);
         self.phase = Phase::Falling;
     }
 

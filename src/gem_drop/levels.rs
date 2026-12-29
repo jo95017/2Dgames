@@ -38,7 +38,7 @@ pub const LEVELS: [Level; 7] = [
             "########",
         ],
         gems: &[(Colour::Ruby, 18), (Colour::Sapphire, 18)],
-        moves: [20, 20, 19, 15, 14],
+        moves: [20, 20, 20, 16, 15],
     },
     Level {
         name: "ICE HOLLOW",
@@ -47,7 +47,7 @@ pub const LEVELS: [Level; 7] = [
             ".######.",
         ],
         gems: &[],
-        moves: [40, 30, 24, 17, 21],
+        moves: [40, 30, 26, 19, 23],
     },
     Level {
         name: "THE LOST KEY",
@@ -56,7 +56,7 @@ pub const LEVELS: [Level; 7] = [
             "..####..",
         ],
         gems: &[(Colour::Topaz, 12)],
-        moves: [60, 45, 34, 22, 18],
+        moves: [60, 45, 37, 26, 23],
     },
     Level {
         name: "TWO TOWERS OF GLASS",
@@ -69,7 +69,7 @@ pub const LEVELS: [Level; 7] = [
             (Colour::Topaz, 18),
             (Colour::Ruby, 18),
         ],
-        moves: [26, 26, 25, 21, 20],
+        moves: [26, 26, 26, 23, 22],
     },
     Level {
         name: "THE FROZEN STAR",
@@ -78,7 +78,7 @@ pub const LEVELS: [Level; 7] = [
             "..####..",
         ],
         gems: &[],
-        moves: [32, 28, 23, 20, 24],
+        moves: [32, 28, 24, 22, 27],
     },
     Level {
         name: "KEEPERS OF THE DEEP",
@@ -87,7 +87,7 @@ pub const LEVELS: [Level; 7] = [
             "11####11",
         ],
         gems: &[],
-        moves: [85, 60, 55, 36, 42],
+        moves: [85, 60, 58, 46, 58],
     },
     Level {
         name: "THE CROWN ROOM",
@@ -96,7 +96,7 @@ pub const LEVELS: [Level; 7] = [
             "########",
         ],
         gems: &[(Colour::Sapphire, 20), (Colour::Ruby, 20)],
-        moves: [60, 45, 33, 24, 26],
+        moves: [60, 45, 35, 27, 30],
     },
 ];
 

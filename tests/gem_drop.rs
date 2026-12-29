@@ -83,7 +83,7 @@ fn play(skill: u8, seed: u64, mut choose: impl FnMut(&World) -> Input) -> World 
 
 #[test]
 fn a_good_player_wins() {
-    // Over 60 seeds this player won 60, 60, 50, 54 and 39 games, by skill.
+    // Over 60 seeds this player won 60, 60, 52, 49 and 37 games, by skill.
     for (skill, least) in [(1, 12), (2, 12), (3, 8), (4, 8), (5, 6)] {
         let won = (1..=12)
             .filter(|&seed| play(skill, seed, |world| world.autopilot(0.5)).is_won())

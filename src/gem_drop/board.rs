@@ -9,8 +9,14 @@ const SQUARES: usize = SIDE * SIDE;
 const GRAVITY: f32 = 62.0;
 const TOP_SPEED: f32 = 17.0;
 
+/// How long a new piece counts as having rested, so that it does not bounce.
+pub const NEW: f32 = 10.0;
+
 /// Shuffles tried before a prism is dealt instead, which can always be swapped.
 const SHUFFLES: u32 = 400;
+
+/// Times new gems are dealt again to leave a possible move.
+const DEALS: u32 = 12;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Way {
@@ -147,7 +153,7 @@ impl Piece {
             serial,
             lift,
             speed: 0.0,
-            rested: 10.0,
+            rested: NEW,
             going: false,
         }
     }
@@ -345,6 +351,23 @@ impl Board {
                     }
                 };
                 self.pieces[cell.index()] = Some(piece);
+            }
+        }
+    }
+
+    /// Lets gems fall as `collapse` does, and if that would leave nothing to do, deals the
+    /// new ones again: a shuffle is kind, but it interrupts.
+    pub fn refill(&mut self, need: usize, colours: usize, random: &mut Random) {
+        let before = self.dealt;
+        self.collapse(colours, random);
+        for _ in 0..DEALS {
+            if !self.clusters(need).is_empty() || !self.moves(need).is_empty() {
+                return;
+            }
+            for piece in self.pieces.iter_mut().flatten() {
+                if piece.serial > before {
+                    piece.kind = any_gem(colours, random);
+                }
             }
         }
     }
