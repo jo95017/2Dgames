@@ -104,7 +104,7 @@ pub struct Ink {
 
 impl Ink {
     pub fn new(render_scale: f32) -> Self {
-        gl_set_drawcall_buffer_capacity(BATCH + 1, INDICES + 1);
+        Self::fresh_buffers();
 
         Self {
             mesh: Mesh {
@@ -117,6 +117,13 @@ impl Ink {
             batches: 0,
             corners: 0,
         }
+    }
+
+    /// Gives the next draw calls new buffers. macroquad refills the same ones after every
+    /// change of camera, and a Raspberry Pi's driver then waits for the GPU to finish with
+    /// them. Call this only just after setting a camera: anything not yet sent is lost.
+    pub fn fresh_buffers() {
+        gl_set_drawcall_buffer_capacity(BATCH + 1, INDICES + 1);
     }
 
     /// Sends everything drawn so far to the GPU.

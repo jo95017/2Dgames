@@ -38,11 +38,13 @@ async fn run(options: Options) -> Result<(), String> {
         let updated = Instant::now();
 
         set_camera(&stage.camera(game.shake()));
+        Ink::fresh_buffers();
         clear_background(BLACK);
         game.draw_scene(&mut ink);
         ink.flush();
 
         set_camera(&stage.camera(Vec2::ZERO));
+        Ink::fresh_buffers();
         game.draw_front(&mut ink);
         ink.flush();
 

@@ -8,6 +8,7 @@
 use macroquad::miniquad::conf::{LinuxBackend, Platform};
 use macroquad::prelude::*;
 
+use super::ink::Ink;
 use super::options::Options;
 
 pub const WIDTH: f32 = 1280.0;
@@ -132,6 +133,7 @@ impl Stage {
         }
 
         set_default_camera();
+        Ink::fresh_buffers();
         clear_background(BLACK);
 
         let scale = (screen_width() / WIDTH).min(screen_height() / HEIGHT);

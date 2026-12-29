@@ -41,3 +41,5 @@
   the screen, instead of in a pass of its own.
 - On a Raspberry Pi 5 the game draws at 1280x720 and enlarges the picture, for a steady 60
   frames a second. The direct drawing tried in v0.1.5 did not help and is gone.
+- Each part of a frame is drawn from its own buffers, so that a Raspberry Pi's processor need
+  not wait for its graphics chip. The gain is still to be measured on a Pi.
