@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use retro2d::storm_petrel::aircraft;
+use retro2d::storm_petrel::course::FINISH;
 use retro2d::storm_petrel::enemies::Kind;
 use retro2d::storm_petrel::{Event, Input, World};
 
@@ -220,5 +221,143 @@ fn the_cannon_overheats_only_from_skill_3() {
             overheated |= world.take_events().contains(&Event::Overheated);
         }
         assert_eq!(overheated, level > 2, "skill {level}");
+    }
+}
+
+#[test]
+fn there_is_always_a_target_within_four_seconds() {
+    const CRUISE: f32 = 345.0;
+    for level in SKILLS {
+        for seed in 1..=10 {
+            let world = World::new(level, seed);
+            // From just after take-off to the start of the run in to land.
+            let (from, to) = (3_000.0, FINISH - 5_500.0);
+            let mut places: Vec<f32> = world.enemies.iter().map(|e| e.pos.x).collect();
+            places.retain(|x| (from..to).contains(x));
+            places.extend([from, to]);
+            places.sort_by(f32::total_cmp);
+            for pair in places.windows(2) {
+                let wait = (pair[1] - pair[0]) / CRUISE;
+                assert!(
+                    wait <= 4.0,
+                    "skill {level}, seed {seed}: nothing for {wait:.1} s after {}",
+                    pair[0]
+                );
+            }
+        }
+    }
+}
+
+/// Fuel left after a steady cruise from ship to ship, with nobody about.
+fn cruise_home(level: u8) -> f32 {
+    let mut world = World::new(level, 1);
+    world.enemies.clear();
+    world.start_at(400.0);
+    world.aircraft.fuel = aircraft::FULL_FUEL;
+    for _ in 0..36_000 {
+        if world.aircraft.pos.x >= FINISH {
+            return world.aircraft.fuel;
+        }
+        world.enemies.clear();
+        world.shots.clear();
+        world.missiles.clear();
+        world.aircraft.pos.y = world.course.surface(world.aircraft.pos.x) + 200.0;
+        world.aircraft.vel.y = 0.0;
+        world.aircraft.throttle = 0.55;
+        world.step(&Input::default(), DT);
+    }
+    panic!("skill {level}: never got home");
+}
+
+#[test]
+fn skill_1_gets_home_with_nearly_half_its_fuel() {
+    let left = cruise_home(1);
+    assert!(left > 45.0, "skill 1: only {left} left");
+    for level in 2..=5 {
+        let left = cruise_home(level);
+        assert!((15.0..35.0).contains(&left), "skill {level}: {left} left");
+    }
+}
+
+#[test]
+fn the_bombsight_shows_exactly_what_a_bomb_dropped_now_would_hit() {
+    let (mut hits, mut misses) = (0, 0);
+    for level in SKILLS {
+        for drop in 0..400 {
+            let mut world = World::new(level, 1);
+            let x = 3_000.0 + 218.0 * drop as f32;
+            world.start_at(x);
+            world.aircraft.pos.y = world.course.highest(x, x + 900.0) + 120.0;
+            world.aircraft.vel.x = 200.0 + 50.0 * (drop % 8) as f32;
+
+            let sight = world.bomb_sight();
+            let foretold = !sight.hits.is_empty();
+            let mut bomb = Input {
+                bomb: true,
+                ..Input::default()
+            };
+            let mut last = world.aircraft.pos;
+            let mut hit = false;
+            for _ in 0..400 {
+                // Only the bomb is being tested.
+                world.aircraft.shielded = 1.0;
+                world.shots.clear();
+                world.missiles.clear();
+                world.step(&bomb, DT);
+                bomb.bomb = false;
+                let events = world.take_events();
+                match world.bombs.first() {
+                    Some(falling) => last = falling.pos,
+                    None => {
+                        hit = events
+                            .iter()
+                            .any(|e| matches!(e, Event::Kill { .. } | Event::Struck { .. }));
+                        break;
+                    }
+                }
+            }
+            assert!(
+                last.distance(sight.at) < 25.0,
+                "skill {level}, from {x}: fell at {last}, not {}",
+                sight.at
+            );
+            assert_eq!(hit, foretold, "skill {level}, from {x}");
+            if hit { hits += 1 } else { misses += 1 }
+        }
+    }
+    assert!(hits > 50 && misses > 50, "{hits} hits, {misses} misses");
+}
+
+#[test]
+fn the_fuel_marker_shows_what_this_throttle_will_burn_on_the_way_home() {
+    for level in SKILLS {
+        let mut shown = Vec::new();
+        for throttle in [0.45, 0.55, 0.75, 1.0] {
+            let mut world = World::new(level, 1);
+            world.enemies.clear();
+            world.start_at(FINISH - 30_000.0);
+            world.aircraft.pos.y = 400.0;
+            world.aircraft.throttle = throttle;
+            world.aircraft.vel.x = throttle * aircraft::TOP_SPEED;
+            world.aircraft.fuel = aircraft::FULL_FUEL;
+            let foretold = world.fuel_home();
+
+            while world.aircraft.pos.x < FINISH - 1_000.0 {
+                world.enemies.clear();
+                world.shots.clear();
+                world.missiles.clear();
+                world.aircraft.pos.y = 400.0;
+                world.aircraft.vel.y = 0.0;
+                world.step(&Input::default(), DT);
+            }
+            let burned = aircraft::FULL_FUEL - world.aircraft.fuel;
+            assert!(
+                (burned / foretold - 29.0 / 30.0).abs() < 0.04,
+                "skill {level}, throttle {throttle}: {burned} burned, not {foretold}"
+            );
+            shown.push(foretold);
+        }
+        // Opening the throttle from a cruise always moves it up.
+        assert!(shown[1..].is_sorted_by(|a, b| a < b), "{shown:?}");
     }
 }
