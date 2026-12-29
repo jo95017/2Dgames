@@ -13,8 +13,8 @@ use super::palette::{
 };
 use super::{burst, star};
 use crate::playground_tag::World;
-use crate::playground_tag::maze::Dir;
 use crate::playground_tag::names::Names;
+use crate::playground_tag::yard::Dir;
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::random::hash;

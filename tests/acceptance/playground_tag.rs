@@ -221,10 +221,8 @@ fn a_player_who_hangs_about_is_soon_caught() {
                 }
                 world.step(&input, DT);
                 for event in world.take_events() {
-                    caught += f32::from(u8::from(matches!(
-                        event,
-                        Event::Tagged { who: PLAYER, .. }
-                    )));
+                    caught +=
+                        f32::from(u8::from(matches!(event, Event::Tagged { who: PLAYER, .. })));
                 }
             }
         }

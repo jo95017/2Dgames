@@ -1,12 +1,14 @@
 //! What goes into a step of the game, and what comes out of it.
 
-use super::maze::{Cell, Dir};
+use macroquad::math::Vec2;
+
+use super::yard::Cell;
 
 /// What the player presses.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Input {
-    /// The way they want to go. None carries on.
-    pub want: Option<Dir>,
+    /// The way they want to run, of any length. Zero stands still.
+    pub want: Vec2,
     pub dash: bool,
 }
 

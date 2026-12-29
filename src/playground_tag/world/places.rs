@@ -2,7 +2,7 @@
 
 use super::World;
 use crate::playground_tag::child::Child;
-use crate::playground_tag::maze::Cell;
+use crate::playground_tag::yard::Cell;
 use crate::playground_tag::{CHILDREN, PLAYER};
 
 impl World {
@@ -10,9 +10,9 @@ impl World {
     /// the others well apart. Every second playtime is the player's turn to be it. In the
     /// rest, whoever is it starts farthest away.
     pub(super) fn scatter_children(&mut self) {
-        let (across, down) = (self.maze.width() / 2, self.maze.height() * 3 / 4);
+        let (across, down) = (self.yard.width() / 2, self.yard.height() * 3 / 4);
         let start = self
-            .maze
+            .yard
             .open()
             .iter()
             .copied()
@@ -22,12 +22,9 @@ impl World {
         let mut places = vec![start];
         while places.len() < CHILDREN {
             let mut best = (start, f32::NEG_INFINITY);
-            for &cell in self.maze.open() {
-                if self.maze.is_tunnel(cell) {
-                    continue;
-                }
-                let apart = places.iter().map(|&p| self.maze.steps(cell, p)).min();
-                let worth = f32::from(apart.unwrap_or(0)) + self.random.range(0.0, 4.0);
+            for &cell in self.yard.open() {
+                let apart = places.iter().map(|&p| self.yard.steps(cell, p));
+                let worth = apart.fold(f32::MAX, f32::min) + self.random.range(0.0, 4.0);
                 if worth > best.1 {
                     best = (cell, worth);
                 }
@@ -50,22 +47,22 @@ impl World {
     }
 
     pub(super) fn scatter_marbles(&mut self) {
-        let start = self.children[PLAYER].cell;
+        let start = self.children[PLAYER].cell();
         let mut places: Vec<Cell> = self
-            .maze
+            .yard
             .open()
             .iter()
             .copied()
-            .filter(|&cell| cell != start && !self.maze.is_tunnel(cell))
+            .filter(|&cell| cell != start)
             .collect();
         self.marbles.clear();
         while self.marbles.len() < self.skill.marbles && !places.is_empty() {
             // The loneliest of a few, so that they spread over the whole playground.
-            let mut best = (0, -1);
+            let mut best = (0, -1.0);
             for _ in 0..6 {
                 let i = (self.random.unit() * places.len() as f32) as usize;
-                let steps = |&other: &Cell| i32::from(self.maze.steps(places[i], other));
-                let lonely = self.marbles.iter().map(steps).min().unwrap_or(i32::MAX);
+                let steps = |&other: &Cell| self.yard.steps(places[i], other);
+                let lonely = self.marbles.iter().map(steps).fold(f32::MAX, f32::min);
                 if lonely > best.1 {
                     best = (i, lonely);
                 }

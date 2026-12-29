@@ -1,4 +1,4 @@
-//! Everything that stands between the paths: hedges, and the things in the playground.
+//! Everything there is to dodge round: hedges, and the things in the playground.
 
 mod hedges;
 
@@ -11,7 +11,7 @@ use hedges::Hedges;
 
 use super::palette::{CREAM, LINE, Look, WOOD, WOOD_DARK, Weather};
 use super::{TILE, place};
-use crate::playground_tag::maze::{Block, Cell, Maze, Thing};
+use crate::playground_tag::yard::{Block, Thing, Yard};
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::random::hash;
 
@@ -19,20 +19,13 @@ use crate::shared::random::hash;
 pub struct Blocks {
     hedges: Hedges,
     things: Vec<Thing>,
-    tunnels: Vec<Cell>,
 }
 
 impl Blocks {
-    pub fn new(maze: &Maze) -> Self {
+    pub fn new(yard: &Yard) -> Self {
         Self {
-            hedges: Hedges::new(maze),
-            things: maze.things(),
-            tunnels: maze
-                .open()
-                .iter()
-                .copied()
-                .filter(|&cell| maze.is_tunnel(cell))
-                .collect(),
+            hedges: Hedges::new(yard),
+            things: yard.things(),
         }
     }
 
@@ -50,41 +43,6 @@ impl Blocks {
                 Block::Path | Block::Hedge => {}
             }
         }
-        for &cell in &self.tunnels {
-            let (inner, _) = tunnel_ends(cell);
-            ink.ellipse(inner, vec2(11.0, 24.0), LINE);
-        }
-    }
-
-    /// The tubes themselves, which hide whoever crawls in them.
-    pub fn draw_tunnels(&self, ink: &mut Ink) {
-        for &cell in &self.tunnels {
-            tube(ink, cell);
-        }
-    }
-}
-
-/// Where a tunnel opens, and the side of the picture it runs to.
-fn tunnel_ends(cell: Cell) -> (Vec2, f32) {
-    let at = place(cell.centre());
-    let side = if cell.x == 0 { -1.0 } else { 1.0 };
-    (at - vec2(side * 14.0, 2.0), side)
-}
-
-fn tube(ink: &mut Ink, cell: Cell) {
-    let (inner, side) = tunnel_ends(cell);
-    let blue = hex(0x2f9bd8);
-    let band = |ink: &mut Ink, from: f32, to: f32, high: f32, low: f32, colour| {
-        let (a, b) = (inner.x + side * from, inner.x + side * to);
-        ink.rect(a.min(b), inner.y + high, (b - a).abs(), low - high, colour);
-    };
-    band(ink, 0.0, 70.0, -27.0, 26.0, LINE);
-    band(ink, 0.0, 70.0, -24.0, 23.0, blue);
-    band(ink, 0.0, 70.0, -19.0, -10.0, mix(blue, WHITE, 0.45));
-    band(ink, 0.0, 70.0, 11.0, 23.0, mix(blue, LINE, 0.3));
-    for at in [3.0, 27.0] {
-        band(ink, at - 3.0, at + 6.0, -28.0, 27.0, LINE);
-        band(ink, at - 1.0, at + 4.0, -26.0, 25.0, hex(0xffd15c));
     }
 }
 

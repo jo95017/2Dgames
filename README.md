@@ -182,9 +182,10 @@ you are it, tag someone else.
 
 | Key | Action |
 |-----|--------|
-| Arrows, or W, A, S and D | Run. Press early and the turn is remembered |
+| Arrows, or W, A, S and D | Run, in any of eight directions |
 | Space | Dash |
 
+- **Nowhere is safe:** hang about in one part of the playground and whoever is it comes for you.
 - **Names:** choose NAMES on the title screen to name all five children. The names are kept,
   on this computer only.
 - **Stars:** being tagged costs one. So does staying it for too long, or being it when the

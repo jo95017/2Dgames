@@ -36,8 +36,10 @@ pub struct Skill {
     pub mercy: f32,
     /// Longest another child chases the player before trying someone else.
     pub interest: f32,
+    /// Seconds the player may hang about in one place before whoever is it comes for them.
+    pub blind_eye: f32,
     /// Squares ahead of a runner that a chaser aims for.
-    pub foresight: usize,
+    pub foresight: f32,
     /// How far the others notice whoever is it, as a share of their usual distance.
     pub wits: f32,
 }
@@ -45,25 +47,28 @@ pub struct Skill {
 impl Skill {
     pub fn new(level: u8) -> Self {
         let t = f32::from(level.clamp(1, 5) - 1) / 4.0;
+        let pick = |values: [f32; 5]| values[usize::from(level.clamp(1, 5)) - 1];
         let between = |easy: f32, hard: f32| easy + (hard - easy) * t;
         Self {
             stars: between(6.0, 3.0).round() as u8,
             clock: between(75.0, 60.0),
-            marbles: between(24.0, 44.0).round() as usize,
+            marbles: between(30.0, 54.0).round() as usize,
             player_pace: between(4.4, 5.9),
             flee_pace: between(2.6, 5.3),
-            chase_pace: between(2.6, 6.6),
+            // Always a little slower than the player, who can be cornered but not run down.
+            chase_pace: pick([2.9, 3.6, 4.2, 4.6, 5.4]),
             player_reach: between(1.2, 0.7),
             other_reach: between(0.35, 0.7),
             tiring: between(0.9, 0.3),
             whim: between(12.0, 2.0),
             count_beat: between(0.9, 0.5),
             patience: between(40.0, 14.0),
-            kindness: between(14.0, -8.0),
+            kindness: pick([8.0, 5.0, 3.0, 1.0, -2.0]),
             shelter: between(5.0, 1.5),
-            mercy: between(25.0, 3.0),
-            interest: between(5.0, 30.0),
-            foresight: between(0.0, 4.0).round() as usize,
+            mercy: pick([12.0, 10.0, 8.0, 6.0, 4.0]),
+            interest: pick([6.0, 8.0, 11.0, 14.0, 20.0]),
+            blind_eye: between(7.0, 2.0),
+            foresight: between(0.0, 4.0),
             wits: between(0.6, 1.2),
         }
     }

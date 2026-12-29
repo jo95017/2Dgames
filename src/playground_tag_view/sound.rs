@@ -45,7 +45,7 @@ impl Sound {
             }
             Event::TreatEaten { .. } => audio.play("treat", 0.7, 0.0, 1.0),
             Event::Tagged { by, who } => {
-                let x = place(world.children[who].at()).x;
+                let x = place(world.children[who].at).x;
                 if who == PLAYER {
                     audio.play("tagged_me", 0.8, 0.0, 1.0);
                 } else if by == PLAYER {

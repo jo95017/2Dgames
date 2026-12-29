@@ -56,3 +56,5 @@
 - Word Rocket, Clean Plate, Brick Bounce and Gem Drop are released.
 - New icons for Brick Bounce, Gem Drop, Playground Tag and Moon Guard, and every game shows
   its own icon in the Mac's Dock.
+- Playground Tag is played in open playgrounds instead of mazes. Children run freely in any
+  direction, and whoever is it comes for a player who hangs about in one place.

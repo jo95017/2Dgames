@@ -1,9 +1,10 @@
 //! Rules, edge cases, and whole games played by a steady player and by a clumsy one.
 
-use retro2d::playground_tag::maze::{Block, Cell, Dir, FAR, Maze};
+use macroquad::math::{Vec2, vec2};
 use retro2d::playground_tag::names::{LONGEST, Names};
 use retro2d::playground_tag::playgrounds::PLANS;
 use retro2d::playground_tag::world::{DASH_REST, Outcome};
+use retro2d::playground_tag::yard::{Block, Cell, FAR, GIRTH, Yard};
 use retro2d::playground_tag::{CHILDREN, Event, Input, PLAYER, Phase, World};
 use retro2d::shared::random::Random;
 
@@ -18,9 +19,9 @@ fn playing(level: u8, seed: u64) -> World {
     world
 }
 
-fn press(dir: Dir) -> Input {
+fn press(across: f32, down: f32) -> Input {
     Input {
-        want: Some(dir),
+        want: vec2(across, down),
         dash: false,
     }
 }
@@ -80,7 +81,8 @@ fn clumsy(seed: u64) -> impl FnMut(&World) -> Input {
             input = world.autopilot();
             input.dash = false;
             if random.unit() < 0.3 {
-                input.want = Some(Dir::ALL[(random.unit() * 4.0) as usize]);
+                let turn = (random.unit() * 4.0).floor() * std::f32::consts::FRAC_PI_2;
+                input.want = Vec2::from_angle(turn);
             }
         }
         input
@@ -90,30 +92,19 @@ fn clumsy(seed: u64) -> impl FnMut(&World) -> Input {
 #[test]
 fn every_playground_is_sound() {
     for plan in PLANS {
-        let maze = Maze::new(&plan);
+        let yard = Yard::new(&plan);
         assert!(plan.iter().all(|row| row.len() == plan[0].len()));
-
-        let mut tunnels = 0;
-        for &cell in maze.open() {
-            assert!(maze.exits(cell).count() >= 2, "a dead end at {cell:?}");
-            assert_ne!(maze.steps(maze.open()[0], cell), FAR, "cut off: {cell:?}");
-            tunnels += usize::from(maze.is_tunnel(cell));
-
-            let square = [(0, 0), (1, 0), (0, 1), (1, 1)];
-            let roomy = square
-                .iter()
-                .all(|(x, y)| maze.is_open(Cell::new(cell.x + x, cell.y + y)));
-            assert!(!roomy, "not a path at {cell:?}");
+        for &cell in yard.open() {
+            assert_ne!(yard.steps(yard.open()[0], cell), FAR, "cut off: {cell:?}");
         }
-        assert!(tunnels >= 2 && tunnels % 2 == 0);
 
         let squares = |blocks: &[Block]| {
-            (0..maze.height())
-                .flat_map(|y| (0..maze.width()).map(move |x| Cell::new(x, y)))
-                .filter(|&cell| blocks.contains(&maze.block(cell)))
+            (0..yard.height())
+                .flat_map(|y| (0..yard.width()).map(move |x| Cell::new(x, y)))
+                .filter(|&cell| blocks.contains(&yard.block(cell)))
                 .count() as i32
         };
-        let covered: i32 = maze.things().iter().map(|t| t.size.x * t.size.y).sum();
+        let covered: i32 = yard.things().iter().map(|t| t.size.x * t.size.y).sum();
         let things = [
             Block::Frame,
             Block::Bench,
@@ -127,15 +118,39 @@ fn every_playground_is_sound() {
 
 #[test]
 fn a_shortest_way_gets_there() {
-    let maze = Maze::new(&PLANS[2]);
-    for &from in maze.open() {
-        let to = maze.farthest_from(from).unwrap();
-        let mut cell = from;
-        for _ in 0..maze.steps(from, to) {
-            cell = maze.beside(cell, maze.toward(cell, to).unwrap());
+    for plan in PLANS {
+        let yard = Yard::new(&plan);
+        for &from in yard.open() {
+            let to = yard.farthest_from(from).unwrap();
+            let (mut cell, mut ran) = (from, 0.0);
+            while let Some(next) = yard.toward(cell, to) {
+                ran += cell.centre().distance(next.centre());
+                cell = next;
+                assert!(ran < 60.0, "lost on the way");
+            }
+            assert_eq!(cell, to);
+            assert!((ran - yard.steps(from, to)).abs() < 0.1);
         }
-        assert_eq!(cell, to);
-        assert_eq!(maze.toward(cell, to), None);
+    }
+}
+
+#[test]
+fn steering_gets_there_from_anywhere_without_running_into_things() {
+    for plan in PLANS {
+        let yard = Yard::new(&plan);
+        let mut random = Random::new(4);
+        let mut anywhere =
+            || yard.open()[(random.unit() * yard.open().len() as f32) as usize].centre();
+        for _ in 0..200 {
+            let (mut at, to) = (anywhere(), anywhere());
+            let mut steps = 0;
+            while let Some(way) = yard.steer(at, to) {
+                at = yard.settle(at + way * 0.06);
+                steps += 1;
+                assert!(steps < 900, "never got from {at} to {to}");
+            }
+            assert!(at.distance(to) < 0.1, "stopped at {at}, not {to}");
+        }
     }
 }
 
@@ -185,46 +200,59 @@ fn the_same_seed_plays_the_same_game() {
 }
 
 #[test]
-fn a_press_to_turn_back_works_between_squares() {
+fn a_player_slides_along_whatever_they_run_into() {
     let mut world = playing(1, 1);
+    // Slantwise into the hedge along the top.
     world.children[PLAYER].put(Cell::new(1, 1));
-    for _ in 0..8 {
-        world.step(&press(Dir::Right), DT);
+    for _ in 0..60 {
+        world.step(&press(1.0, -1.0), DT);
     }
-    let before = world.children[PLAYER].at();
-    world.step(&press(Dir::Left), DT);
-    let after = world.children[PLAYER].at();
-    assert!(after.x < before.x && before.x - after.x < 0.2);
+    let at = world.children[PLAYER].at;
+    assert!(at.x > 3.0, "stuck at {at}");
+    assert!((at.y - (0.5 + GIRTH)).abs() < 0.02, "in the hedge at {at}");
 }
 
 #[test]
-fn a_corner_just_missed_is_still_taken() {
-    let mut world = playing(1, 1);
-    let turn = (2..20)
-        .find(|&x| world.maze.is_open(Cell::new(x, 2)))
-        .unwrap();
-    world.children[PLAYER].put(Cell::new(turn, 1));
-    // Two steps past the corner before the press comes.
-    world.step(&press(Dir::Right), DT);
-    world.step(&press(Dir::Right), DT);
-    for _ in 0..12 {
-        world.step(&press(Dir::Down), DT);
+fn nobody_can_be_pushed_through_anything() {
+    let mut world = playing(5, 1);
+    let mut random = Random::new(8);
+    for _ in 0..40 {
+        let way = Vec2::from_angle(random.range(0.0, std::f32::consts::TAU));
+        world.phase = Phase::Playing;
+        for _ in 0..90 {
+            let input = Input {
+                want: way,
+                dash: true,
+            };
+            world.step(&input, DT);
+            for child in &world.children {
+                assert!(world.yard.is_open(child.cell()), "at {}", child.at);
+            }
+        }
     }
-    let child = &world.children[PLAYER];
-    assert_eq!((child.heading, child.cell.x), (Some(Dir::Down), turn));
 }
 
 #[test]
-fn a_key_held_against_a_bend_stops_there() {
-    let mut world = playing(1, 1);
-    // The top left corner leads down, and up is held.
-    world.children[PLAYER].put(Cell::new(3, 1));
-    world.step(&press(Dir::Left), DT);
-    for _ in 0..120 {
-        world.step(&press(Dir::Up), DT);
-    }
-    let child = &world.children[PLAYER];
-    assert_eq!((child.heading, child.cell), (None, Cell::new(1, 1)));
+fn a_player_who_keeps_moving_is_not_noticed_as_one_who_stands_is() {
+    let caught = |moves: bool| {
+        let mut caught = 0;
+        for seed in 1..=8 {
+            let report = play_game(1, seed, |world| {
+                if moves || world.it == PLAYER {
+                    world.autopilot()
+                } else {
+                    Input::default()
+                }
+            });
+            caught += report.tagged;
+        }
+        caught
+    };
+    let (moving, standing) = (caught(true), caught(false));
+    assert!(
+        moving * 4 < standing,
+        "{moving} moving, {standing} standing"
+    );
 }
 
 #[test]
@@ -232,7 +260,7 @@ fn a_dash_is_quick_and_needs_a_rest() {
     let mut world = playing(1, 1);
     world.children[PLAYER].put(Cell::new(1, 1));
     let dash = Input {
-        want: Some(Dir::Right),
+        want: vec2(1.0, 0.0),
         dash: true,
     };
     let mut dashes = 0;
@@ -309,10 +337,11 @@ fn whoever_starts_as_it_starts_far_from_the_player() {
         for round in [0, 2, 4] {
             let world = World::on_playground(3, seed, round);
             assert_ne!(world.it, PLAYER);
-            let gap = world
-                .maze
-                .steps(world.children[world.it].cell, world.children[PLAYER].cell);
-            assert!(gap >= 8, "seed {seed}, round {round}: only {gap} away");
+            let gap = world.yard.steps(
+                world.children[world.it].cell(),
+                world.children[PLAYER].cell(),
+            );
+            assert!(gap >= 8.0, "seed {seed}, round {round}: only {gap} away");
         }
     }
 }

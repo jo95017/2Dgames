@@ -18,12 +18,12 @@ use crate::shared::stage::WIDTH;
 /// Feet are a little below the middle of a square.
 const FEET: f32 = 13.0;
 
-/// Steps at which a child looks frightened of whoever is it.
-const NEAR: u8 = 5;
+/// Squares at which a child looks frightened of whoever is it.
+const NEAR: f32 = 4.0;
 
 /// Where a child's feet are in the picture.
 pub fn feet(world: &World, who: usize) -> Vec2 {
-    place(world.children[who].at()) + vec2(0.0, FEET)
+    place(world.children[who].at) + vec2(0.0, FEET)
 }
 
 fn mood(world: &World, who: usize) -> Mood {
@@ -43,7 +43,7 @@ fn mood(world: &World, who: usize) -> Mood {
             Mood::Eager
         };
     }
-    let near = world.maze.steps(world.children[world.it].cell, child.cell) <= NEAR;
+    let near = world.children[world.it].at.distance(child.at) <= NEAR;
     if child.mind.puffed > 0.0 {
         Mood::Puffed
     } else if child.mind.dream > 0.0 {
@@ -61,7 +61,7 @@ pub fn draw(ink: &mut Ink, world: &World, look: &Look, strides: &[f32; CHILDREN]
 
     let mut order: [usize; CHILDREN] = std::array::from_fn(|who| who);
     order.sort_by(|&a, &b| {
-        let height = |who: usize| world.children[who].at().y;
+        let height = |who: usize| world.children[who].at.y;
         height(a).total_cmp(&height(b))
     });
     for who in order {
@@ -72,7 +72,7 @@ pub fn draw(ink: &mut Ink, world: &World, look: &Look, strides: &[f32; CHILDREN]
         };
         let counting = who == world.it && world.counting().is_some();
         if pose.mood == Mood::Counting || matches!(world.phase, Phase::Rest(_)) {
-            pose.facing = crate::playground_tag::maze::Dir::Down;
+            pose.facing = crate::playground_tag::yard::Dir::Down;
         }
         if child.heading.is_some() && world.phase == Phase::Playing && !counting {
             pose = pose.running(strides[who]);
