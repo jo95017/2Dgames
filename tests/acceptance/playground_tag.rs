@@ -1,9 +1,11 @@
-//! What the player asked for in Playground Tag: a maze like an arcade chase, but with
-//! children playing tag, who can be given names.
+//! What the player asked for in Playground Tag: children playing tag in an open playground,
+//! where nowhere is safe to hang about, and who can be given names.
 
-use retro2d::playground_tag::maze::{Cell, Dir};
+use macroquad::math::{Vec2, vec2};
 use retro2d::playground_tag::names::Names;
+use retro2d::playground_tag::playgrounds::PLANS;
 use retro2d::playground_tag::world::ROUNDS;
+use retro2d::playground_tag::yard::{Cell, Yard};
 use retro2d::playground_tag::{CHILDREN, Event, Input, Nature, PLAYER, Phase, World};
 
 const DT: f32 = 1.0 / 60.0;
@@ -19,24 +21,24 @@ fn playing(level: u8, seed: u64) -> World {
     world
 }
 
-fn press(dir: Dir) -> Input {
+fn press(across: f32, down: f32) -> Input {
     Input {
-        want: Some(dir),
+        want: vec2(across, down),
         dash: false,
     }
 }
 
 /// Puts a child next to the player, close enough to touch.
 fn stand_by_player(world: &mut World, who: usize) {
-    let at = world.children[PLAYER].cell;
+    let at = world.children[PLAYER].cell();
     world.children[who].put(at);
 }
 
 /// Sends everybody but the player to the far side of the playground.
 fn clear_the_others(world: &mut World) {
     let far = world
-        .maze
-        .farthest_from(world.children[PLAYER].cell)
+        .yard
+        .farthest_from(world.children[PLAYER].cell())
         .expect("a playground has room");
     for child in &mut world.children[1..] {
         child.put(far);
@@ -121,46 +123,122 @@ fn only_a_player_who_is_not_it_collects_marbles() {
 }
 
 #[test]
-fn a_turn_pressed_early_is_remembered() {
-    let mut world = playing(1, 1);
-    clear_the_others(&mut world);
-    // The top row runs right from the corner, and the first way down is under it.
-    world.children[PLAYER].put(Cell::new(1, 1));
-    let turn = (2..20)
-        .find(|&x| world.maze.is_open(Cell::new(x, 2)))
-        .expect("the top row has a way down");
-    world.children[PLAYER].put(Cell::new(turn - 1, 1));
-    world.step(&press(Dir::Right), DT);
-    for _ in 0..4 {
-        world.step(&Input::default(), DT);
+fn the_player_runs_any_way_and_stops_on_letting_go() {
+    for way in [vec2(1.0, 0.0), vec2(0.0, 1.0), vec2(1.0, 1.0)] {
+        let mut world = playing(1, 1);
+        clear_the_others(&mut world);
+        world.children[PLAYER].put(Cell::new(1, 1));
+        let before = world.children[PLAYER].at;
+        for _ in 0..12 {
+            world.step(&press(way.x, way.y), DT);
+        }
+        let ran = world.children[PLAYER].at - before;
+        assert!(ran.normalize().dot(way.normalize()) > 0.99, "ran {ran}");
+        // A slanting run is no faster than a straight one.
+        assert!((ran.length() - world.skill.player_pace * 12.0 * DT).abs() < 0.05);
+
+        let stopped = world.children[PLAYER].at;
+        for _ in 0..30 {
+            world.step(&Input::default(), DT);
+        }
+        assert_eq!(world.children[PLAYER].at, stopped);
     }
-    // Pressed and let go before the corner.
-    world.step(&press(Dir::Down), DT);
-    for _ in 0..30 {
-        world.step(&Input::default(), DT);
-    }
-    let cell = world.children[PLAYER].cell;
-    assert!(cell.x == turn && cell.y > 1, "ended at {cell:?}");
 }
 
 #[test]
-fn a_tunnel_leads_from_one_side_to_the_other() {
-    for round in 0..ROUNDS {
-        let mut world = World::on_playground(1, 1, round);
-        while world.phase != Phase::Playing {
-            world.step(&Input::default(), DT);
+fn the_playgrounds_are_open_with_no_corridors_and_no_tunnels() {
+    for (round, plan) in PLANS.iter().enumerate() {
+        let yard = Yard::new(plan);
+        let inside = (yard.width() - 2) * (yard.height() - 2);
+        let open = yard.open().len() as i32;
+        assert!(open * 4 >= inside * 3, "{round}: only {open} of {inside}");
+        assert!(!yard.things().is_empty(), "{round}: nothing to dodge round");
+
+        for &cell in yard.open() {
+            // Two can run side by side everywhere.
+            let roomy = [(0, 0), (-1, 0), (0, -1), (-1, -1)].iter().any(|(x, y)| {
+                [(0, 0), (1, 0), (0, 1), (1, 1)]
+                    .iter()
+                    .all(|(a, b)| yard.is_open(Cell::new(cell.x + x + a, cell.y + y + b)))
+            });
+            assert!(roomy, "{round}: a corridor at {cell:?}");
+            let edge = cell.x == 0 || cell.x == yard.width() - 1;
+            assert!(!edge, "{round}: a tunnel at {cell:?}");
         }
-        world.finish_count();
-        let row = (0..world.maze.height())
-            .find(|&y| world.maze.is_open(Cell::new(0, y)))
-            .expect("every playground has a tunnel");
-        clear_the_others(&mut world);
-        world.children[PLAYER].put(Cell::new(0, row));
-        for _ in 0..60 {
-            world.step(&press(Dir::Left), DT);
-        }
-        assert!(world.children[PLAYER].cell.x > world.maze.width() / 2);
     }
+}
+
+#[test]
+fn nowhere_has_a_long_way_round_to_it() {
+    for (round, plan) in PLANS.iter().enumerate() {
+        let yard = Yard::new(plan);
+        for &here in yard.open() {
+            let (mut count, mut total) = (0.0, 0.0);
+            for &there in yard.open() {
+                let straight = here.centre().distance(there.centre());
+                if straight > 0.0 && straight <= 5.0 {
+                    count += 1.0;
+                    total += yard.steps(there, here) / straight;
+                }
+            }
+            let round_about = total / count;
+            assert!(
+                round_about <= 1.5,
+                "{round}: {here:?} is {round_about} times as far as it looks"
+            );
+        }
+    }
+}
+
+/// Only ever drifts to wherever is farthest from whoever is it.
+fn hang_about(world: &World) -> Input {
+    let me = &world.children[PLAYER];
+    let it = world.children[world.it].cell();
+    let mut best = (world.yard.steps(it, me.cell()), Vec2::ZERO);
+    for (cell, _) in world.yard.exits(me.cell()) {
+        let far = world.yard.steps(it, cell);
+        if far > best.0 {
+            best = (far, (cell.centre() - me.at).normalize_or_zero());
+        }
+    }
+    press(best.1.x, best.1.y)
+}
+
+#[test]
+fn a_player_who_hangs_about_is_soon_caught() {
+    for level in SKILLS {
+        let (mut fleeing, mut caught) = (0.0, 0.0);
+        for seed in 1..=12 {
+            let mut world = World::new(level, seed);
+            while !world.is_finished() && world.time < 900.0 {
+                let input = if world.it == PLAYER {
+                    world.autopilot()
+                } else {
+                    hang_about(&world)
+                };
+                if world.phase == Phase::Playing && world.it != PLAYER {
+                    fleeing += DT;
+                }
+                world.step(&input, DT);
+                for event in world.take_events() {
+                    caught += f32::from(u8::from(matches!(
+                        event,
+                        Event::Tagged { who: PLAYER, .. }
+                    )));
+                }
+            }
+        }
+        let every = fleeing / f32::max(caught, 1.0);
+        println!("skill {level}: caught every {every} s");
+        let most = if level == 5 { 15.0 } else { 60.0 };
+        assert!(every <= most, "skill {level}: only every {every} s");
+    }
+}
+
+#[test]
+fn a_beginner_can_outrun_whoever_is_it() {
+    let skill = World::new(1, 1).skill;
+    assert!(skill.chase_pace < skill.player_pace * 0.75);
 }
 
 #[test]
@@ -180,37 +258,41 @@ fn the_four_others_have_four_different_natures() {
 fn the_others_never_stick_in_a_wall_or_dither() {
     for level in SKILLS {
         let mut turned = [f32::NEG_INFINITY; CHILDREN];
-        let mut before = [None; CHILDREN];
-        let mut stood = [0.0_f32; CHILDREN];
+        let mut before = [None::<Vec2>; CHILDREN];
+        // Where each was last seen to have got to, and for how long since.
+        let mut stood = [(Vec2::ZERO, 0.0_f32); CHILDREN];
         let mut round = usize::MAX;
         watch_game(level, 3, |world, _| {
             if world.round != round || world.phase != Phase::Playing {
                 round = world.round;
                 turned = [f32::NEG_INFINITY; CHILDREN];
                 before = [None; CHILDREN];
-                stood = [0.0; CHILDREN];
+                stood = [(Vec2::ZERO, 0.0); CHILDREN];
                 return;
             }
             for who in 1..CHILDREN {
                 let child = &world.children[who];
-                assert!(world.maze.is_open(child.cell), "in a wall");
+                assert!(world.yard.is_open(child.cell()), "in a wall");
 
-                let doubled_back = child.heading.is_some()
-                    && before[who] == child.heading.map(|dir| dir.opposite());
+                let doubled_back = child
+                    .heading
+                    .zip(before[who])
+                    .is_some_and(|(now, then)| now.dot(then) < -0.5);
                 if doubled_back {
                     let since = world.time - turned[who];
                     assert!(since > 0.4, "skill {level}: child {who} dithers");
                     turned[who] = world.time;
                 }
-                if child.heading.is_some() {
-                    before[who] = child.heading;
-                    stood[who] = 0.0;
+                before[who] = child.heading.or(before[who]);
+
+                if child.at.distance(stood[who].0) > 0.3 {
+                    stood[who] = (child.at, 0.0);
                 } else {
-                    stood[who] += DT;
+                    stood[who].1 += DT;
                 }
                 let chasing = world.it == who && world.counting().is_none();
                 assert!(
-                    !chasing || stood[who] < 4.0,
+                    !chasing || stood[who].1 < 5.0,
                     "skill {level}: child {who} is it, and stuck"
                 );
             }
@@ -267,9 +349,9 @@ fn a_treat_makes_the_player_fast_for_a_few_seconds() {
         let mut distance = 0.0;
         for _ in 0..60 {
             clear_the_others(&mut world);
-            let before = world.children[PLAYER].at();
-            world.step(&press(Dir::Right), DT);
-            distance += (world.children[PLAYER].at() - before).length();
+            let before = world.children[PLAYER].at;
+            world.step(&press(1.0, 0.0), DT);
+            distance += (world.children[PLAYER].at - before).length();
         }
         distance
     };
@@ -281,13 +363,13 @@ fn a_playtime_ends_with_the_bell_and_the_next_playground_differs() {
     let mut seen = Vec::new();
     watch_game(1, 1, |world, events| {
         if events.iter().any(|e| matches!(e, Event::Bell { .. })) {
-            seen.push((world.round, world.maze.clone()));
+            seen.push((world.round, world.yard.clone()));
         }
     });
     assert_eq!(seen.len(), ROUNDS, "a won game sees every playground");
     assert!(seen.len() >= 4);
-    for (i, (_, maze)) in seen.iter().enumerate() {
-        assert!(seen[i + 1..].iter().all(|(_, other)| other != maze));
+    for (i, (_, yard)) in seen.iter().enumerate() {
+        assert!(seen[i + 1..].iter().all(|(_, other)| other != yard));
     }
 }
 
