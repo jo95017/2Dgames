@@ -36,7 +36,8 @@ impl Skill {
             terrain: 0.75 + 0.4 * hard,
             thirst: if level == 1 { 0.65 } else { 1.0 },
             formation: [2, 2, 3, 4, 5][usize::from(level - 1)],
-            damage: 0.5 + 0.5 * hard,
+            // Past skill 3 the extra enemies and better aim are hard enough.
+            damage: (0.5 + 0.5 * hard).min(0.75),
         }
     }
 

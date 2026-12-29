@@ -34,3 +34,6 @@
 - A photo-like desktop icon, rendered in Blender: the Petrel against a thunderstorm.
 - On the Raspberry Pi the game now fills the screen when it starts, instead of opening as a
   small window in the corner, and its desktop icon starts it without asking first.
+- Skills 4 and 5 can now be won: hits hurt no more than at skill 3, though there are more
+  enemies, which aim better and fire faster.
+- `--stats` reports frames a second and how many frames came late.

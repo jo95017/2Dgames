@@ -98,9 +98,16 @@ cargo run --release --bin storm-petrel -- --mute --screen debrief --capture end.
 ```
 
 `--screen` takes `title`, `scores`, `mission`, `pause`, `debrief` or `gameover`. The last
-two play a whole game first, to have a real result to show. `--stats` prints the CPU time
-and the number of draw batches when the game closes. High scores are not saved in a run with `--autopilot`,
-`--capture` or `--screen`.
+two play a whole game first, to have a real result to show. High scores are not saved in a
+run with `--autopilot`, `--capture` or `--screen`.
+
+`--stats` prints the frames a second, the CPU time and the number of draw batches when the
+game closes. The frame rate means nothing with `--capture`, which races ahead. On a
+Raspberry Pi:
+
+```sh
+/opt/storm-petrel/storm-petrel --fullscreen --stats
+```
 
 ### Making a release
 

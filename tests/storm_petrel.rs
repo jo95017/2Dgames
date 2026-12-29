@@ -729,6 +729,25 @@ fn the_autopilot_completes_the_mission() {
 }
 
 #[test]
+fn the_top_skills_are_hard_but_can_be_won() {
+    let landings = |level: u8| {
+        (1..=24)
+            .filter(|&seed| play(level, seed).phase == Phase::Landed)
+            .count()
+    };
+
+    // The autopilot is a plain pilot, so what it can do a practised player can too.
+    let (third, fourth, fifth) = (landings(3), landings(4), landings(5));
+    assert!(fourth >= 12, "skill 4: {fourth} of 24");
+    assert!(fifth >= 3, "skill 5: {fifth} of 24");
+    assert!(
+        third > fourth && fourth > fifth,
+        "{third}, {fourth}, {fifth}"
+    );
+    println!("landings at skills 3 to 5: {third}, {fourth}, {fifth} of 24");
+}
+
+#[test]
 fn the_same_seed_gives_the_same_mission() {
     let (a, b) = (play(2, 5), play(2, 5));
     assert_eq!((a.score, a.time), (b.score, b.time));
