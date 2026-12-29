@@ -63,9 +63,9 @@ impl Audio {
         self.start(sound);
     }
 
-    /// Keeps a loop running at the given volume and rate. Call it every frame; a
+    /// Keeps a loop running at the given volume, pan and rate. Call it every frame; a
     /// volume of 0 leaves the loop running silently.
-    pub fn set_loop(&mut self, name: &str, volume: f32, rate: f32) {
+    pub fn set_loop(&mut self, name: &str, volume: f32, pan: f32, rate: f32) {
         if !self.loops.contains_key(name) {
             let Some(sound) = self.sounds.get(name) else {
                 return;
@@ -79,6 +79,7 @@ impl Audio {
 
         if let Some(handle) = self.loops.get_mut(name) {
             handle.set_volume(decibels(volume), tween(GLIDE));
+            handle.set_panning(pan.clamp(-1.0, 1.0), tween(GLIDE));
             handle.set_playback_rate(f64::from(rate), tween(GLIDE));
         }
     }

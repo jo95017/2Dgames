@@ -7,10 +7,14 @@ use crate::shared::audio::Audio;
 use crate::shared::stage::WIDTH;
 use crate::storm_petrel::aircraft::{LOW_FUEL, TOP_SPEED};
 use crate::storm_petrel::course::Stage;
+use crate::storm_petrel::enemies::Kind;
 use crate::storm_petrel::random::hash;
 use crate::storm_petrel::{Blast, Event, Phase, World};
 
-const LOOPS: [&str; 3] = ["engine_loop", "hover_loop", "wind_loop"];
+const LOOPS: [&str; 4] = ["engine_loop", "hover_loop", "wind_loop", "rotor_loop"];
+
+/// Distance at which a helicopter sounds half as loud as beside the aircraft.
+const ROTOR_REACH: f32 = 380.0;
 
 /// Seconds between warning sounds.
 const MISSILE_BEAT: f32 = 0.5;
@@ -125,9 +129,9 @@ impl Sound {
         };
         // Climbing loads the engine and drops its note a little.
         let note = 0.62 + 0.75 * craft.throttle + 0.12 * speed - craft.vel.y * 0.00025;
-        self.audio.set_loop(LOOPS[0], engine, note.max(0.3));
+        self.audio.set_loop(LOOPS[0], engine, 0.0, note.max(0.3));
         self.audio
-            .set_loop(LOOPS[1], hover, 0.85 + 0.3 * craft.hover());
+            .set_loop(LOOPS[1], hover, 0.0, 0.85 + 0.3 * craft.hover());
 
         let storm = if world.stage == Stage::Storm {
             0.32
@@ -136,7 +140,10 @@ impl Sound {
         };
         let wind = storm + 0.22 * speed.max(0.0).powi(2);
         self.audio
-            .set_loop(LOOPS[2], wind, 0.8 + 0.5 * speed.max(0.0));
+            .set_loop(LOOPS[2], wind, 0.0, 0.8 + 0.5 * speed.max(0.0));
+
+        let (rotor, pan, rate) = nearest_rotor(world);
+        self.audio.set_loop(LOOPS[3], rotor, pan, rate);
 
         self.until_missile = (self.until_missile - dt).max(0.0);
         let coming = world.missile_coming();
@@ -157,7 +164,47 @@ impl Sound {
     /// Quietens the engine and wind, for a pause.
     pub fn hush(&mut self) {
         for name in LOOPS {
-            self.audio.set_loop(name, 0.0, 1.0);
+            self.audio.set_loop(name, 0.0, 0.0, 1.0);
         }
+    }
+}
+
+/// Volume, pan and rate for the nearest helicopter: louder close by, and lower in pitch
+/// once it has gone past.
+fn nearest_rotor(world: &World) -> (f32, f32, f32) {
+    world
+        .enemies
+        .iter()
+        .filter(|enemy| enemy.kind == Kind::Helicopter)
+        .map(|enemy| enemy.pos - world.aircraft.pos)
+        .min_by(|a, b| a.length().total_cmp(&b.length()))
+        .filter(|gap| gap.length() < 4.0 * ROTOR_REACH)
+        .map_or((0.0, 0.0, 1.0), |gap| {
+            let across = (gap.x / 700.0).clamp(-1.0, 1.0);
+            let volume = 0.6 / (1.0 + (gap.length() / ROTOR_REACH).powi(2));
+            (volume, 0.8 * across, 1.0 + 0.08 * across)
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use macroquad::math::vec2;
+
+    #[test]
+    fn a_helicopter_is_loudest_beside_the_aircraft_and_drops_in_pitch_behind() {
+        let mut world = World::new(1, 1);
+        world.enemies.retain(|e| e.kind == Kind::Helicopter);
+        world.enemies.truncate(1);
+        let mut hear = |gap: f32| {
+            world.enemies[0].pos = world.aircraft.pos + vec2(gap, 0.0);
+            nearest_rotor(&world)
+        };
+
+        let (ahead, beside, behind) = (hear(600.0), hear(0.0), hear(-600.0));
+        assert!(beside.0 > ahead.0 && beside.0 > behind.0);
+        assert!(ahead.1 > 0.0 && behind.1 < 0.0);
+        assert!(ahead.2 > behind.2);
+        assert_eq!(hear(5_000.0).0, 0.0);
     }
 }

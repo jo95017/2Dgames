@@ -1,12 +1,15 @@
 """Synthesise every sound in Storm Petrel. Needs numpy and ffmpeg.
 
-    python3 tools/gen_audio.py
+    python3 tools/gen_audio.py                 # everything
+    python3 tools/gen_audio.py music_title     # only the sounds named
 
 All sounds are original. Loops are built from whole cycles, or from noise shaped in
 the frequency domain, so that they repeat without a click.
 """
 
 import subprocess
+import sys
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -72,6 +75,8 @@ def reverb(wave, length=1.2, wet=0.25, bright=4000):
 
 
 def save(name, wave, peak=0.85):
+    if len(sys.argv) > 1 and name not in sys.argv[1:]:
+        return
     wave = np.asarray(wave, dtype=np.float64)
     if wave.ndim == 1:
         wave = np.stack([wave, wave], axis=1)
@@ -146,6 +151,22 @@ def effects():
     pair = np.concatenate([np.sin(2 * np.pi * f * seconds(.1)) * decay(.1, 22) for f in (660, 990)])
     save("ui_select", fade_out(pair), 0.35)
 
+    save("rotor_loop", rotor(), 0.7)
+
+
+def rotor():
+    """Two seconds of blades: a thump and a swish each time one comes round."""
+    blades = 22
+    t = seconds(2)
+    since = t * blades / 2 % 1
+    thump = np.sin(2 * np.pi * 66 * t) * np.exp(-since * 7)
+    swish = noise(2, 250, 1900, -.3) * np.exp(-((since - .16) / .13) ** 2)
+    # Every other blade is a little louder, as real ones are.
+    uneven = 1 + .18 * np.cos(np.pi * np.floor(t * blades / 2))
+    turbine = .05 * np.sin(2 * np.pi * 940 * t) + .03 * np.sin(2 * np.pi * 1410 * t)
+    soft = np.minimum(since / .04, 1)
+    return drive((thump + .9 * swish) * uneven * soft, 1.6) + turbine + .12 * noise(2, 80, 700)
+
 
 # --- music -------------------------------------------------------------------
 
@@ -153,27 +174,46 @@ def pitch(note):
     return 440 * 2 ** ((note - 69) / 12)
 
 
-def pluck(note, length, bright=6):
-    """Bright synth note: harmonics that fade faster the higher they are."""
+def players(note, length, strengths, count, vibrato, spread):
+    """Several players on one note. `strengths(k, t)` is the k-th harmonic's loudness."""
     t = seconds(length)
-    wave = sum(np.sin(2 * np.pi * pitch(note) * k * t) / k * np.exp(-t * k * 9 / bright)
-               for k in range(1, 9))
-    return fade_out(wave * np.minimum(t / .004, 1) * np.exp(-t * 2.2), .02)
+    wave = np.zeros(t.size)
+    for player in range(count):
+        tune = 1 + spread * (player - (count - 1) / 2)
+        wobble = vibrato * np.minimum(t / .5, 1) * np.sin(2 * np.pi * (5.1 + .35 * player) * t + player)
+        phase = 2 * np.pi * np.cumsum(pitch(note) * tune * (1 + wobble)) / RATE
+        for k in range(1, 19):
+            if pitch(note) * k < 12000:
+                wave += strengths(k, t) * np.sin(k * phase + player * k)
+    return wave / count
 
 
-def pad(note, length):
+@cache
+def brass(note, length, bright=1.0):
+    """The louder a brass note grows, the more its upper harmonics ring."""
+    length += .12
     t = seconds(length)
-    f = pitch(note)
-    wave = sum(np.sin(2 * np.pi * f * d * k * t + k) / k ** 1.7
-               for k in range(1, 7) for d in (.997, 1, 1.004))
-    env = np.minimum(t / .35, 1) * np.minimum((length - t) / .35, 1)
-    return wave * env * .3
+    blown = np.minimum(t / .045, 1) * (.78 + .22 * np.exp(-t * 7)) * np.minimum((length - t) / .12, 1)
+
+    def strengths(k, _):
+        shape = np.exp(-((pitch(note) * k - 900) / 1700) ** 2) + .12
+        return shape * blown ** (1 + k * .45 / bright) * np.exp(-k * .10 / bright)
+    return players(note, length, strengths, 3, .0025, .0022)
 
 
-def bass(note, length):
+@cache
+def strings(note, length):
+    length += .35
     t = seconds(length)
-    wave = sum(np.sin(2 * np.pi * pitch(note) * k * t) / k for k in range(1, 6))
-    return fade_out(drive(wave * np.exp(-t * 5) * np.minimum(t / .004, 1), 1.5), .02)
+    bowed = np.minimum(t / .16, 1) * np.minimum((length - t) / .35, 1)
+    return .55 * players(note, length, lambda k, _: bowed / k ** 1.15, 5, .004, .0024)
+
+
+@cache
+def tuba(note, length):
+    t = seconds(length)
+    blown = np.minimum(t / .03, 1) * np.exp(-t * 2.2) * np.minimum((length - t) / .06, 1)
+    return players(note, length, lambda k, _: blown / k ** 1.5, 2, 0, .002)
 
 
 class Song:
@@ -189,70 +229,150 @@ class Song:
         self.mix[where, 0] += wave * gain * (1 - pan) / 2
         self.mix[where, 1] += wave * gain * (1 + pan) / 2
 
+    def tune(self, start, notes, player, gain, pan=0.0, shift=0):
+        """Plays (note, beats) pairs one after another. A note of 0 is a rest."""
+        for note, beats in notes:
+            if note:
+                self.add(player(note + shift, beats * self.beat * .94), start, gain, pan)
+            start += beats
 
-def drums(song, bar, fill):
-    kick = sweep(.3, 150, 42, .4) * decay(.3, 13)
-    snare = noise(.22, 700, 7500) * decay(.22, 20) + .5 * sweep(.22, 230, 150) * decay(.22, 26)
-    hat = noise(.06, 6500, 15000) * decay(.06, 70)
-    for step in (0, 1.5, 2):
-        song.add(kick, bar * 4 + step, 1.1)
-    for step in (1, 3):
-        song.add(snare, bar * 4 + step, .55)
-    for step in range(8):
-        song.add(hat, bar * 4 + step / 2, .22 if step % 2 else .13, .3)
-    if fill:
-        for step in range(4):
-            song.add(snare, bar * 4 + 3 + step / 4, .3 + .08 * step)
+    def in_a_hall(self, length=1.9, wet=.32):
+        """Adds an echo that wraps round, so the loop has no seam."""
+        n = self.mix.shape[0]
+        heard = self.mix.copy()
+        for ear in range(2):
+            tail = noise(length, 120, 3600) * np.exp(-seconds(length) * 5 / length)
+            tail /= np.sqrt((tail ** 2).sum())
+            echo = np.fft.irfft(np.fft.rfft(self.mix.mean(axis=1)) * np.fft.rfft(tail, n), n)
+            heard[:, ear] += wet * echo
+        return heard / np.abs(heard).max()
+
+
+# Chords, as a bass note and three notes above it.
+CHORDS = {
+    "Bb": (46, (58, 62, 65)), "Gm": (43, (58, 62, 67)), "Eb": (51, (58, 63, 67)),
+    "F": (41, (57, 60, 65)), "F7": (41, (57, 63, 65)), "Cm": (48, (60, 63, 67)),
+    "D": (50, (57, 62, 66)), "C7": (48, (58, 64, 67)), "Ab": (44, (60, 63, 68)),
+    "Bb7": (46, (56, 62, 65)), "G7": (43, (59, 62, 65)), "Fm": (41, (56, 60, 65)),
+}
+
+# The tunes are original. Each inner list is one bar of (note, beats).
+FANFARE = [
+    [(77, .75), (77, .25), (77, 1), (82, 2)],
+    [(79, .75), (79, .25), (79, 1), (82, 2)],
+    [(77, .75), (77, .25), (77, 1), (74, .75), (74, .25), (77, 1)],
+    [(72, 1), (77, 1), (81, 2)],
+]
+FANFARE_CHORDS = ["Bb", "Eb", "Bb", "F7"]
+
+MARCH = [
+    [(74, 1.5), (75, .5), (77, 1), (74, 1)], [(70, 1.5), (72, .5), (74, 2)],
+    [(79, 1.5), (77, .5), (75, 1), (70, 1)], [(72, 1), (69, 1), (72, 2)],
+    [(74, 1.5), (75, .5), (77, 1), (82, 1)], [(79, 2), (75, 1), (79, 1)],
+    [(75, 1), (72, 1), (69, 1), (72, 1)], [(70, 3), (0, 1)],
+    [(79, 1.5), (81, .5), (82, 1), (79, 1)], [(81, 2), (78, 2)],
+    [(79, 1.5), (81, .5), (82, 1), (74, 1)], [(76, 1), (79, 1), (77, 2)],
+    [(74, 1.5), (75, .5), (77, 1), (82, 1)], [(84, 1.5), (82, .5), (79, 2)],
+    [(77, 1), (75, 1), (72, 1), (69, 1)], [(70, 3), (0, 1)],
+]
+MARCH_CHORDS = ["Bb", "Gm", "Eb", "F", "Bb", "Eb", "Cm F", "Bb",
+                "Gm", "D", "Gm", "C7 F", "Bb", "Eb", "F7", "Bb"]
+
+THEME = [
+    [(67, 3), (68, 1)], [(70, 2), (75, 2)], [(72, 3), (74, 1)], [(75, 2), (67, 2)],
+    [(68, 3), (72, 1)], [(70, 2), (65, 2)], [(67, 4)], [(65, 1), (67, 1), (68, 1), (70, 1)],
+    [(75, 3), (74, 1)], [(74, 2), (79, 2)], [(72, 1), (75, 1), (80, 2)], [(80, 1), (79, 1), (77, 2)],
+    [(79, 3), (77, 1)], [(74, 2), (77, 2)], [(75, 4)], [(75, 2), (0, 2)],
+]
+THEME_CHORDS = ["Eb", "Eb", "Cm", "Cm", "Ab", "Bb7", "Eb", "Bb7",
+                "Eb", "G7", "Ab", "Fm", "Eb", "Bb7", "Eb", "F7"]
+
+
+def flat(bars):
+    return [note for bar in bars for note in bar]
+
+
+def harmony(names):
+    """Each half bar's chord, as (beat, bass, notes)."""
+    for bar, name in enumerate(names):
+        halves = name.split() * (2 // len(name.split()))
+        for half, chord in enumerate(halves):
+            yield (bar * 4 + half * 2, *CHORDS[chord])
+
+
+def drum_kit():
+    snare = noise(.16, 900, 9000) * decay(.16, 30) + .5 * sweep(.16, 240, 170) * decay(.16, 40)
+    drum = sweep(.5, 95, 46, .5) * decay(.5, 9) + .15 * noise(.5, 60, 400) * decay(.5, 22)
+    cymbal = noise(1.6, 3500, 14000) * decay(1.6, 3.2)
+    return snare, drum, cymbal
 
 
 def mission_music():
-    """D dorian, 126 bpm, 16 bars: a driving bass under a climbing lead."""
-    song = Song(126, 64)
-    chords = [(38, (62, 65, 69)), (36, (60, 64, 67)), (43, (62, 67, 71)), (38, (62, 65, 69)),
-              (41, (60, 65, 69)), (36, (60, 64, 67)), (43, (59, 62, 67)), (45, (60, 64, 69))]
-    lead = [(0, 74, 1.5), (1.5, 77, .5), (2, 76, 1), (3, 72, 1), (4, 79, 2), (6, 76, 1), (7, 74, 1),
-            (8, 74, 1), (9, 71, 1), (10, 79, 1.5), (11.5, 77, .5), (12, 74, 3),
-            (16, 81, 1.5), (17.5, 79, .5), (18, 77, 1), (19, 76, 1), (20, 79, 2), (22, 76, 2),
-            (24, 74, 1), (25, 76, 1), (26, 79, 1), (27, 83, 1), (28, 81, 3)]
-    for bar in range(16):
-        root, chord = chords[bar % 8]
-        for step in range(8):
-            song.add(bass(root + (12 if step in (3, 6) else 0), .24), bar * 4 + step / 2, .5)
+    """A quick march in B flat, 114 bpm: fanfare, march, then the theme in E flat."""
+    song = Song(114, 36 * 4)
+    snare, drum, cymbal = drum_kit()
+
+    song.tune(0, flat(FANFARE), brass, .5, -.15)
+    song.tune(0, flat(FANFARE), brass, .3, .3, -12)
+    song.tune(16, flat(MARCH), brass, .5, -.2)
+    song.tune(16, flat(MARCH), brass, .24, .35, -12)
+    song.tune(16 + 32, flat(MARCH[8:]), strings, .4, .3)
+    song.tune(80, flat(THEME), strings, .75, -.3)
+    song.tune(80, flat(THEME), brass, .36, .2, -12)
+    # The theme's second half opens out an octave higher.
+    song.tune(80 + 32, flat(THEME[8:]), strings, .4, .3, 12)
+
+    for beat, root, chord in harmony(FANFARE_CHORDS + MARCH_CHORDS + THEME_CHORDS):
+        broad = beat >= 80
+        song.add(tuba(root - 12, .9 * song.beat), beat, 1.0)
+        song.add(tuba(root, .5 * song.beat), beat, .5)
         for i, note in enumerate(chord):
-            song.add(pad(note, 4 * song.beat), bar * 4, .16, (i - 1) * .6)
-        for step in range(16):
-            song.add(pluck(chord[step % 3] + 12, .22, 4), bar * 4 + step / 4, .09, .5 - step % 2)
-        drums(song, bar, bar % 8 == 7)
-    for beat, note, length in lead:
-        song.add(pluck(note, length * song.beat + .3, 9), 32 + beat, .34, -.1)
-        song.add(pluck(note, length * song.beat + .3, 9), 32 + beat + .75, .1, .6)
-    save("music_mission", drive(song.mix / np.abs(song.mix).max(), 1.6), 0.7)
+            pan = (i - 1) * .5
+            song.add(brass(note, .3 * song.beat, .6), beat + 1, .2, pan)
+            if broad:
+                song.add(strings(note, 2 * song.beat), beat, .15, -pan)
+
+    for bar in range(36):
+        for step in (0, 2):
+            song.add(drum, bar * 4 + step, .8)
+        broad = bar >= 20
+        for step, gain in ((0, .5), (1, .8), (1.5, .35), (1.75, .4), (2, .5), (3, .8),
+                           (3.25, .3), (3.5, .4), (3.75, .35)):
+            song.add(snare, bar * 4 + step, gain * (.22 if broad else .36), .15)
+        if bar in (0, 4, 12, 20, 28):
+            song.add(cymbal, bar * 4, .3, -.2)
+    # A roll leads back into the fanfare.
+    for step in range(16):
+        song.add(snare, 35 * 4 + 2 + step / 8, .08 + .02 * step, .15)
+    save("music_mission", drive(song.in_a_hall(), 1.5), 0.7)
 
 
 def title_music():
-    """Slower and wider: pads, a sparse bell line and a low pulse."""
-    song = Song(84, 32)
-    chords = [(38, (57, 62, 65, 69)), (34, (58, 62, 65, 70)),
-              (41, (57, 60, 65, 72)), (36, (55, 60, 64, 67))]
-    line = [(0, 81), (1.5, 77), (3, 76), (4, 74), (8, 77), (9.5, 76), (11, 72), (12, 74),
-            (16, 81), (17.5, 84), (19, 83), (20, 79), (24, 77), (25.5, 76), (27, 74), (28, 69)]
-    for bar in range(8):
-        root, chord = chords[bar % 4]
+    """The theme, slow and quiet, at 74 bpm: a horn first, then the full strings."""
+    song = Song(74, 64)
+    _, drum, cymbal = drum_kit()
+    song.tune(0, flat(THEME[:8]), lambda n, d: brass(n, d, .7), .55, .2, -12)
+    song.tune(0, flat(THEME[:8]), strings, .22, -.3)
+    song.tune(32, flat(THEME[8:]), strings, .7, -.3)
+    song.tune(32, flat(THEME[8:]), strings, .35, .3, 12)
+    song.tune(32, flat(THEME[8:]), brass, .34, .2, -12)
+
+    # It ends on B flat seventh, not F, to lead back to its own beginning.
+    for beat, root, chord in harmony(THEME_CHORDS[:15] + ["Bb7"]):
+        song.add(strings(root - 12, 2 * song.beat), beat, .5)
         for i, note in enumerate(chord):
-            song.add(pad(note, 4 * song.beat + .5), bar * 4, .3, (i - 1.5) * .5)
-        for step in (0, 1.5, 2.5):
-            song.add(bass(root, .6), bar * 4 + step, .4)
-    for beat, note in line:
-        for echo in range(3):
-            song.add(pluck(note, 1.6, 7), beat + echo * .75, .4 * .4 ** echo, (-.5, .5, -.3)[echo])
-    save("music_title", drive(song.mix / np.abs(song.mix).max(), 1.3), 0.65)
+            song.add(strings(note, 2 * song.beat), beat, .24, (i - 1) * .6)
+        if beat % 4 == 0:
+            song.add(drum, beat, .35 if beat < 32 else .6)
+    song.add(cymbal, 32, .14)
+    save("music_title", drive(song.in_a_hall(2.6, .45), 1.2), 0.65)
 
 
 def jingle(name, notes, tail):
     song = Song(120, notes[-1][0] + tail)
-    for beat, chord in notes:
+    for beat, chord, length in notes:
         for note in chord:
-            song.add(pluck(note, 1.1, 9), beat, .4)
+            song.add(brass(note, length * song.beat), beat, .4)
     save(name, reverb(song.mix.mean(axis=1), 1.5, .3), 0.6)
 
 
@@ -261,5 +381,7 @@ if __name__ == "__main__":
     effects()
     mission_music()
     title_music()
-    jingle("jingle_win", [(0, (62, 69)), (.5, (66, 74)), (1, (69, 78)), (2, (62, 74, 81))], 3)
-    jingle("jingle_lose", [(0, (69, 62)), (1, (65, 58)), (2, (62, 57)), (3, (50, 57, 62))], 3)
+    jingle("jingle_win", [(0, (65, 70, 74), .7), (.75, (65, 70, 74), .2), (1, (67, 70, 75), 1),
+                          (2, (65, 69, 77), 1), (3, (62, 65, 70, 82), 3)], 4)
+    jingle("jingle_lose", [(0, (62, 67, 70), 1), (1, (60, 63, 67), 1), (2, (57, 62, 66), 1),
+                           (3, (43, 55, 58, 62), 3)], 4)

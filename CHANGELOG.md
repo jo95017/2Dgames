@@ -19,3 +19,7 @@
 - Helicopters replace the floating drones. Rockets are gone, leaving the cannon and bombs.
 - At skills 1 and 2 rounds and bombs are unlimited and the cannon does not overheat. From
   skill 3 each aircraft carries 400 rounds and 20 bombs.
+- New music: an original brass march for the mission, a slow version of its main theme for
+  the title, and brass for the two endings.
+- Helicopters have a rotor sound that swells, crosses the speakers and drops in pitch as
+  they pass.

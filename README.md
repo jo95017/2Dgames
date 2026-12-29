@@ -87,5 +87,6 @@ in `src/petrel_view/`, `src/shared/ink.rs` and `src/shared/lettering.rs`, so the
 nothing to regenerate: change the code and run the game. Colours are in
 `src/petrel_view/palette.rs`.
 
-The sounds are synthesised by `python3 tools/gen_audio.py`, which needs numpy and
-ffmpeg.
+The sounds and music are synthesised by `python3 tools/gen_audio.py`, which needs numpy and
+ffmpeg. Name sounds to make only those: `python3 tools/gen_audio.py music_title`. The music
+is original: a brass march for the mission, whose broad second tune is also the title theme.
