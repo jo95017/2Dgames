@@ -155,6 +155,11 @@ impl Effects {
     }
 }
 
+/// How thick edged letters are. Headings are thinner, or the edge closes up the "G".
+pub fn edged_weight(size: f32) -> f32 {
+    if size < 60.0 { 0.22 } else { 0.16 }
+}
+
 /// Centred words with a dark edge, readable over anything.
 pub fn shadowed(
     ink: &mut Ink,
@@ -164,7 +169,9 @@ pub fn shadowed(
     size: f32,
     colour: Color,
 ) {
-    let style = Style::new(size, colour).weight(0.22).spread(0.05);
+    let style = Style::new(size, colour)
+        .weight(edged_weight(size))
+        .spread(0.05);
     let edge = (2.0 + size * 0.05).min(size * 0.14);
     let fat = Style {
         size: size + edge * 2.0,
@@ -185,7 +192,7 @@ pub fn shadowed(
                 letter,
                 &Style {
                     size,
-                    weight: 0.22,
+                    weight: edged_weight(size),
                     ..*style
                 },
             ) + gap;

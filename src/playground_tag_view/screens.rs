@@ -89,7 +89,9 @@ fn heading(ink: &mut Ink, letters: &Lettering, time: f32) {
         hex(0xff9fd0),
     ];
     for (text, size, y) in [("PLAYGROUND", 82.0, 40.0), ("TAG", 128.0, 146.0)] {
-        let style = Style::new(size, WHITE).weight(0.22).spread(0.05);
+        let style = Style::new(size, WHITE)
+            .weight(effects::edged_weight(size))
+            .spread(0.05);
         let gap = size * 0.19;
         let mut x = 72.0;
         for (i, letter) in text.chars().enumerate() {
