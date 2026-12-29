@@ -33,7 +33,7 @@ pub fn tarmac(ink: &mut Ink, look: &Look) {
 pub fn chalk(ink: &mut Ink, letters: &Lettering, maze: &Maze, look: &Look, seed: u64) {
     let colour = fade(look.chalk, 0.5);
     for (i, &cell) in maze.open().iter().enumerate() {
-        if maze.is_tunnel(cell) || hash(seed, i as i64) > 0.16 {
+        if maze.is_tunnel(cell) || hash(seed, i as i64) > 0.13 {
             continue;
         }
         let at = place(cell.centre());
@@ -113,7 +113,6 @@ pub fn marbles(ink: &mut Ink, marbles: &[Cell], time: f32, ready: bool) {
         let (deep, light) = MARBLES[marble_kind(*cell)];
         let sway = (time * 3.0 + (cell.x + cell.y) as f32 * 0.9).sin();
         let at = place(cell.centre()) + vec2(0.0, 6.0);
-        ink.ellipse(at + vec2(2.0, 6.0), vec2(9.0, 4.0), fade(LINE, 0.25));
         if !ready {
             ink.circle(at, 8.0, fade(deep, 0.35));
             continue;

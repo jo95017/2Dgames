@@ -103,7 +103,7 @@ fn runs(hedge: &[Cell]) -> Vec<Run> {
 fn run(from: Cell, along: Vec2, long: i32) -> Run {
     let start = place(from.centre()) - along * 21.0;
     let length = (long - 1) as f32 * TILE + 42.0;
-    let count = (length / 17.0).round() as usize;
+    let count = (length / 20.0).round() as usize;
     let mut run = Run {
         points: Vec::new(),
         swell: Vec::new(),

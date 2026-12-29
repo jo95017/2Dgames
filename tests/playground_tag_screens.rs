@@ -1,13 +1,16 @@
 //! Playground Tag on its screens, worked by keys, with no window.
 
+use macroquad::prelude::WHITE;
 use retro2d::playground_tag::maze::Dir;
-use retro2d::playground_tag::names::Names;
+use retro2d::playground_tag::names::{LONGEST, Names};
 use retro2d::playground_tag::{PLAYER, Phase};
 use retro2d::playground_tag_view::PlaygroundTag;
+use retro2d::playground_tag_view::front::WHO_IS_IT;
 use retro2d::playground_tag_view::naming::Naming;
 use retro2d::shared::arcade::{Act, Shell};
 use retro2d::shared::audio::Audio;
 use retro2d::shared::keys::Keys;
+use retro2d::shared::lettering::{Lettering, Style};
 use retro2d::shared::options::Options;
 
 fn on(screen: &str) -> Shell<PlaygroundTag> {
@@ -149,6 +152,17 @@ fn the_names_are_kept_between_games() {
     let again = Naming::new(Some(file));
     std::fs::remove_dir_all(&folder).unwrap();
     assert_eq!(again.names.of(PLAYER), "MAP");
+}
+
+#[test]
+fn the_widest_name_fits_the_board() {
+    let letters = Lettering::new();
+    let style = Style::new(21.0, WHITE).weight(0.21).spread(0.05);
+    let widest = (b'A'..=b'Z')
+        .map(|letter| char::from(letter).to_string().repeat(LONGEST) + " IS IT")
+        .map(|text| letters.width(&text, &style))
+        .fold(0.0, f32::max);
+    assert!(widest < WHO_IS_IT, "{widest}");
 }
 
 #[test]

@@ -1,5 +1,7 @@
 //! Draws small parts of a figure around its own origin, with y up.
 
+use std::f32::consts::PI;
+
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
@@ -32,12 +34,17 @@ impl Pen<'_> {
         self.disc(x, y, rx, ry, colour);
     }
 
-    /// The part of a disc above a height.
+    /// The part of a disc above a height, no wider than the disc is there.
     pub fn cap(&mut self, x: f32, y: f32, rx: f32, ry: f32, floor: f32, colour: Color) {
-        let at = self.spot(x, y);
-        let floor = self.spot(0.0, floor).y;
-        self.ink
-            .disc_above(at, vec2(rx, ry) * self.scale, floor, colour);
+        const PIECES: usize = 14;
+        let low = ((floor - y) / ry).clamp(-1.0, 1.0).asin();
+        let points: Vec<(f32, f32)> = (0..=PIECES)
+            .map(|i| {
+                let turn = low + (PI - 2.0 * low) * i as f32 / PIECES as f32;
+                (x + turn.cos() * rx, y + turn.sin() * ry)
+            })
+            .collect();
+        self.convex(&points, colour);
     }
 
     pub fn stroke(&mut self, points: &[(f32, f32)], width: f32, colour: Color) {

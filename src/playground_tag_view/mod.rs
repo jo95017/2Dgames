@@ -60,3 +60,21 @@ pub fn star(ink: &mut Ink, at: Vec2, size: f32, turn: f32, colour: Color) {
         );
     }
 }
+
+/// A round burst with short spikes, for the sign over whoever is it.
+pub fn burst(ink: &mut Ink, at: Vec2, size: f32, spikes: u16, colour: Color) {
+    let point = |i: f32, far: f32| at + Vec2::from_angle(i / f32::from(spikes) * TAU) * far;
+    ink.circle(at, size * 0.8, colour);
+    for i in 0..spikes {
+        let i = f32::from(i);
+        ink.convex(
+            &[
+                point(i - 0.5, size * 0.78),
+                point(i, size),
+                point(i + 0.5, size * 0.78),
+                at,
+            ],
+            colour,
+        );
+    }
+}

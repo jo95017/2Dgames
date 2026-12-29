@@ -7,7 +7,7 @@ use macroquad::prelude::WHITE;
 
 use super::child::{self, Mood, Pose};
 use super::palette::{BOARD_DEEP, IT, IT_DEEP, LINE, Look, SAFE, Weather, YOU};
-use super::{place, star};
+use super::{burst, place, star};
 use crate::playground_tag::names::Names;
 use crate::playground_tag::world::Outcome;
 use crate::playground_tag::{CHILDREN, PLAYER, Phase, World};
@@ -157,10 +157,11 @@ pub fn signs(ink: &mut Ink, letters: &Lettering, world: &World, names: &Names, t
         }
         taken.push((at, half));
 
-        let (paper, words) = if who == world.it {
-            (IT, WHITE)
-        } else if who == PLAYER {
+        // The player stays yellow even while they are it, so as not to lose themselves.
+        let (paper, words) = if who == PLAYER {
             (YOU, LINE)
+        } else if who == world.it {
+            (IT, WHITE)
         } else {
             (BOARD_DEEP, WHITE)
         };
@@ -216,16 +217,8 @@ fn it_sign(ink: &mut Ink, letters: &Lettering, world: &World, at: Vec2) {
     let count = world.counting();
     let size = if count.is_some() { 25.0 } else { 21.0 };
     let at = vec2(at.x, (at.y - 15.0).max(super::TOP + 6.0));
-    for (grow, colour) in [(3.0, LINE), (0.0, IT)] {
-        let points: Vec<Vec2> = (0..20)
-            .map(|i| {
-                let far = if i % 2 == 0 { size } else { size * 0.76 };
-                at + Vec2::from_angle(i as f32 / 20.0 * TAU) * (far + grow)
-            })
-            .collect();
-        // Close enough to round to fill as if it had no hollows.
-        ink.convex(&points, colour);
-    }
+    burst(ink, at, size + 3.0, 10, LINE);
+    burst(ink, at, size, 10, IT);
     let (text, tall) = match count {
         Some(number) => (number.to_string(), 25.0),
         None => ("IT".to_owned(), 17.0),

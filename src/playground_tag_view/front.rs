@@ -16,6 +16,9 @@ use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::stage::WIDTH;
 
+/// Width of the red strip that says who is it. The longest name must fit.
+pub const WHO_IS_IT: f32 = 330.0;
+
 pub fn board(ink: &mut Ink, letters: &Lettering, world: &World, names: &Names, time: f32) {
     ink.rect(-4.0, -4.0, WIDTH + 8.0, TOP + 4.0, WOOD_DARK);
     ink.rect(-4.0, -4.0, WIDTH + 8.0, TOP, WOOD);
@@ -110,16 +113,28 @@ fn who_is_it(ink: &mut Ink, letters: &Lettering, world: &World, names: &Names) {
         format!("{} IS IT", names.of(world.it))
     };
     let corner = vec2(732.0, 12.0);
-    ink.rect(corner.x - 2.0, corner.y - 2.0, 334.0, 42.0, LINE);
-    ink.rect(corner.x, corner.y, 330.0, 38.0, IT);
+    ink.rect(corner.x - 2.0, corner.y - 2.0, WHO_IS_IT + 4.0, 42.0, LINE);
+    ink.rect(corner.x, corner.y, WHO_IS_IT, 38.0, IT);
     let style = Style::new(21.0, WHITE).weight(0.21).spread(0.05).centred();
     let high = if mine { 5.0 } else { 9.0 };
-    letters.write(ink, &text, corner + vec2(165.0, high), &style);
+    letters.write(ink, &text, corner + vec2(WHO_IS_IT / 2.0, high), &style);
     if mine {
         // How long before a star goes.
         let left = 1.0 - world.it_time / world.skill.patience;
-        ink.rect(corner.x + 10.0, corner.y + 29.0, 310.0, 6.0, hex(0x9c1420));
-        ink.rect(corner.x + 10.0, corner.y + 29.0, 310.0 * left, 6.0, YOU);
+        ink.rect(
+            corner.x + 10.0,
+            corner.y + 29.0,
+            WHO_IS_IT - 20.0,
+            6.0,
+            hex(0x9c1420),
+        );
+        ink.rect(
+            corner.x + 10.0,
+            corner.y + 29.0,
+            (WHO_IS_IT - 20.0) * left,
+            6.0,
+            YOU,
+        );
     }
 }
 

@@ -11,7 +11,7 @@ use super::front::chalkboard;
 use super::palette::{
     BOARD, BOARD_DEEP, CREAM, IT, LINE, LOOKS, STAR, THEME, WOOD, WOOD_DARK, YOU,
 };
-use super::star;
+use super::{burst, star};
 use crate::playground_tag::maze::Dir;
 use crate::playground_tag::names::Names;
 use crate::playground_tag::{CHILDREN, World};
@@ -67,7 +67,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, names: &Names, time: f32) {
         ink.rect(feet.x - half, feet.y + 12.0, half * 2.0, 23.0, plate);
         letters.write(ink, names.of(who), feet + vec2(0.0, 16.0), &style);
         if it {
-            burst(
+            it_burst(
                 ink,
                 letters,
                 feet - vec2(4.0, 158.0 + 6.0 * (time * 6.0).sin().abs()),
@@ -109,16 +109,9 @@ fn heading(ink: &mut Ink, letters: &Lettering, time: f32) {
     }
 }
 
-fn burst(ink: &mut Ink, letters: &Lettering, at: Vec2, size: f32) {
-    for (grow, colour) in [(5.0, LINE), (0.0, IT)] {
-        let points: Vec<Vec2> = (0..24)
-            .map(|i| {
-                let far = if i % 2 == 0 { size } else { size * 0.8 };
-                at + Vec2::from_angle(i as f32 / 24.0 * TAU) * (far + grow)
-            })
-            .collect();
-        ink.convex(&points, colour);
-    }
+fn it_burst(ink: &mut Ink, letters: &Lettering, at: Vec2, size: f32) {
+    burst(ink, at, size + size * 0.12, 12, LINE);
+    burst(ink, at, size, 12, IT);
     let style = Style::new(size * 0.85, WHITE)
         .weight(0.23)
         .spread(0.06)
@@ -441,7 +434,7 @@ pub fn icon(ink: &mut Ink, letters: &Lettering) {
     ink.ellipse(vec2(500.0, 640.0), vec2(150.0, 46.0), fade(IT, 0.55));
     child::draw(ink, 1, &run(1.2, Mood::Eager), vec2(490.0, 640.0), 7.6);
     child::draw(ink, 0, &run(4.4, Mood::Scared), vec2(800.0, 610.0), 8.4);
-    burst(ink, letters, vec2(420.0, 135.0), 92.0);
+    it_burst(ink, letters, vec2(420.0, 135.0), 92.0);
 }
 
 /// A plain playground behind the names.
