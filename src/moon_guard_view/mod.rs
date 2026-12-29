@@ -204,7 +204,7 @@ impl MoonGuard {
                 self.mended = [0.3; SHIELDS];
             }
             Event::WaveCleared { points } => {
-                let at = vec2(640.0, 384.0);
+                let at = vec2(640.0, 416.0);
                 self.effects.note(format!("+{points}"), at, 28.0, GOLD);
             }
             Event::Bombed { .. }
