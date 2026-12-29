@@ -12,8 +12,8 @@ Pi 5. They are native programs, not browser games.
 | **Clean Plate**: a gliding plate that shoots bins at the treats and catches the vegetables | Released |
 | **Brick Bounce**: bat and ball against eight walls and a vault | Released |
 | **Gem Drop**: swap gems to line them up, and win back the jewels of a crown | Released |
-| **Playground Tag**: gather marbles in the playground while somebody else is it | Built, not yet released |
-| **Moon Guard**: hold off marching rows of invaders, then their mothership | Built, not yet released |
+| **Playground Tag**: gather marbles in the playground while somebody else is it | Released |
+| **Moon Guard**: hold off marching rows of invaders, then their mothership | Released |
 
 The design briefs are in [docs/plans/](docs/plans/).
 
