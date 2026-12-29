@@ -150,6 +150,7 @@ fn a_tunnel_leads_from_one_side_to_the_other() {
         while world.phase != Phase::Playing {
             world.step(&Input::default(), DT);
         }
+        world.finish_count();
         let row = (0..world.maze.height())
             .find(|&y| world.maze.is_open(Cell::new(0, y)))
             .expect("every playground has a tunnel");
@@ -165,7 +166,10 @@ fn a_tunnel_leads_from_one_side_to_the_other() {
 #[test]
 fn the_four_others_have_four_different_natures() {
     let world = World::new(3, 1);
-    let mut natures: Vec<Nature> = world.children[1..].iter().filter_map(|c| c.nature).collect();
+    let mut natures: Vec<Nature> = world.children[1..]
+        .iter()
+        .filter_map(|c| c.nature)
+        .collect();
     natures.sort_by_key(|n| *n as u8);
     natures.dedup();
     assert_eq!(natures.len(), CHILDREN - 1);
@@ -233,6 +237,25 @@ fn nobody_picks_on_a_beginner() {
 }
 
 #[test]
+fn the_player_both_chases_and_runs_away_in_every_game() {
+    // Even a player whom nobody can catch gets a turn at being it.
+    for level in SKILLS {
+        let (mut chasing, mut fleeing) = (0.0, 0.0);
+        watch_game(level, 1, |world, _| {
+            if world.phase == Phase::Playing {
+                if world.it == PLAYER {
+                    chasing += DT;
+                } else {
+                    fleeing += DT;
+                }
+            }
+        });
+        assert!(chasing > 5.0, "skill {level}: only {chasing} s as it");
+        assert!(fleeing > 60.0, "skill {level}: only {fleeing} s running");
+    }
+}
+
+#[test]
 fn a_treat_makes_the_player_fast_for_a_few_seconds() {
     let run = |treat: bool| {
         let mut world = playing(1, 1);
@@ -261,8 +284,8 @@ fn a_playtime_ends_with_the_bell_and_the_next_playground_differs() {
             seen.push((world.round, world.maze.clone()));
         }
     });
-    assert!(ROUNDS >= 4);
     assert_eq!(seen.len(), ROUNDS, "a won game sees every playground");
+    assert!(seen.len() >= 4);
     for (i, (_, maze)) in seen.iter().enumerate() {
         assert!(seen[i + 1..].iter().all(|(_, other)| other != maze));
     }
