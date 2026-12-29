@@ -1,9 +1,9 @@
-//! The endless table: its cloth, what is laid on it, and the floor on either side.
+//! The endless table: its cloth, and the floor on either side.
 
 use macroquad::prelude::{Color, Vec2, vec2};
 
 use super::palette::*;
-use super::sketch::{Part, Pen, bar, corners, dot, oval};
+use super::sketch::{Part, Pen, bar, corners, dot};
 use crate::clean_plate::LANE;
 use crate::shared::ink::{Ink, Place, mix};
 use crate::shared::random::hash;
@@ -237,44 +237,12 @@ impl Stretch {
             }),
         }
 
-        self.laid(ink);
         for x in [LEFT, RIGHT - 11.0] {
             self.band(ink, x, x + 11.0, self.top, HEIGHT, look.hem);
         }
         for x in [LEFT - 3.0, RIGHT - 1.0] {
             self.band(ink, x, x + 4.0, self.top, HEIGHT, INK);
         }
-    }
-
-    /// Cutlery, glasses and napkins, pale enough not to be taken for food.
-    fn laid(&self, ink: &mut Ink) {
-        let wash = mix(self.look.cloth, self.look.thread, 0.3);
-        self.repeats(236.0, 0.0, |cell, y| {
-            if y - 70.0 < self.top || y + 70.0 > self.bottom {
-                return;
-            }
-            for side in 0..2 {
-                let seed = cell * 2 + side;
-                let roll = hash(9, seed);
-                let from_edge = 44.0 + 30.0 * hash(10, seed);
-                let x = if side == 0 {
-                    LANE.0 + from_edge
-                } else {
-                    LANE.1 - from_edge
-                };
-                let tilt = 0.5 * (hash(11, seed) - 0.5);
-                let place = Place::new(vec2(x, y + 60.0 * (side as f32 - 0.5))).turned(tilt);
-                let mut pen = Pen::with(ink, place).washed(wash, 0.52);
-                match (roll * 6.0) as i32 {
-                    0 => fork(&mut pen),
-                    1 => knife(&mut pen),
-                    2 => spoon(&mut pen),
-                    3 => glass(&mut pen),
-                    4 => napkin(&mut pen, self.look.hem),
-                    _ => {}
-                }
-            }
-        });
     }
 
     fn frill(&self, ink: &mut Ink) {
@@ -316,53 +284,4 @@ fn doily(ink: &mut Ink, at: Vec2, look: &Look) {
     ink.circle(at, 45.0, lace);
     ink.ring(at, 33.0, 5.0, look.cloth);
     ink.ring(at, 17.0, 4.0, look.cloth);
-}
-
-fn fork(pen: &mut Pen) {
-    pen.figure(&[
-        bar((0.0, -52.0), (0.0, 6.0), 9.0, STEEL_LIT),
-        bar((-10.0, 14.0), (10.0, 14.0), 10.0, STEEL_LIT),
-        bar((-11.0, 14.0), (-11.0, 46.0), 5.0, STEEL_LIT),
-        bar((0.0, 14.0), (0.0, 48.0), 5.0, STEEL_LIT),
-        bar((11.0, 14.0), (11.0, 46.0), 5.0, STEEL_LIT),
-    ]);
-}
-
-fn knife(pen: &mut Pen) {
-    let blade = [
-        vec2(-4.0, 0.0),
-        vec2(5.0, 0.0),
-        vec2(5.0, 34.0),
-        vec2(-2.0, 46.0),
-    ];
-    pen.figure(&[
-        bar((0.0, -52.0), (0.0, -8.0), 11.0, TOMATO),
-        Part::Slab(&blade, 3.0, STEEL_LIT),
-    ]);
-}
-
-fn spoon(pen: &mut Pen) {
-    pen.figure(&[
-        bar((0.0, -52.0), (0.0, 16.0), 8.0, STEEL_LIT),
-        oval(0.0, 32.0, 14.0, 20.0, STEEL_LIT),
-    ]);
-    pen.parts(&[oval(-2.0, 33.0, 8.0, 13.0, WHITE)]);
-}
-
-/// A glass of juice, from above.
-fn glass(pen: &mut Pen) {
-    pen.figure(&[dot(0.0, 0.0, 31.0, WHITE)]);
-    pen.parts(&[
-        dot(0.0, 0.0, 24.0, ORANGE),
-        dot(-3.0, 3.0, 18.0, SUN),
-        bar((8.0, -4.0), (34.0, 24.0), 7.0, TOMATO),
-    ]);
-}
-
-fn napkin(pen: &mut Pen, colour: Color) {
-    let fold = [vec2(-28.0, -28.0), vec2(28.0, -28.0), vec2(28.0, 28.0)];
-    let square = corners(-30.0, -30.0, 30.0, 30.0);
-    pen.figure(&[Part::Slab(&square, 5.0, colour)]);
-    pen.figure(&[Part::Slab(&fold, 4.0, mix(colour, WHITE, 0.45))]);
-    pen.parts(&[bar((21.0, -21.0), (21.0, 6.0), 4.0, WHITE)]);
 }
