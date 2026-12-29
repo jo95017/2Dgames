@@ -37,5 +37,6 @@
 - Skills 4 and 5 can now be won: hits hurt no more than at skill 3, though there are more
   enemies, which aim better and fire faster.
 - `--stats` reports frames a second and how many frames came late.
-- Less work for the graphics chip: the paper grain is added while the picture is copied to
-  the screen, instead of in a pass of its own.
+- The game draws straight into its window at the window's own sharpness, instead of drawing
+  a separate picture and copying it, to reach 60 frames a second on a Raspberry Pi 5.
+  `--render-scale` still draws a separate picture.

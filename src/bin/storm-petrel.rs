@@ -2,7 +2,7 @@ use std::time::Instant;
 
 use macroquad::prelude::*;
 use retro2d::petrel_view::controls;
-use retro2d::petrel_view::finish;
+use retro2d::petrel_view::finish::Finish;
 use retro2d::petrel_view::game::{Game, Wish};
 use retro2d::petrel_view::sound::Sound;
 use retro2d::shared::audio::Audio;
@@ -22,8 +22,9 @@ fn main() {
 }
 
 async fn run(options: Options) -> Result<(), String> {
-    let mut stage = Stage::new(&options, finish::load());
-    let mut ink = Ink::new(options.render_scale);
+    let mut stage = Stage::new(&options);
+    let mut ink = Ink::new();
+    let finish = Finish::new();
     let mut game = Game::new(&options)?;
     let mut sound = Sound::new(Audio::load(
         &retro2d::shared::assets_dir("storm-petrel").join("audio"),
@@ -37,6 +38,7 @@ async fn run(options: Options) -> Result<(), String> {
         let wish = game.update(&controls::read(), steps, &mut sound);
         let updated = Instant::now();
 
+        ink.sharpen(stage.sharpness());
         set_camera(&stage.camera(game.shake()));
         clear_background(BLACK);
         game.draw_scene(&mut ink);
@@ -45,6 +47,7 @@ async fn run(options: Options) -> Result<(), String> {
         set_camera(&stage.camera(Vec2::ZERO));
         game.draw_front(&mut ink);
         ink.flush();
+        finish.draw();
 
         let (batches, corners) = ink.take_counts();
         stats.record(

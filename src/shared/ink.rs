@@ -95,15 +95,21 @@ impl Shape {
 
 pub struct Ink {
     mesh: Mesh,
-    /// Width of the soft edge, in canvas units: one pixel of the canvas texture.
+    /// Width of the soft edge, in canvas units: one pixel of the picture.
     feather: f32,
     scratch: Vec<Vec2>,
     batches: usize,
     corners: usize,
 }
 
+impl Default for Ink {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Ink {
-    pub fn new(render_scale: f32) -> Self {
+    pub fn new() -> Self {
         gl_set_drawcall_buffer_capacity(BATCH + 1, INDICES + 1);
 
         Self {
@@ -112,11 +118,16 @@ impl Ink {
                 indices: Vec::with_capacity(INDICES),
                 texture: None,
             },
-            feather: 1.0 / render_scale,
+            feather: 1.0,
             scratch: Vec::new(),
             batches: 0,
             corners: 0,
         }
+    }
+
+    /// Matches the soft edges to the pixels drawn for each canvas unit.
+    pub fn sharpen(&mut self, sharpness: f32) {
+        self.feather = 1.0 / sharpness;
     }
 
     /// Sends everything drawn so far to the GPU.
