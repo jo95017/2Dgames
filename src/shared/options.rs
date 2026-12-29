@@ -2,19 +2,15 @@
 
 use std::path::PathBuf;
 
-/// A Raspberry Pi 5 cannot draw 1920x1080 at 60 frames a second, but holds 60 at 1280x720.
-const RENDER_SCALE: f32 = if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
-    1.0
-} else {
-    1.5
-};
+/// Draws at 1920x1080, which a Raspberry Pi 5 holds at 60 frames a second.
+const RENDER_SCALE: f32 = 1.5;
 
 pub const USAGE: &str = "\
 Options:
   --fullscreen        start full screen
   --mute              no sound
   --render-scale X    internal resolution as a multiple of 1280x720, 0.5 to 3
-                      (default 1.5, or 1 on a Raspberry Pi)
+                      (default 1.5)
   --seed N            random seed
   --skill N           skill level to start with, 1 to 5 (default 1)
   --autopilot         the game flies itself (for testing)

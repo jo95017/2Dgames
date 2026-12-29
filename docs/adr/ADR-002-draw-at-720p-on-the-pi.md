@@ -19,6 +19,8 @@ were measured there with `--stats`, full screen, in play:
 
 ## Decision
 
+Superseded by [ADR-003](ADR-003-draw-at-1080p-everywhere.md).
+
 Draw at 1280x720 by default on 64-bit ARM Linux and enlarge the picture to the window. Other
 computers keep 1920x1080. The player judged the softer picture hardly noticeable.
 

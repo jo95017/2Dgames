@@ -38,9 +38,8 @@ Install [Rust](https://rustup.rs). On Raspberry Pi OS, also install:
 sudo apt install build-essential pkg-config libasound2-dev
 ```
 
-On a Raspberry Pi the game draws at 1280x720 and enlarges the picture, which keeps a steady
-60 frames a second on a 1920x1080 screen. `--render-scale 1.5` is a little sharper, at about
-55. If the game runs slowly on another computer, try `--render-scale 1`.
+The game draws at 1920x1080, which a Raspberry Pi 5 keeps at a steady 60 frames a second. If
+it runs slowly on another computer, try `--render-scale 1`, which draws at 1280x720.
 
 ## Usage
 
