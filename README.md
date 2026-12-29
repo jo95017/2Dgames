@@ -8,10 +8,10 @@ Pi 5. They are native programs, not browser games.
 | Game | Status |
 |------|--------|
 | **Storm Petrel**: fly a jump jet from a carrier through a hostile island chain and back | Released |
-| **Word Rocket**: guess the word, letter by letter, to build a rocket and launch it | Built, not yet released |
-| **Clean Plate**: a gliding plate that shoots bins at the treats and catches the vegetables | Built, not yet released |
-| **Brick Bounce**: bat and ball against eight walls and a vault | Built, not yet released |
-| **Gem Drop**: swap gems to line them up, and win back the jewels of a crown | Built, not yet released |
+| **Word Rocket**: guess the word, letter by letter, to build a rocket and launch it | Released |
+| **Clean Plate**: a gliding plate that shoots bins at the treats and catches the vegetables | Released |
+| **Brick Bounce**: bat and ball against eight walls and a vault | Released |
+| **Gem Drop**: swap gems to line them up, and win back the jewels of a crown | Released |
 | **Playground Tag**: gather marbles in the playground while somebody else is it | Built, not yet released |
 | **Moon Guard**: hold off marching rows of invaders, then their mothership | Built, not yet released |
 
@@ -37,7 +37,7 @@ That installs the game in `/opt/storm-petrel`, which may need your password, and
 the applications menu and the desktop. The game starts full screen. To update, run the same three commands
 again. High scores are kept elsewhere and survive.
 
-Once another game in the table is released it installs the same way, under its own name.
+The other games marked as released install the same way, each under its own name.
 Put that name, such as `clean-plate`, in the first line:
 
 ```sh
@@ -247,7 +247,7 @@ nothing to regenerate: change the code and run the game. Colours are in
 The desktop icon is the exception: a photo-like render of the same aircraft, made by
 `blender -b -P tools/gen_icon.py -- packaging/storm-petrel/storm-petrel.png`.
 The other games draw their own: `python3 tools/make_icon.py clean-plate` needs Pillow and a
-release build.
+release build. Build again afterwards, because each game carries its icon for the Mac's Dock.
 
 Storm Petrel's sounds and music are synthesised by `python3 tools/gen_audio.py`, which needs numpy and
 ffmpeg. Name sounds to make only those: `python3 tools/gen_audio.py music_title`. The music

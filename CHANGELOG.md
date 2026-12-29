@@ -53,3 +53,6 @@
 - Playground Tag: gather marbles while somebody else is it, with children you can name.
 - Moon Guard: hold off eight waves of invaders, then their mothership.
 - Each game has its own releases, icon and installer.
+- Word Rocket, Clean Plate, Brick Bounce and Gem Drop are released.
+- New icons for Brick Bounce, Gem Drop, Playground Tag and Moon Guard, and every game shows
+  its own icon in the Mac's Dock.
