@@ -52,8 +52,9 @@ fn watch_game(mut player: Player, level: u8, seed: u64, mut watch: impl FnMut(&W
 fn one_ball(level: u8, at: Vec2, vel: Vec2) -> World {
     let mut world = World::new(level, 1);
     world.step(&LAUNCH, DT);
-    // One brick, out of the way, so that the wall is not cleared.
+    // One brick, out of the way and hard to break, so that the wall is not cleared.
     world.bricks.truncate(1);
+    world.bricks[0].hits = 200;
     world.bricks[0].at = vec2(LEFT + 60.0, TOP + 40.0);
     world.net = 0;
     world.balls.truncate(1);
