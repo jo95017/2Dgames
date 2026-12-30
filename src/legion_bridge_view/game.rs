@@ -1,14 +1,15 @@
-//! The running game: from keys and mouse to the rules, and from the rules to pictures and
+//! The running game: from keys and mouse to the rules, and from the rules to atlas and
 //! sound.
 
 use macroquad::math::{Vec2, vec2};
 
 use super::effects::Effects;
-use super::folk::{Cast, Pose, ROMAN_STRIDE};
-use super::palette::{GOLD, PLASTER, RED, SOOT, TERRACOTTA, WHITE, light};
-use super::river::{self, COUNTRIES, FLOOR, GROUND};
+use super::folk::{Cast, Pose};
+use super::land::{Atlas, FLOOR, GROUND};
+use super::palette::{GOLD, PAPER, RED, SOOT, WHITE, palette};
+use super::romans::Kind;
 use super::tablet::{self, Tablet};
-use super::{screens, sound};
+use super::{bridge, screens, sound};
 use crate::legion_bridge::autopilot::Player;
 use crate::legion_bridge::{CROSSING, Input, NAMES, Phase, RAID, World};
 use crate::shared::arcade::Act;
@@ -16,7 +17,6 @@ use crate::shared::audio::Audio;
 use crate::shared::ink::{Ink, fade, hex};
 use crate::shared::keys::Keys;
 use crate::shared::lettering::Lettering;
-use crate::shared::pictures::Pictures;
 use crate::shared::random::noise;
 use crate::shared::screens::Theme;
 use crate::shared::stage::STEP;
@@ -25,7 +25,7 @@ use crate::shared::stage::STEP;
 /// when he is as far off as can be.
 const BASKET: f32 = 262.0;
 const REACHED: f32 = 186.0;
-const DISTANT: f32 = 24.0;
+const DISTANT: f32 = 36.0;
 
 const LEGION: usize = 3;
 const BARBARIANS: usize = 4;
@@ -100,25 +100,26 @@ impl LegionBridge {
 
     fn draw_legion(&self, ink: &mut Ink, cast: &Cast) {
         let (over, walks) = self.marched();
-        cast.standard(ink, vec2(314.0 + over, GROUND - 3.0), walks, self.time);
         let glad = matches!(self.world.phase, Phase::Reading) && self.world.was_right()
             || self.world.phase == Phase::Won;
         for k in 0..LEGION {
-            let x = 346.0 + 60.0 * k as f32 + over;
+            let x = 316.0 + 78.0 * k as f32 + over;
             // They march in step, but cheer and breathe each in his own time.
             let pose = Pose {
                 walks,
                 cheers: glad,
                 ..Pose::standing(if walks {
-                    (over - x) / ROMAN_STRIDE
+                    // Undoes the places between them, so that every left foot falls at once.
+                    -(78.0 * k as f32) / 112.0
                 } else {
                     self.time + 0.11 * k as f32
                 })
             };
-            cast.roman(ink, vec2(x, GROUND), pose);
+            let kind = if k == 0 { Kind::Eagle } else { Kind::Legionary };
+            cast.roman(ink, vec2(x, GROUND), pose, kind);
         }
         if self.world.phase != Phase::Raid && self.world.phase != Phase::Lost {
-            cast.lunch(ink, vec2(BASKET + over, GROUND + 5.0), 0.9);
+            cast.lunch(ink, vec2(BASKET + over, GROUND + 10.0), 1.0);
         }
     }
 
@@ -162,7 +163,7 @@ impl LegionBridge {
             Phase::Crossing | Phase::Bonus | Phase::Reading | Phase::Won
         );
         for k in (0..BARBARIANS).rev() {
-            let x = front - 92.0 * k as f32;
+            let x = front - 116.0 * k as f32;
             let pose = Pose {
                 way,
                 walks,
@@ -172,7 +173,7 @@ impl LegionBridge {
             cast.barbarian(ink, vec2(x, GROUND), k, pose);
         }
         if let Some(x) = stolen {
-            cast.lunch(ink, vec2(x, GROUND - 62.0), 0.9);
+            cast.lunch(ink, vec2(x, GROUND - 70.0), 0.85);
         }
     }
 }
@@ -193,21 +194,21 @@ impl Act for LegionBridge {
     ];
     const THEME: Theme = Theme {
         ink: SOOT,
-        paper: PLASTER,
+        paper: PAPER,
         shade: hex(0xdcc9a0),
-        accent: TERRACOTTA,
+        accent: RED,
         lit: GOLD,
         bright: WHITE,
     };
     const MOUSE: bool = true;
 
-    type Props = Pictures;
+    type Props = Atlas;
 
-    fn props(_testing: bool) -> Pictures {
-        Pictures::new(Self::FOLDER, &COUNTRIES)
+    fn props(_testing: bool) -> Atlas {
+        Atlas::new()
     }
 
-    fn new(level: u8, seed: u64, _: &Pictures) -> Self {
+    fn new(level: u8, seed: u64, _: &Atlas) -> Self {
         let world = World::new(level, seed);
         Self {
             gap: world.gap(),
@@ -266,25 +267,24 @@ impl Act for LegionBridge {
         vec2(noise(1, self.time * 24.0), noise(2, self.time * 24.0)) * size
     }
 
-    fn draw_title(ink: &mut Ink, letters: &Lettering, pictures: &Pictures, time: f32) {
-        screens::title(ink, letters, pictures, time);
+    fn draw_title(ink: &mut Ink, letters: &Lettering, atlas: &Atlas, time: f32) {
+        screens::title(ink, letters, atlas, time);
     }
 
-    fn draw_scene(&self, ink: &mut Ink, letters: &Lettering, pictures: &Pictures) {
+    fn draw_scene(&self, ink: &mut Ink, letters: &Lettering, atlas: &Atlas) {
         let world = &self.world;
-        let cast = Cast {
-            pictures,
-            light: light(world.bridge),
-        };
-        river::country(ink, pictures, world.bridge, self.time);
+        let colours = palette(world.bridge);
+        let cast = Cast::of(colours);
+        atlas.draw(ink, world.bridge, self.time);
+        self.alarm(ink);
         let deck = match world.phase {
             Phase::Crossing => ((world.phase_time - 0.4) / 0.9).clamp(0.0, 1.0),
             Phase::Bonus | Phase::Reading | Phase::Won => 1.0,
             _ => 0.0,
         };
-        river::bridge(
+        bridge::draw(
             ink,
-            &cast,
+            colours,
             world.stones,
             self.effects.drop(),
             deck,
@@ -292,7 +292,7 @@ impl Act for LegionBridge {
         );
 
         let steps = world.skill.steps as usize;
-        river::stakes(
+        bridge::stakes(
             ink,
             &cast,
             (1..=steps).map(|k| (self.front(k as f32) + 46.0, self.gap < k as f32 - 0.5)),
@@ -300,14 +300,12 @@ impl Act for LegionBridge {
         );
         self.draw_legion(ink, &cast);
         self.draw_barbarians(ink, &cast);
-        self.alarm(ink);
         self.effects.draw(ink, letters);
     }
 
-    fn draw_front(&self, ink: &mut Ink, letters: &Lettering, pictures: &Pictures) {
+    fn draw_front(&self, ink: &mut Ink, letters: &Lettering, _: &Atlas) {
         Tablet {
             letters,
-            pictures,
             world: &self.world,
             pointer: self.pointer,
             flash: self.effects.flash,
@@ -316,15 +314,15 @@ impl Act for LegionBridge {
         .draw(ink);
     }
 
-    fn draw_end(&self, ink: &mut Ink, letters: &Lettering, pictures: &Pictures, age: f32) {
+    fn draw_end(&self, ink: &mut Ink, letters: &Lettering, atlas: &Atlas, age: f32) {
         if self.is_won() {
-            screens::won(ink, letters, pictures, &self.world, age);
+            screens::won(ink, letters, atlas, &self.world, age);
         } else {
-            screens::lost(ink, letters, pictures, &self.world, age);
+            screens::lost(ink, letters, atlas, &self.world, age);
         }
     }
 
-    fn draw_icon(ink: &mut Ink, _letters: &Lettering, pictures: &Pictures) {
-        screens::icon(ink, pictures);
+    fn draw_icon(ink: &mut Ink, _: &Lettering, _: &Atlas) {
+        screens::icon(ink);
     }
 }

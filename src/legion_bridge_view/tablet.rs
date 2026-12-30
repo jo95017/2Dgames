@@ -5,19 +5,20 @@ use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
 use super::folk::Cast;
-use super::mosaic::{PITCH, carved};
-use super::palette::{GOLD, LEAF, MARBLE, PLAIN, PLASTER, RED, SOOT, TEAL, TERRACOTTA, WHITE};
-use super::river::FLOOR;
+use super::land::FLOOR;
+use super::model::{Lamp, oval};
+use super::palette::{BLUSH, GOLD, LEAF, LEATHER, PAPER, RED, SOOT, TEAL, WHITE, palette};
+use super::poster::{button, panel, pressed, raised};
 use crate::legion_bridge::{BRIDGES, Count, Input, NUMERALS, Phase, RIVERS, World};
 use crate::shared::ink::{Ink, fade, mix};
 use crate::shared::lettering::{Lettering, Style};
-use crate::shared::pictures::Pictures;
+use crate::shared::stage::{HEIGHT, WIDTH};
 
 const CORNER: Vec2 = vec2(300.0, 494.0);
-const SIZE: Vec2 = vec2(PITCH * 46.0, PITCH * 17.0);
+const SIZE: Vec2 = vec2(598.0, 218.0);
 const MIDDLE: f32 = CORNER.x + SIZE.x / 2.0;
 /// The widest any line on the marble may be.
-const ROOM: f32 = SIZE.x - PITCH * 6.0;
+const ROOM: f32 = SIZE.x - 78.0;
 
 const PAD: Vec2 = vec2(922.0, 498.0);
 const KEY: Vec2 = vec2(104.0, 45.0);
@@ -70,7 +71,6 @@ pub fn press(at: Vec2) -> Option<Input> {
 
 pub struct Tablet<'a> {
     pub letters: &'a Lettering,
-    pub pictures: &'a Pictures,
     pub world: &'a World,
     pub pointer: Vec2,
     /// 1 as an answer is sent, and then less.
@@ -78,19 +78,35 @@ pub struct Tablet<'a> {
     pub time: f32,
 }
 
-/// The wall itself, for every screen that has one.
-pub fn wall(ink: &mut Ink, pictures: &Pictures) {
-    pictures.put(ink, "wall", vec2(0.0, FLOOR), Vec2::ONE, PLAIN);
+/// The wall itself, for every screen that has one, in the colours of a country.
+pub fn wall(ink: &mut Ink, bridge: usize) {
+    let colours = palette(bridge);
+    let edge = WIDTH + 40.0;
+    ink.rect(-20.0, FLOOR, edge, HEIGHT + 20.0 - FLOOR, colours.wall);
+    // Rays, cut off by the scene above, that lead the eye to the sum.
+    let heart = vec2(MIDDLE, HEIGHT + 60.0);
+    for k in 0..12 {
+        let spoke = |k: f32| {
+            let turn = Vec2::from_angle(-0.05 - k * 0.265);
+            let long = ((heart.y - FLOOR) / -turn.y).min(900.0);
+            heart + turn * long
+        };
+        let ray = [heart, spoke(k as f32), spoke(k as f32 + 0.5)];
+        ink.convex(&ray, mix(colours.wall, colours.sky[5], 0.13));
+    }
+    ink.rect(-20.0, FLOOR - 3.0, edge, 3.0, SOOT);
+    ink.rect(-20.0, FLOOR, edge, 4.0, GOLD);
 }
 
 impl Tablet<'_> {
     pub fn draw(&self, ink: &mut Ink) {
-        wall(ink, self.pictures);
+        wall(ink, self.world.bridge);
         self.march(ink);
         let missed = self.world.phase == Phase::Showing;
         let light = if missed { RED } else { GOLD };
-        for k in 0..4 {
-            let grow = 26.0 * self.flash * (k + 1) as f32 / 4.0;
+        // A sent answer sends out a frame of light.
+        for k in 0..3 {
+            let grow = 24.0 * self.flash * (k + 1) as f32 / 3.0;
             let corner = CORNER - Vec2::splat(grow);
             let size = SIZE + Vec2::splat(grow * 2.0);
             ink.rect(
@@ -98,23 +114,22 @@ impl Tablet<'_> {
                 corner.y,
                 size.x,
                 size.y,
-                fade(light, 0.3 * self.flash),
+                fade(light, 0.4 * self.flash),
             );
         }
-        let paper = mix(PLAIN, light, 0.4 * self.flash);
+        let paper = mix(PAPER, light, 0.4 * self.flash);
         // Wrong answers shake it.
         let jolt = if missed {
             9.0 * self.flash * (self.time * 60.0).sin()
         } else {
             0.0
         };
-        self.pictures
-            .put(ink, "tablet", CORNER + vec2(jolt, 0.0), Vec2::ONE, paper);
+        panel(ink, CORNER + vec2(jolt, 0.0), SIZE, paper);
         let world = self.world;
         match world.phase {
             Phase::Arriving => {
                 let river = format!("THE {}", RIVERS[world.bridge - 1]);
-                self.line(ink, &river, 548.0, 64.0, TERRACOTTA);
+                self.line(ink, &river, 548.0, 64.0, RED);
                 let which = format!("BRIDGE {} OF {BRIDGES}", world.bridge);
                 self.line(ink, &which, 638.0, 24.0, SOOT);
             }
@@ -142,14 +157,7 @@ impl Tablet<'_> {
     fn line(&self, ink: &mut Ink, text: &str, y: f32, size: f32, colour: Color) {
         let mut style = Style::new(size, colour).weight(0.18).spread(0.03).centred();
         style.size *= (ROOM / self.letters.width(text, &style)).min(1.0);
-        carved(
-            ink,
-            self.letters,
-            text,
-            vec2(MIDDLE, y),
-            &style,
-            mix(MARBLE, SOOT, 0.2),
-        );
+        raised(ink, self.letters, text, vec2(MIDDLE, y), &style, pressed());
     }
 
     /// Words with a gap in them, which holds what has been typed.
@@ -162,7 +170,7 @@ impl Tablet<'_> {
                 if world.was_right() { LEAF } else { TEAL },
             )
         } else if world.typed().is_empty() {
-            ("?".to_owned(), mix(RED, MARBLE, 0.12))
+            ("?".to_owned(), mix(RED, PAPER, 0.12))
         } else {
             (world.typed().to_owned(), RED)
         };
@@ -200,19 +208,12 @@ impl Tablet<'_> {
                 );
             }
             let style = Style { colour, ..style };
-            carved(
-                ink,
-                self.letters,
-                part,
-                vec2(x, y),
-                &style,
-                mix(MARBLE, SOOT, 0.2),
-            );
+            raised(ink, self.letters, part, vec2(x, y), &style, pressed());
             x += wide + gap;
         }
         if shown && !world.was_right() {
             let said = format!("YOU SAID {}", world.sent);
-            self.line(ink, &said, 664.0, 18.0, mix(SOOT, MARBLE, 0.25));
+            self.line(ink, &said, 664.0, 18.0, mix(SOOT, PAPER, 0.25));
         }
     }
 
@@ -240,9 +241,7 @@ impl Tablet<'_> {
             let x = MIDDLE - wide / 2.0 + 45.0 * k as f32 + if later { gap } else { 0.0 };
             let at = vec2(x, 548.0);
             let gone = count.takes_away && k >= count.first - count.second;
-            let name = if later { "apple_green" } else { "apple_red" };
-            let tint = fade(PLAIN, if gone { 0.35 } else { 1.0 });
-            self.pictures.put(ink, name, at, Vec2::splat(1.15), tint);
+            apple(ink, at, if later { LEAF } else { RED }, gone);
             if gone {
                 for way in [-1.0, 1.0] {
                     let arm = vec2(15.0, 15.0 * way);
@@ -258,10 +257,10 @@ impl Tablet<'_> {
         };
         for k in 0..NUMERALS {
             let read = k < self.world.numerals_read();
-            let paint = if read { TEAL } else { mix(MARBLE, SOOT, 0.2) };
+            let paint = if read { TEAL } else { mix(PAPER, SOOT, 0.2) };
             ink.circle(vec2(CORNER.x + 50.0, 578.0 + 26.0 * k as f32), 7.0, paint);
         }
-        self.line(ink, &numeral.text, 526.0, 50.0, TERRACOTTA);
+        self.line(ink, &numeral.text, 526.0, 50.0, RED);
         self.filled(ink, "= ?", 594.0, 40.0, numeral.value);
         if self.world.phase == Phase::Bonus {
             // What each letter stands for, as far as this skill goes.
@@ -280,7 +279,7 @@ impl Tablet<'_> {
                 .filter(|(_, value)| *value <= most)
                 .map(|(letter, value)| format!("{letter} {value}"))
                 .collect();
-            self.line(ink, &words.join("   "), 660.0, 19.0, mix(SOOT, MARBLE, 0.2));
+            self.line(ink, &words.join("   "), 660.0, 19.0, mix(SOOT, PAPER, 0.2));
         }
     }
 
@@ -289,28 +288,20 @@ impl Tablet<'_> {
         let just = self.world.since_key < 0.12;
         for (index, key) in KEYS.iter().enumerate() {
             let at = corner(index);
-            let (text, name) = match key {
-                Key::Digit(digit) => (digit.to_string(), "button_cream"),
-                Key::Rub => ("RUB".to_owned(), "button_clay"),
-                Key::Go => ("GO".to_owned(), "button_gold"),
+            let (text, colour) = match key {
+                Key::Digit(digit) => (digit.to_string(), PAPER),
+                Key::Rub => ("RUB".to_owned(), BLUSH),
+                Key::Go => ("GO".to_owned(), GOLD),
             };
             let last = self.world.typed().bytes().last();
             let pressed = just && matches!(key, Key::Digit(d) if last == Some(b'0' + d));
             let down = if pressed { 4.0 } else { 0.0 };
-            let shade = at + vec2(4.0, 6.0);
-            ink.rect(shade.x, shade.y, KEY.x, KEY.y, fade(SOOT, 0.35));
-            let tint = mix(PLAIN, SOOT, if pressed { 0.25 } else { 0.0 });
-            let place = at + vec2(0.0, down);
-            self.pictures.put(ink, name, place, Vec2::ONE, tint);
-            if over == Some(index) {
-                ink.rect(
-                    place.x + 5.0,
-                    place.y + 5.0,
-                    KEY.x - 10.0,
-                    KEY.y - 10.0,
-                    fade(WHITE, 0.4),
-                );
-            }
+            let lit = if over == Some(index) {
+                mix(colour, WHITE, 0.6)
+            } else {
+                colour
+            };
+            button(ink, at, KEY, lit, pressed);
             let size = if text.len() > 1 { 20.0 } else { 30.0 };
             let style = Style::new(size, SOOT).weight(0.19).centred();
             let top = at + vec2(KEY.x / 2.0, (KEY.y - size) / 2.0 + down);
@@ -322,7 +313,7 @@ impl Tablet<'_> {
     fn march(&self, ink: &mut Ink) {
         let world = self.world;
         let label = |ink: &mut Ink, text: &str, y: f32| {
-            let style = Style::new(16.0, mix(GOLD, PLASTER, 0.4))
+            let style = Style::new(16.0, mix(GOLD, PAPER, 0.4))
                 .weight(0.15)
                 .spread(0.1);
             self.letters.write(ink, text, vec2(24.0, y), &style);
@@ -339,24 +330,60 @@ impl Tablet<'_> {
                 || k == world.bridge
                     && matches!(world.phase, Phase::Crossing | Phase::Bonus | Phase::Reading)
                 || world.phase == Phase::Won;
-            let name = if done {
-                "count_gold"
+            let paint = if done {
+                GOLD
             } else if k == world.bridge {
-                "count_pale"
+                WHITE
             } else {
-                "count_dark"
+                mix(palette(world.bridge).wall, PAPER, 0.28)
             };
-            self.pictures
-                .put(ink, name, at - vec2(18.0, 20.0), Vec2::ONE, PLAIN);
+            small_bridge(ink, at, paint);
         }
 
         label(ink, "SPARE LUNCHES", 638.0);
         let cast = Cast {
-            pictures: self.pictures,
-            light: PLAIN,
+            light: palette(1).light,
+            shadow: mix(palette(world.bridge).wall, SOOT, 0.5),
         };
         for k in 0..world.spares {
-            cast.lunch(ink, vec2(48.0 + 54.0 * k as f32, 710.0), 0.72);
+            cast.lunch(ink, vec2(48.0 + 56.0 * k as f32, 706.0), 0.68);
         }
     }
+}
+
+/// An apple to count. One that is taken away is only a mark on the paper.
+fn apple(ink: &mut Ink, at: Vec2, colour: Color, gone: bool) {
+    if gone {
+        ink.circle(at + vec2(0.0, 1.0), 15.0, mix(PAPER, colour, 0.3));
+        return;
+    }
+    let lamp = Lamp::at(palette(1).light, at.x);
+    lamp.small(ink, &oval(at + vec2(-5.0, 1.0), vec2(11.5, 14.5)), colour);
+    lamp.small(ink, &oval(at + vec2(5.0, 1.0), vec2(11.5, 14.5)), colour);
+    ink.ellipse(
+        at + vec2(0.0, 1.0),
+        vec2(8.0, 12.0),
+        lamp.tones(colour).base,
+    );
+    ink.ellipse(at + vec2(8.0, -5.0), vec2(2.6, 4.2), WHITE);
+    ink.line(at + vec2(0.0, -10.0), at + vec2(2.0, -19.0), 3.0, LEATHER);
+    let leaf = [
+        vec2(2.0, -15.0),
+        vec2(8.0, -21.0),
+        vec2(15.0, -19.0),
+        vec2(9.0, -14.0),
+    ];
+    ink.convex(&leaf.map(|off| at + off), LEAF);
+}
+
+/// A bridge no larger than a thumbnail, to count with.
+fn small_bridge(ink: &mut Ink, at: Vec2, colour: Color) {
+    ink.rect(at.x - 18.0, at.y - 17.0, 36.0, 5.0, colour);
+    let arch: Vec<Vec2> = (0..=6)
+        .map(|k| {
+            let turn = Vec2::from_angle(k as f32 / 6.0 * std::f32::consts::PI);
+            at + vec2(turn.x * 13.0, 3.0 - turn.y * 13.0)
+        })
+        .collect();
+    ink.stroke(&arch, 6.0, colour, false);
 }

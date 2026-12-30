@@ -1,6 +1,6 @@
 //! Which sound each event makes. Stones ring up a scale as the run grows.
 
-use super::river::stone_at;
+use super::bridge::stone_at;
 use crate::legion_bridge::Event;
 use crate::shared::audio::Audio;
 

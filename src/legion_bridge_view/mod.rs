@@ -1,12 +1,17 @@
-//! What Legion Bridge looks and sounds like: modelled
-//! figures and stone, lit and photographed by `tools/legion_bridge_art`, over a painted wall.
+//! What Legion Bridge looks and sounds like: a travel poster of the Roman Empire that has come
+//! to life. Shapes have hard edges and no outlines, and one low sun models everything.
 
+mod barbarians;
+mod bridge;
 mod effects;
 mod folk;
 mod game;
-mod mosaic;
+mod land;
+mod landmarks;
+mod model;
 mod palette;
-mod river;
+mod poster;
+mod romans;
 mod screens;
 mod sound;
 mod tablet;

@@ -3,36 +3,29 @@
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
-use super::folk::{Cast, Pose};
-use super::mosaic::{PITCH, carved, stone};
-use super::palette::{GOLD, LEAF, MARBLE, PLAIN, RED, SOOT, TEAL, TERRACOTTA, WHITE, light};
-use super::river::{self, GROUND};
+use super::folk::{Cast, Gait, Pose};
+use super::land::{Atlas, GROUND};
+use super::model::{Light, Pen};
+use super::palette::{GOLD, LEAF, PAPER, RED, SOOT, TEAL, WHITE, palette};
+use super::poster::{chip, panel, pressed, raised};
+use super::romans::{self, Kind};
 use super::tablet::wall;
+use super::{barbarians, bridge};
 use crate::legion_bridge::{BRIDGES, RIVERS, STONES, World};
-use crate::shared::ink::{Ink, mix};
+use crate::shared::ink::Ink;
 use crate::shared::lettering::{Lettering, Style};
-use crate::shared::pictures::Pictures;
 use crate::shared::random::hash;
 use crate::shared::stage::WIDTH;
 
-/// A sheet of marble with a border of mosaic, and its shadow.
-fn slab(ink: &mut Ink, pictures: &Pictures, name: &str, corner: Vec2) {
-    pictures.put(
-        ink,
-        name,
-        corner + vec2(6.0, 8.0),
-        Vec2::ONE,
-        Color::new(0.0, 0.0, 0.0, 0.35),
-    );
-    pictures.put(ink, name, corner, Vec2::ONE, PLAIN);
-}
+/// The panel of results at the ends, and its middle.
+const ROLL: Vec2 = vec2(36.0, 40.0);
+const ROLL_SIZE: Vec2 = vec2(507.0, 500.0);
+const ROLL_MIDDLE: f32 = ROLL.x + ROLL_SIZE.x / 2.0;
 
-pub fn title(ink: &mut Ink, letters: &Lettering, pictures: &Pictures, time: f32) {
-    let cast = Cast {
-        pictures,
-        light: light(1),
-    };
-    river::country(ink, pictures, 1, time);
+pub fn title(ink: &mut Ink, letters: &Lettering, atlas: &Atlas, time: f32) {
+    let colours = palette(1);
+    let cast = Cast::of(colours);
+    atlas.draw(ink, 1, time);
     // The bridge is built stone by stone, crossed, and begun again.
     const EACH: f32 = 0.8;
     let clock = time % 17.0;
@@ -44,100 +37,94 @@ pub fn title(ink: &mut Ink, letters: &Lettering, pictures: &Pictures, time: f32)
         0.0
     };
     let deck = ((clock - 8.6) / 0.8).clamp(0.0, 1.0);
-    river::bridge(ink, &cast, stones, drop, deck, time);
+    bridge::draw(ink, colours, stones, drop, deck, time);
 
-    let march = ((clock - 9.6) * 130.0).max(0.0);
-    for k in 0..4 {
-        let x = 1_010.0 + 84.0 * k as f32 - march;
+    let march = ((clock - 9.6) * 190.0).max(0.0);
+    for k in (0..3).rev() {
+        let x = -90.0 - 78.0 * k as f32 + march;
         let pose = Pose {
-            way: -1.0,
             walks: march > 0.0,
             ..Pose::standing(if march > 0.0 {
-                0.63 * k as f32
+                -(78.0 * k as f32) / 112.0
             } else {
                 time + 0.13 * k as f32
             })
         };
-        if x > 440.0 {
-            cast.roman(ink, vec2(x, GROUND), pose);
-        }
+        let kind = if k == 2 { Kind::Eagle } else { Kind::Legionary };
+        cast.roman(ink, vec2(x, GROUND), pose, kind);
     }
-    wall(ink, pictures);
+    wall(ink, 1);
 
-    let corner = vec2(40.0, 24.0);
-    slab(ink, pictures, "plaque", corner);
-    let middle = corner.x + PITCH * 18.0;
-    for (text, y, colour) in [("LEGION", 64.0, TERRACOTTA), ("BRIDGE", 172.0, TEAL)] {
-        let style = Style::new(84.0, colour).weight(0.2).spread(0.02).centred();
-        carved(
-            ink,
-            letters,
-            text,
-            vec2(middle, y),
-            &style,
-            mix(MARBLE, SOOT, 0.3),
-        );
+    // Close to, a hero with the sun on his shield, and somebody who wants his lunch.
+    let near = |ink: &mut Ink, x: f32, size: f32, draw: &dyn Fn(&mut Pen)| {
+        draw(&mut cast.pen(ink, vec2(x, 640.0), -1.0, size));
+    };
+    let pose = Pose {
+        way: -1.0,
+        ..Pose::standing(time)
+    };
+    near(ink, 1_200.0, 2.2, &|pen| {
+        barbarians::draw(pen, &pose, &Gait::still(), 0);
+    });
+    near(ink, 1_010.0, 2.45, &|pen| {
+        romans::draw(pen, &pose, &Gait::still(), Kind::Legionary);
+    });
+    cast.lunch(ink, vec2(1_190.0, 628.0), 2.1);
+
+    for (text, y, colour) in [("LEGION", 44.0, WHITE), ("BRIDGE", 166.0, WHITE)] {
+        let style = Style::new(104.0, colour).weight(0.215).spread(0.02);
+        raised(ink, letters, text, vec2(54.0, y), &style, SOOT);
     }
 }
 
 fn lines(ink: &mut Ink, letters: &Lettering, middle: f32, lines: &[(&str, f32, f32, Color)]) {
     for &(text, y, size, colour) in lines {
         let style = Style::new(size, colour).weight(0.19).spread(0.04).centred();
-        carved(
-            ink,
-            letters,
-            text,
-            vec2(middle, y),
-            &style,
-            mix(MARBLE, SOOT, 0.25),
-        );
+        raised(ink, letters, text, vec2(middle, y), &style, pressed());
     }
 }
 
 /// Rome and its barbarians share one long lunch, on the last bridge.
-pub fn won(ink: &mut Ink, letters: &Lettering, pictures: &Pictures, world: &World, age: f32) {
-    let cast = Cast {
-        pictures,
-        light: light(1),
-    };
-    river::country(ink, pictures, 1, age);
-    river::bridge(ink, &cast, STONES, 0.0, 1.0, age);
+pub fn won(ink: &mut Ink, letters: &Lettering, atlas: &Atlas, world: &World, age: f32) {
+    let colours = palette(1);
+    let cast = Cast::of(colours);
+    atlas.draw(ink, 1, age);
+    bridge::draw(ink, colours, STONES, 0.0, 1.0, age);
     let glad = |k: usize| Pose {
-        way: if k < 4 { 1.0 } else { -1.0 },
+        way: if k < 3 { 1.0 } else { -1.0 },
         cheers: true,
         ..Pose::standing(age + 0.37 * k as f32)
     };
-    cast.standard(ink, vec2(886.0, GROUND - 3.0), false, age);
-    for k in 0..8 {
-        let at = vec2(592.0 + 90.0 * k as f32, GROUND);
+    for k in 0..6 {
+        let at = vec2(612.0 + 122.0 * k as f32, GROUND);
         if k % 2 == 0 {
-            cast.roman(ink, at, glad(k));
+            let kind = if k == 2 { Kind::Eagle } else { Kind::Legionary };
+            cast.roman(ink, at, glad(k), kind);
         } else {
             cast.barbarian(ink, at, k / 2, glad(k));
         }
     }
-    for k in 0..5 {
-        cast.lunch(ink, vec2(640.0 + 145.0 * k as f32, GROUND + 7.0), 0.9);
+    for k in 0..3 {
+        cast.lunch(ink, vec2(672.0 + 244.0 * k as f32, GROUND + 7.0), 0.9);
     }
-    wall(ink, pictures);
-    for k in 0..44 {
+    wall(ink, 1);
+    for k in 0..22 {
         let chance = |i: i64| hash(12, k * 4 + i);
         let fall = (chance(0) + age * (0.08 + 0.06 * chance(1))) % 1.0;
         let x = WIDTH * chance(2) + 18.0 * (age + k as f32).sin();
         let colour = [RED, GOLD, TEAL, WHITE, LEAF][k as usize % 5];
-        stone(ink, vec2(x, -20.0 + 650.0 * fall), 12.0, colour);
+        chip(ink, vec2(x, -20.0 + 650.0 * fall), 12.0, colour);
     }
 
-    slab(ink, pictures, "roll", vec2(36.0, 40.0));
+    panel(ink, ROLL, ROLL_SIZE, PAPER);
     let shown = (world.score as f32 * (age / 1.4).min(1.0)) as u32;
-    let middle = 36.0 + PITCH * 19.5;
     lines(
         ink,
         letters,
-        middle,
+        ROLL_MIDDLE,
         &[
-            ("ALL RIVERS", 96.0, 48.0, TERRACOTTA),
-            ("CROSSED", 164.0, 48.0, TERRACOTTA),
+            ("ALL RIVERS", 96.0, 48.0, RED),
+            ("CROSSED", 164.0, 48.0, RED),
             ("LUNCH FOR EVERYONE", 246.0, 22.0, SOOT),
             ("SCORE", 310.0, 18.0, TEAL),
             (&shown.to_string(), 340.0, 56.0, SOOT),
@@ -153,34 +140,31 @@ pub fn won(ink: &mut Ink, letters: &Lettering, pictures: &Pictures, world: &Worl
 }
 
 /// The barbarians have a picnic, and the arch waits for another day.
-pub fn lost(ink: &mut Ink, letters: &Lettering, pictures: &Pictures, world: &World, age: f32) {
-    let cast = Cast {
-        pictures,
-        light: light(world.bridge),
-    };
-    river::country(ink, pictures, world.bridge, age);
-    river::bridge(ink, &cast, world.stones, 0.0, 0.0, age);
-    for k in 0..4 {
-        let at = vec2(985.0 + 100.0 * k as f32, GROUND);
+pub fn lost(ink: &mut Ink, letters: &Lettering, atlas: &Atlas, world: &World, age: f32) {
+    let colours = palette(world.bridge);
+    let cast = Cast::of(colours);
+    atlas.draw(ink, world.bridge, age);
+    bridge::draw(ink, colours, world.stones, 0.0, 0.0, age);
+    for k in 0..3 {
+        let at = vec2(990.0 + 116.0 * k as f32, GROUND);
         let pose = Pose {
             way: if k % 2 == 0 { 1.0 } else { -1.0 },
             cheers: true,
             ..Pose::standing(age + 0.3 * k as f32)
         };
         cast.barbarian(ink, at, k, pose);
-        cast.lunch(ink, at + vec2(50.0, 6.0), 0.7);
+        cast.lunch(ink, at + vec2(58.0, 12.0), 0.85);
     }
-    wall(ink, pictures);
-    slab(ink, pictures, "roll", vec2(36.0, 40.0));
-    let middle = 36.0 + PITCH * 19.5;
+    wall(ink, world.bridge);
+    panel(ink, ROLL, ROLL_SIZE, PAPER);
     let river = format!("THE {} IS NEXT", RIVERS[world.bridge - 1]);
     lines(
         ink,
         letters,
-        middle,
+        ROLL_MIDDLE,
         &[
-            ("GOOD", 96.0, 50.0, TERRACOTTA),
-            ("MARCHING", 164.0, 50.0, TERRACOTTA),
+            ("GOOD", 96.0, 50.0, RED),
+            ("MARCHING", 164.0, 50.0, RED),
             (
                 &format!("BRIDGES {} OF {BRIDGES}", world.bridge - 1),
                 254.0,
@@ -200,15 +184,31 @@ pub fn lost(ink: &mut Ink, letters: &Lettering, pictures: &Pictures, world: &Wor
     );
 }
 
-/// A soldier before Rome. The real icon is made close up by `tools/legion_bridge_art`, as the
-/// game's own pictures are too small for it.
-pub fn icon(ink: &mut Ink, pictures: &Pictures) {
-    river::country(ink, pictures, 1, 0.0);
-    let cast = Cast {
-        pictures,
-        light: PLAIN,
+/// A soldier's head and shield against the sun, large enough to know at a glance.
+pub fn icon(ink: &mut Ink) {
+    let colours = palette(1);
+    ink.target(
+        vec2(690.0, 330.0),
+        &[
+            (230.0, colours.sky[0]),
+            (330.0, colours.sky[2]),
+            (430.0, colours.sky[3]),
+            (900.0, colours.sky[5]),
+        ],
+    );
+    let light = Light {
+        at: vec2(1_200.0, 200.0),
+        ..colours.light
     };
-    river::bridge(ink, &cast, STONES, 0.0, 1.0, 0.0);
-    cast.roman(ink, vec2(640.0, GROUND), Pose::standing(0.0));
-    wall(ink, pictures);
+    let mut pen = Cast {
+        light,
+        ..Cast::of(colours)
+    }
+    .pen(ink, vec2(618.0, 880.0), 1.0, 4.15);
+    romans::draw(
+        &mut pen,
+        &Pose::standing(0.4),
+        &Gait::still(),
+        Kind::Legionary,
+    );
 }

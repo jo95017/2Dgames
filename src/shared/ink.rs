@@ -2,11 +2,10 @@
 //!
 //! Every shape is given a thin transparent edge, so it is smooth at any resolution
 //! without multisampling. Shapes collect in one buffer and reach the GPU together: a
-//! full scene needs one or two draw calls. A game with pictures keeps them on a sheet that
-//! has a white spot too, so that shapes and pictures can share a draw call.
+//! full scene needs one or two draw calls and no textures.
 
 use macroquad::models::{Mesh, Vertex, draw_mesh};
-use macroquad::prelude::{Color, Texture2D, Vec2, vec2};
+use macroquad::prelude::{Color, Vec2, vec2};
 use macroquad::window::gl_set_drawcall_buffer_capacity;
 
 /// Corners in one draw call. Indices are 16-bit, so this cannot pass 65535.
@@ -94,19 +93,27 @@ impl Shape {
     }
 }
 
-/// A texture to draw pictures from.
-#[derive(Debug, Clone)]
-pub struct Sheet {
-    pub texture: Texture2D,
-    /// A place on it that is white all round, as shares of its width and height. Flat shapes
-    /// take their paint from there.
-    pub white: Option<Vec2>,
+/// A drawing made once and shown many times, such as a landscape that keeps still.
+pub struct Print {
+    vertices: Vec<Vertex>,
+    indices: Vec<u16>,
+}
+
+impl Print {
+    /// Keeps whatever `draw` draws, which must fit in one batch. `render_scale` is that of
+    /// the picture it will be shown in. No window is needed.
+    pub fn new(render_scale: f32, draw: impl FnOnce(&mut Ink)) -> Self {
+        let mut ink = Ink::unready(render_scale);
+        draw(&mut ink);
+        Self {
+            vertices: ink.mesh.vertices,
+            indices: ink.mesh.indices,
+        }
+    }
 }
 
 pub struct Ink {
     mesh: Mesh,
-    /// Where on the present texture flat shapes find white.
-    white: Option<Vec2>,
     /// Width of the soft edge, in canvas units: one pixel of the canvas texture.
     feather: f32,
     scratch: Vec<Vec2>,
@@ -118,13 +125,19 @@ impl Ink {
     pub fn new(render_scale: f32) -> Self {
         Self::fresh_buffers();
 
+        let mut ink = Self::unready(render_scale);
+        ink.mesh.vertices.reserve(BATCH);
+        ink.mesh.indices.reserve(INDICES);
+        ink
+    }
+
+    fn unready(render_scale: f32) -> Self {
         Self {
             mesh: Mesh {
-                vertices: Vec::with_capacity(BATCH),
-                indices: Vec::with_capacity(INDICES),
+                vertices: Vec::new(),
+                indices: Vec::new(),
                 texture: None,
             },
-            white: Some(Vec2::ZERO),
             feather: 1.0 / render_scale,
             scratch: Vec::new(),
             batches: 0,
@@ -159,17 +172,8 @@ impl Ink {
         )
     }
 
-    /// Makes room for a flat shape, and returns the index of its first corner.
+    /// Makes room for a shape, and returns the index of its first corner.
     fn begin(&mut self, corners: usize) -> u16 {
-        if self.white.is_none() {
-            self.flush();
-            self.mesh.texture = None;
-            self.white = Some(Vec2::ZERO);
-        }
-        self.room(corners)
-    }
-
-    fn room(&mut self, corners: usize) -> u16 {
         if self.mesh.vertices.len() + corners >= BATCH {
             self.flush();
         }
@@ -177,47 +181,9 @@ impl Ink {
     }
 
     fn corner(&mut self, at: Vec2, colour: Color) {
-        let white = self.white.unwrap_or_default();
         self.mesh
             .vertices
-            .push(Vertex::new(at.x, at.y, 0.0, white.x, white.y, colour));
-    }
-
-    /// Draws part of a sheet on a net of `columns` by `rows` patches. For each knot, given as
-    /// shares of the width and height, `look` gives its place, its place on the sheet and a
-    /// colour to multiply the picture by.
-    pub fn picture(
-        &mut self,
-        sheet: &Sheet,
-        (columns, rows): (u16, u16),
-        look: impl Fn(Vec2) -> (Vec2, Vec2, Color),
-    ) {
-        if self.mesh.texture.as_ref() != Some(&sheet.texture) {
-            self.flush();
-            self.mesh.texture = Some(sheet.texture.clone());
-        }
-        self.white = sheet.white;
-
-        let base = self.room(usize::from(columns + 1) * usize::from(rows + 1));
-        for row in 0..=rows {
-            for column in 0..=columns {
-                let share = vec2(
-                    f32::from(column) / f32::from(columns),
-                    f32::from(row) / f32::from(rows),
-                );
-                let (at, from, tint) = look(share);
-                self.mesh
-                    .vertices
-                    .push(Vertex::new(at.x, at.y, 0.0, from.x, from.y, tint));
-            }
-        }
-        for row in 0..rows {
-            for column in 0..columns {
-                let a = base + row * (columns + 1) + column;
-                let below = a + columns + 1;
-                self.quad(a, a + 1, below + 1, below);
-            }
-        }
+            .push(Vertex::new(at.x, at.y, 0.0, 0.0, 0.0, colour));
     }
 
     fn quad(&mut self, a: u16, b: u16, c: u16, d: u16) {
@@ -266,6 +232,68 @@ impl Ink {
         for i in 0..count as u16 {
             let (a, b) = (base + i * 2, base + (i + 1) % count as u16 * 2);
             self.quad(a, b, b + 1, a + 1);
+        }
+    }
+
+    /// Shows a drawing that was made before.
+    pub fn print(&mut self, print: &Print) {
+        let base = self.begin(print.vertices.len());
+        self.mesh.vertices.extend_from_slice(&print.vertices);
+        self.mesh
+            .indices
+            .extend(print.indices.iter().map(|index| base + index));
+    }
+
+    /// Paints the side of a polygon with no hollows that faces `way`, a direction, up to a
+    /// hard edge. The paint goes a `share` of the way across, but no deeper than `most`. A
+    /// round shape gets a crescent, and looks round.
+    pub fn crescent(&mut self, points: &[Vec2], way: Vec2, share: f32, most: f32, colour: Color) {
+        let count = points.len();
+        if count < 3 {
+            return;
+        }
+
+        let area: f32 = (0..count)
+            .map(|i| points[i].perp_dot(points[(i + 1) % count]))
+            .sum();
+        let outward = if area > 0.0 { -1.0 } else { 1.0 };
+        let sides: Vec<(Vec2, f32)> = (0..count)
+            .map(|i| {
+                let side = mitre(
+                    points[(i + count - 1) % count],
+                    points[i],
+                    points[(i + 1) % count],
+                ) * outward;
+                let facing = side.normalize_or_zero().dot(way);
+                let deep = if facing > 0.0 {
+                    (across(points, i, -way) * share).min(most * facing)
+                } else {
+                    0.0
+                };
+                (side * self.feather * 0.5, deep)
+            })
+            .collect();
+
+        let painted = |i: usize| sides[i % count].1 > 0.0;
+        let mut fresh = true;
+        for i in 0..=count {
+            if !painted(i) && !painted(i + 1) && !painted(i + count - 1) {
+                fresh = true;
+                continue;
+            }
+            let base = self.begin(4);
+            let (side, deep) = sides[i % count];
+            let at = points[i % count];
+            self.corner(at + side, fade(colour, 0.0));
+            self.corner(at - side, colour);
+            self.corner(at - way * deep, colour);
+            self.corner(at - way * (deep + self.feather), fade(colour, 0.0));
+            if !fresh && base >= 4 && (painted(i) || painted(i + count - 1)) {
+                for k in 0..3 {
+                    self.quad(base - 4 + k, base + k, base + 1 + k, base - 3 + k);
+                }
+            }
+            fresh = false;
         }
     }
 
@@ -455,6 +483,23 @@ fn round(radius: f32) -> impl Iterator<Item = Vec2> {
     (0..count).map(move |i| Vec2::from_angle(i as f32 / count as f32 * std::f32::consts::TAU))
 }
 
+/// How far it is from a corner of a polygon to its other side.
+fn across(points: &[Vec2], corner: usize, way: Vec2) -> f32 {
+    let count = points.len();
+    let from = points[corner];
+    (0..count)
+        .filter(|&i| i != corner && (i + 1) % count != corner)
+        .filter_map(|i| {
+            let (a, b) = (points[i] - from, points[(i + 1) % count] - from);
+            let edge = b - a;
+            let turn = way.perp_dot(edge);
+            let along = a.perp_dot(way) / turn;
+            let far = a.perp_dot(edge) / turn;
+            (turn != 0.0 && (-0.001..=1.001).contains(&along) && far > 0.0).then_some(far)
+        })
+        .fold(0.0, f32::max)
+}
+
 /// Sideways direction at a corner, lengthened to keep the line's width.
 fn mitre(before: Vec2, at: Vec2, after: Vec2) -> Vec2 {
     let first = (at - before).normalize_or_zero().perp();
@@ -506,6 +551,15 @@ fn cut_ears(points: &[Vec2]) -> Vec<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_square_is_as_far_across_as_its_side() {
+        let square = [vec2(0., 0.), vec2(4., 0.), vec2(4., 4.), vec2(0., 4.)];
+        assert_eq!(across(&square, 0, vec2(1., 0.)), 4.0, "along an edge");
+        let slant = vec2(1., 1.).normalize();
+        assert!((across(&square, 0, slant) - 32_f32.sqrt()).abs() < 1e-4);
+        assert_eq!(across(&square, 0, -slant), 0.0, "out of the square");
+    }
 
     #[test]
     fn a_hollow_outline_is_cut_to_its_own_area() {

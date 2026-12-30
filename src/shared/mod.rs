@@ -9,7 +9,6 @@ pub mod ink;
 pub mod keys;
 pub mod lettering;
 pub mod options;
-pub mod pictures;
 pub mod random;
 pub mod run;
 pub mod scores;

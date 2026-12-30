@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 /// Draws at 1920x1080, which a Raspberry Pi 5 holds at 60 frames a second.
-const RENDER_SCALE: f32 = 1.5;
+pub const RENDER_SCALE: f32 = 1.5;
 
 pub const USAGE: &str = "\
 Options:

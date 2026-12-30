@@ -5,11 +5,11 @@ use std::f32::consts::TAU;
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
-use super::mosaic::{carved, stone};
-use super::palette::{GOLD, PLASTER, RED, SOOT, STONE, TEAL, WHITE};
-use super::river::stone_at;
+use super::bridge::stone_at;
+use super::palette::{GOLD, PAPER, RED, SOOT, TEAL, WHITE};
+use super::poster::{chip, raised};
 use crate::legion_bridge::Event;
-use crate::shared::ink::{Ink, fade};
+use crate::shared::ink::{Ink, fade, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::random::hash;
 
@@ -85,7 +85,7 @@ impl Effects {
             Event::BridgeBuilt { points } => {
                 let at = vec2(720.0, 230.0);
                 self.shake = 0.7;
-                self.scatter(at, 90, 620.0, &[GOLD, RED, TEAL, WHITE]);
+                self.scatter(at, 40, 620.0, &[GOLD, RED, TEAL, WHITE]);
                 self.say(points.to_string(), at - vec2(0.0, 40.0));
             }
             Event::NumeralRead { points } => {
@@ -104,7 +104,7 @@ impl Effects {
         let at = stone_at(self.stone);
         let (points, run) = self.worth;
         self.shake = self.shake.max(0.75);
-        self.scatter(at, 22, 330.0, &[STONE, PLASTER, WHITE, GOLD]);
+        self.scatter(at, 22, 330.0, &[PAPER, WHITE, GOLD]);
         for k in 0..7 {
             let off = vec2(-54.0 + 18.0 * k as f32, 14.0 - 6.0 * (k % 3) as f32);
             let age = 0.12 * self.chance();
@@ -115,7 +115,8 @@ impl Effects {
         } else {
             points.to_string()
         };
-        self.say(text, vec2(at.x, at.y - 110.0));
+        // Clear of the legion, which stands to the left.
+        self.say(text, vec2(at.x.clamp(705.0, 800.0), at.y - 110.0));
     }
 
     pub fn step(&mut self, dt: f32) {
@@ -154,21 +155,25 @@ impl Effects {
         for &(at, age) in &self.puffs {
             let t = age / 0.8;
             let radius = 10.0 + 34.0 * t;
+            // Each puff is a flat disc with its lit side set into it.
+            let at = at - vec2(0.0, 22.0 * t);
+            let clear = (1.6 * (1.0 - t)).min(0.9);
+            ink.circle(at, radius, fade(mix(PAPER, SOOT, 0.3), clear));
             ink.circle(
-                at - vec2(0.0, 22.0 * t),
-                radius,
-                fade(PLASTER, 0.55 * (1.0 - t)),
+                at + vec2(radius * 0.12, -radius * 0.14),
+                radius * 0.82,
+                fade(PAPER, clear),
             );
         }
         for bit in &self.bits {
             let left = 1.0 - bit.age / bit.life;
-            stone(ink, bit.at, bit.size * (0.4 + 0.6 * left), bit.colour);
+            chip(ink, bit.at, bit.size * (0.4 + 0.6 * left), bit.colour);
         }
         for words in &self.words {
             let clear = ((1.5 - words.age) * 2.0).min(1.0);
             let at = words.at - vec2(0.0, 34.0 * words.age);
-            let style = Style::new(38.0, fade(GOLD, clear)).weight(0.22).centred();
-            carved(ink, letters, &words.text, at, &style, fade(SOOT, clear));
+            let style = Style::new(42.0, fade(WHITE, clear)).weight(0.22).centred();
+            raised(ink, letters, &words.text, at, &style, fade(SOOT, clear));
         }
     }
 }
