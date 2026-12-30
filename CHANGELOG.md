@@ -65,3 +65,8 @@
   at skill 1 could score for ever; now at most five bonus ships come in a wave. The wedding
   cake's food is worth nothing once the cake has stood for two minutes.
 - `packaging/release.sh` checks that a game is ready to publish, then publishes it.
+
+## 2026-12-30
+- Typing an M in a Storm Petrel high score no longer mutes the game.
+- A `--capture` file that does not end in `.png`, an option that is not valid text, and a
+  Linux computer with no desktop each give a clear message instead of a crash.
