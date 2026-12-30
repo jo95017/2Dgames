@@ -6,10 +6,10 @@ use std::f32::consts::{PI, TAU};
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
-use super::model::{Lamp, Light, Pen, joint, limb};
 use super::palette::{BREAD, CHECK, LINEN, Palette, WICKER};
 use super::{barbarians, romans};
 use crate::shared::ink::{Ink, Place};
+use crate::shared::model::{Lamp, Light, Pen, joint, limb};
 use crate::shared::stage::WIDTH;
 
 /// What a figure is doing. `way` is 1 facing right and -1 facing left.

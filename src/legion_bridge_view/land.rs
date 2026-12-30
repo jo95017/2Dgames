@@ -7,10 +7,10 @@ use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
 use super::landmarks;
-use super::model::Lamp;
 use super::palette::{Palette, WHITE, palette};
 use crate::legion_bridge::BRIDGES;
 use crate::shared::ink::{Ink, Print, fade, mix};
+use crate::shared::model::Lamp;
 use crate::shared::options::RENDER_SCALE;
 use crate::shared::random::{hash, noise};
 use crate::shared::stage::WIDTH;

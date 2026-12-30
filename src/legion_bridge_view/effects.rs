@@ -7,10 +7,10 @@ use macroquad::prelude::Color;
 
 use super::bridge::stone_at;
 use super::palette::{GOLD, PAPER, RED, SOOT, TEAL, WHITE};
-use super::poster::chip;
 use crate::legion_bridge::Event;
 use crate::shared::ink::{Ink, fade, mix};
 use crate::shared::lettering::{Lettering, Style};
+use crate::shared::poster::chip;
 use crate::shared::random::hash;
 
 const FALL: f32 = 620.0;

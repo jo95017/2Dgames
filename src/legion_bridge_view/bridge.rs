@@ -6,10 +6,10 @@ use macroquad::math::{Vec2, vec2};
 
 use super::folk::Cast;
 use super::land::{FAR, LIP, NEAR, ROAD, WATER, paving};
-use super::model::{Lamp, limb};
 use super::palette::{CRIMSON, GOLD, LEAF, LEATHER, Palette, WHITE};
 use crate::legion_bridge::STONES;
 use crate::shared::ink::{Ink, fade, hex, mix};
+use crate::shared::model::{Lamp, limb};
 
 /// The middle of the arch, and its outer and inner sizes.
 const HEART: Vec2 = vec2((NEAR + FAR) / 2.0, WATER + 6.0);

@@ -16,6 +16,7 @@ Pi 5. They are native programs, not browser games.
 | **Moon Guard**: hold off marching rows of invaders, then their mothership | Released |
 | **Castle Cannon**: set the angle and the power, and knock down an ogre's cardboard castles | Built, not released |
 | **Legion Bridge**: answer sums to build six Roman bridges before the barbarians pinch the lunch | Built, not released |
+| **River Hop**: hop kittens home across a busy farm and a river | Built, not released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
@@ -65,8 +66,8 @@ cargo run --release --bin storm-petrel -- --help
 ```
 
 Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`,
-`brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard`, `castle-cannon` or `legion-bridge`. Each has five
-skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
+`brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard`, `castle-cannon`,
+`legion-bridge` or `river-hop`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
 player of 6 or 7. P or Esc pauses, M mutes and F11 fills the screen, except where a game
 below says otherwise.
 
@@ -255,6 +256,21 @@ ten stones make a bridge.
   starts the times tables. Skill 3 goes up to 100, skill 4 has every table to 12 and division, and
   skill 5 has missing numbers and two steps. There is no clock below skill 3; from there on the
   barbarians also creep closer by themselves.
+
+### River Hop
+
+Five farms each have five kittens to take home, across four farm tracks and a river.
+
+| Key | Action |
+|-----|--------|
+| Arrows, or W, A, S and D | Hop once |
+
+- **The tracks:** keep clear of tractors, geese and wheelbarrows.
+- **The river:** ride the logs, lily pads and turtles, but hop off before they leave the picture.
+- **Baskets:** each holds one kitten. A quick crossing earns more.
+- **Trouble:** a bump or a splash uses one of nine lives, and the kitten starts again.
+- **Skills:** skill 1 is slow, and a splash goes back only to the middle grass. From skill 3 there
+  is a clock and turtles dive. From skill 4 a dog patrols the middle grass.
 
 ### Checking pictures and speed
 

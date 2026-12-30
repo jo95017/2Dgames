@@ -84,3 +84,4 @@
   power. Not released yet.
 - Legion Bridge: answer sums to build six Roman bridges, with barbarians after the legion's
   lunch. Not released yet.
+- River Hop: hop twenty-five kittens home across five busy farms and a river. Not released yet.

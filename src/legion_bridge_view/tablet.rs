@@ -6,15 +6,15 @@ use macroquad::prelude::Color;
 
 use super::folk::Cast;
 use super::land::FLOOR;
-use super::model::{Lamp, oval};
 use super::palette::{
     CORAL, EMERALD, GOLD, LEAF, LEATHER, MINT, NIGHT, PAPER, RED, RUBY, SAPPHIRE, SKY, SOOT, WHITE,
     palette,
 };
-use super::poster::{button, panel, pressed, raised};
 use crate::legion_bridge::{BRIDGES, Count, Input, NUMERALS, Phase, RIVERS, World};
 use crate::shared::ink::{Ink, fade, mix};
 use crate::shared::lettering::{Lettering, Style};
+use crate::shared::model::{Lamp, oval};
+use crate::shared::poster::{button, panel, pressed, raised};
 use crate::shared::stage::{HEIGHT, WIDTH};
 
 const CORNER: Vec2 = vec2(300.0, 494.0);

@@ -572,6 +572,7 @@ mod tests {
     }
 
     const NONE: Keys = Keys {
+        way: None,
         across: 0.0,
         upward: 0.0,
         fire: false,

@@ -7,12 +7,12 @@ use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
 use super::folk::{Gait, Pose, fist, leg};
-use super::model::{Pen, curve, joint, limb};
 use super::palette::{
     BLUSH, BRONZE, CHECK, COPPER, EYE, FUR, GINGER, HORN, LEATHER, LINEN, LIPS, MOSS, PLAID,
     SILVER, SKIN, SLATE, SOOT, STRAW, TAR, WHITE, WOAD,
 };
 use crate::shared::ink::mix;
+use crate::shared::model::{Pen, curve, joint, limb};
 
 /// How many kinds there are. A fourth is the first again, gone grey.
 const KINDS: usize = 4;
