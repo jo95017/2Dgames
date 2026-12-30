@@ -80,3 +80,5 @@
 - Each release is checked for freezes by holding and letting go of the arrow keys about 200
   times on the Raspberry Pi's desktop. Playground Tag 0.1.0 froze in all of three tries, and
   0.1.1 in none.
+- Castle Cannon: fire pumpkins at an ogre's eight cardboard castles by setting an angle and a
+  power. Not released yet.

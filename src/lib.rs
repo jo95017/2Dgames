@@ -2,6 +2,8 @@
 
 pub mod brick_bounce;
 pub mod brick_bounce_view;
+pub mod castle_cannon;
+pub mod castle_cannon_view;
 pub mod clean_plate;
 pub mod clean_plate_view;
 pub mod gem_drop;

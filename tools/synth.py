@@ -90,3 +90,48 @@ def save(name, wave, peak=0.85):
          str(OUT / f"{name}.ogg")],
         input=wave.astype("<f4").tobytes(), check=True)
     print(f"{name:16} {wave.shape[0] / RATE:6.2f} s  rms {np.sqrt((wave ** 2).mean()):.3f}")
+
+
+# --- tunes -------------------------------------------------------------------
+
+def pitch(note):
+    return 440 * 2 ** ((note - 69) / 12)
+
+
+def in_turn(waves, gap):
+    """Starts each wave `gap` seconds after the one before."""
+    size = max(int(i * gap * RATE) + wave.size for i, wave in enumerate(waves))
+    mix = np.zeros(size)
+    for i, wave in enumerate(waves):
+        start = int(i * gap * RATE)
+        mix[start:start + wave.size] += wave
+    return mix
+
+
+class Song:
+    """Notes placed on a beat grid. Tails wrap to the start, so the song loops."""
+
+    def __init__(self, bpm, beats):
+        self.beat = 60 / bpm
+        self.mix = np.zeros((int(beats * self.beat * RATE), 2))
+
+    def add(self, wave, beat, gain=1.0, pan=0.0):
+        start = int(beat * self.beat * RATE)
+        where = (start + np.arange(wave.size)) % self.mix.shape[0]
+        self.mix[where, 0] += wave * gain * (1 - pan) / 2
+        self.mix[where, 1] += wave * gain * (1 + pan) / 2
+
+    def tune(self, start, bars, player, gain, pan=0.0, shift=0, short=.92):
+        """Plays bars of (note, beats) one after another. A note of 0 is a rest."""
+        for note, beats in (note for bar in bars for note in bar):
+            if note:
+                self.add(player(note + shift, beats * self.beat * short), start, gain, pan)
+            start += beats
+
+    def echoed(self, beats=.75, fall=.3):
+        """Repeats that bounce from ear to ear and wrap round, so the loop has no seam."""
+        step = int(beats * self.beat * RATE)
+        heard = self.mix.copy()
+        for k in range(1, 4):
+            heard += fall ** k * np.roll(self.mix[:, ::-1] if k % 2 else self.mix, step * k, 0)
+        return heard / np.abs(heard).max()
