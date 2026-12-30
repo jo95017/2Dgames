@@ -15,7 +15,7 @@ Pi 5. They are native programs, not browser games.
 | **Playground Tag**: gather marbles in the playground while somebody else is it | Released |
 | **Moon Guard**: hold off marching rows of invaders, then their mothership | Released |
 
-The design briefs are in [docs/plans/](docs/plans/).
+The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
 A game's rules (such as `src/storm_petrel/`) are kept apart from its drawing, sound and keys
 (`src/petrel_view/`). `src/shared/` serves every game: `run.rs` is the window's
