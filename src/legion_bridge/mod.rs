@@ -11,4 +11,4 @@ pub use events::Event;
 pub use numerals::Numeral;
 pub use skill::{NAMES, Skill};
 pub use sums::{Count, Sum};
-pub use world::{BRIDGES, CROSSING, Input, NUMERALS, Phase, RAID, RIVERS, STONES, World};
+pub use world::{ARRIVING, BRIDGES, CROSSING, Input, NUMERALS, Phase, RAID, RIVERS, STONES, World};

@@ -15,7 +15,7 @@ pub const NUMERALS: usize = 3;
 pub const RIVERS: [&str; BRIDGES] = ["TIBER", "PO", "RHONE", "RHINE", "THAMES", "TYNE"];
 
 /// Seconds a new river takes to come into view, the legion to cross, and a raid to pass.
-const ARRIVING: f32 = 1.8;
+pub const ARRIVING: f32 = 2.8;
 pub const CROSSING: f32 = 5.5;
 pub const RAID: f32 = 4.0;
 /// How long a right answer is shown to someone who missed it, and the least it is shown.

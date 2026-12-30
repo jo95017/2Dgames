@@ -29,8 +29,11 @@ const DISTANT: f32 = 72.0;
 
 const LEGION: usize = 3;
 const BARBARIANS: usize = 4;
-/// How far the legion marches over a bridge.
+/// How far the legion marches onto the screen, and then over a bridge.
+const BEFORE: f32 = 460.0;
 const OVER: f32 = 712.0;
+/// How far it goes in a second, on both.
+const PACE: f32 = OVER / (CROSSING - 1.7);
 
 /// Where the soldier at the back stands before the bridge, and how far each step goes.
 const LEADER: f32 = 316.0;
@@ -95,8 +98,8 @@ impl LegionBridge {
         let since = self.world.phase_time;
         match self.world.phase {
             Phase::Arriving => {
-                let left = (1.0 - since / 1.5).max(0.0);
-                (-460.0 * left, left > 0.0)
+                let left = (BEFORE - PACE * since).max(0.0);
+                (-left, left > 0.0)
             }
             Phase::Crossing => {
                 let t = ((since - 1.5) / (CROSSING - 1.7)).clamp(0.0, 1.0);
@@ -107,14 +110,14 @@ impl LegionBridge {
         }
     }
 
-    /// How many times the legion has put a foot down, while it crosses the bridge.
+    /// How many times the legion has put a foot down, while it marches. Fewer than none are
+    /// off the screen.
     fn footfalls(&self) -> Option<i32> {
         let (over, walks) = self.marched();
-        let crossing = walks && self.world.phase == Phase::Crossing;
-        crossing.then_some(((LEADER + over) / STRIDE) as i32)
+        walks.then_some(((LEADER + over) / STRIDE).floor() as i32)
     }
 
-    /// Sandals on the bridge, as each foot comes down in the picture.
+    /// Sandals and shouts, as each foot comes down in the picture.
     fn tramp(&mut self, audio: &mut Audio) {
         let now = self.footfalls();
         if let Some(count) = now
@@ -358,6 +361,7 @@ impl Act for LegionBridge {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::legion_bridge::ARRIVING;
 
     #[test]
     fn every_footfall_has_its_sound() {
@@ -368,26 +372,35 @@ mod tests {
     }
 
     #[test]
-    fn marching_is_heard_all_the_way_across_and_at_no_other_time() {
+    fn marching_is_heard_all_the_way_on_and_all_the_way_across_and_at_no_other_time() {
         let mut game = LegionBridge::new(1, 1, &Atlas::new());
         let mut audio = Audio::silent();
-        let mut heard = Vec::new();
+        let (mut on, mut across) = (Vec::new(), Vec::new());
         while game.world.phase != Phase::Bonus {
             let before = game.trodden;
             let keys = game.autopilot();
             game.play(&keys, 1, &mut audio);
             if game.trodden.is_some() && game.trodden != before {
-                assert_eq!(game.world.phase, Phase::Crossing);
-                heard.push(game.world.phase_time);
+                match game.world.phase {
+                    Phase::Arriving => on.push(game.world.phase_time),
+                    Phase::Crossing => across.push(game.world.phase_time),
+                    phase => panic!("they march while {phase:?}"),
+                }
             }
         }
-        let (first, last) = (heard[0], heard[heard.len() - 1]);
-        assert!(first < 1.7 && last > CROSSING - 0.7, "{first} to {last}");
-        let gaps: Vec<f32> = heard
-            .windows(2)
-            .skip(1)
-            .map(|two| two[1] - two[0])
-            .collect();
-        assert!(gaps.iter().all(|gap| (0.2..0.6).contains(gap)), "{gaps:?}");
+        for (heard, start, end) in [(on, 0.0, ARRIVING), (across, 1.5, CROSSING)] {
+            let (first, last) = (heard[0], heard[heard.len() - 1]);
+            assert!(first < start + 0.2 && last > end - 0.8, "{first} to {last}");
+            // The first may be the end of a step already begun.
+            let gaps: Vec<f32> = heard
+                .windows(2)
+                .skip(1)
+                .map(|two| two[1] - two[0])
+                .collect();
+            assert!(
+                gaps.iter().all(|gap| (0.25..0.35).contains(gap)),
+                "{gaps:?}"
+            );
+        }
     }
 }
