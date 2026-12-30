@@ -18,10 +18,7 @@ pub fn react(event: &Event, audio: &mut Audio) {
             audio.play("chime", 0.45, pan, 2.0_f32.powf(note as f32 / 12.0));
         }
         Event::Missed => audio.play("growl", 0.5, -0.5, 1.0),
-        Event::BridgeBuilt { .. } => {
-            audio.play("built", 0.7, 0.0, 1.0);
-            audio.play("march", 0.5, 0.0, 1.0);
-        }
+        Event::BridgeBuilt { .. } => audio.play("built", 0.7, 0.0, 1.0),
         Event::BonusStarted => audio.play("scroll", 0.5, 0.0, 1.0),
         Event::NumeralRead { .. } => audio.play("read", 0.6, 0.0, 1.0),
         Event::NumeralMissed => audio.play("hush", 0.4, 0.0, 1.0),
@@ -29,4 +26,9 @@ pub fn react(event: &Event, audio: &mut Audio) {
         // The shell plays the music and the endings.
         Event::BridgeStarted | Event::Won | Event::Lost => {}
     }
+}
+
+/// One footfall of the whole legion, which stands at `x`.
+pub fn tramp(boots: &str, x: f32, audio: &mut Audio) {
+    audio.play(boots, 0.75, (x - 640.0) / 900.0, 1.0);
 }

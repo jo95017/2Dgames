@@ -72,8 +72,15 @@ def effects():
     fan = [sum(horn(n, .15) for n in chord) for chord in ((62, 69), (62, 69), (67, 74))]
     end = sum(horn(n, .9) for n in (62, 69, 74, 78))
     save("built", reverb(in_turn([*fan, end], .16), .9, .22), .65)
-    steps = in_turn([DRUM + .5 * np.resize(STICK, DRUM.size) * (np.arange(DRUM.size) < STICK.size)] * 9, .4)
-    save("march", steps * np.linspace(1, .4, steps.size), .5)
+    # Three pairs of nailed boots on stone, not quite together, with a drum on the left foot.
+    for side, thump, drum in (("left", 105, .55), ("right", 125, 0)):
+        boots = [fade_out(drive(sweep(.2, thump * k, 52, .5) * decay(.2, 26)
+                 + .55 * noise(.2, 700, 4200) * decay(.2, 34, .003), 1.6)) for k in (1, 1.08, .94)]
+        step = in_turn(boots, .017)
+        step = np.pad(step, (0, max(0, DRUM.size - step.size)))
+        step[:DRUM.size] += drum * DRUM
+        step[:JINGLE.size] += .16 * JINGLE
+        save(f"tramp_{side}", reverb(fade_out(step), .3, .1), .7)
     save("scroll", fade_out(noise(.4, 900, 6000) * np.hanning(int(.4 * RATE)) ** .7), .3)
     save("read", reverb(in_turn([lyre(n, .4) for n in (69, 74, 78, 81)], .07), .6, .2), .55)
     save("hush", fade_out(in_turn([lyre(n, .3) for n in (65, 62)], .13)), .4)

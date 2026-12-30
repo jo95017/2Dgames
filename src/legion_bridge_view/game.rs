@@ -32,7 +32,13 @@ const BARBARIANS: usize = 4;
 /// How far the legion marches over a bridge.
 const OVER: f32 = 712.0;
 
+/// Where the soldier at the back stands before the bridge, and how far each step goes.
+const LEADER: f32 = 316.0;
+const STRIDE: f32 = 56.0;
+
 pub struct LegionBridge {
+    /// How many footfalls have been heard on this crossing.
+    trodden: Option<i32>,
     world: World,
     seed: u64,
     effects: Effects,
@@ -71,6 +77,7 @@ impl LegionBridge {
             self.effects.react(&event);
             sound::react(&event, audio);
         }
+        self.tramp(audio);
         self.effects.step(STEP);
         let off = self.world.gap() - self.gap;
         self.gap += off * (4.0 * STEP).min(1.0);
@@ -98,19 +105,42 @@ impl LegionBridge {
         }
     }
 
+    /// How many times the legion has put a foot down, while it crosses the bridge.
+    fn footfalls(&self) -> Option<i32> {
+        let (over, walks) = self.marched();
+        let crossing = walks && self.world.phase == Phase::Crossing;
+        crossing.then_some(((LEADER + over) / STRIDE) as i32)
+    }
+
+    /// Boots on the bridge, left and right, as each foot comes down in the picture.
+    fn tramp(&mut self, audio: &mut Audio) {
+        let now = self.footfalls();
+        if let Some(count) = now
+            && self.trodden != now
+        {
+            let boots = if count % 2 == 0 {
+                "tramp_left"
+            } else {
+                "tramp_right"
+            };
+            sound::tramp(boots, LEADER + self.marched().0, audio);
+        }
+        self.trodden = now;
+    }
+
     fn draw_legion(&self, ink: &mut Ink, cast: &Cast) {
         let (over, walks) = self.marched();
         let glad = matches!(self.world.phase, Phase::Reading) && self.world.was_right()
             || self.world.phase == Phase::Won;
         for k in 0..LEGION {
-            let x = 316.0 + 78.0 * k as f32 + over;
+            let x = LEADER + 78.0 * k as f32 + over;
             // They march in step, but cheer and breathe each in his own time.
             let pose = Pose {
                 walks,
                 cheers: glad,
                 ..Pose::standing(if walks {
                     // Undoes the places between them, so that every left foot falls at once.
-                    -(78.0 * k as f32) / 112.0
+                    -(78.0 * k as f32) / (2.0 * STRIDE)
                 } else {
                     self.time + 0.11 * k as f32
                 })
@@ -217,6 +247,7 @@ impl Act for LegionBridge {
             effects: Effects::default(),
             waiting: Input::default(),
             pointer: Vec2::ZERO,
+            trodden: None,
             time: 0.0,
         }
     }
@@ -324,5 +355,34 @@ impl Act for LegionBridge {
 
     fn draw_icon(ink: &mut Ink, _: &Lettering, _: &Atlas) {
         screens::icon(ink);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn boots_are_heard_all_the_way_across_and_at_no_other_time() {
+        let mut game = LegionBridge::new(1, 1, &Atlas::new());
+        let mut audio = Audio::silent();
+        let mut heard = Vec::new();
+        while game.world.phase != Phase::Bonus {
+            let before = game.trodden;
+            let keys = game.autopilot();
+            game.play(&keys, 1, &mut audio);
+            if game.trodden.is_some() && game.trodden != before {
+                assert_eq!(game.world.phase, Phase::Crossing);
+                heard.push(game.world.phase_time);
+            }
+        }
+        let (first, last) = (heard[0], heard[heard.len() - 1]);
+        assert!(first < 1.7 && last > CROSSING - 0.7, "{first} to {last}");
+        let gaps: Vec<f32> = heard
+            .windows(2)
+            .skip(1)
+            .map(|two| two[1] - two[0])
+            .collect();
+        assert!(gaps.iter().all(|gap| (0.2..0.6).contains(gap)), "{gaps:?}");
     }
 }
