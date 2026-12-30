@@ -17,6 +17,7 @@ pub mod playground_tag;
 pub mod playground_tag_view;
 pub mod river_hop;
 pub mod river_hop_view;
+pub mod robot_orders;
 pub mod shared;
 pub mod storm_petrel;
 pub mod word_rocket;
