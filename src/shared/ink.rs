@@ -2,10 +2,11 @@
 //!
 //! Every shape is given a thin transparent edge, so it is smooth at any resolution
 //! without multisampling. Shapes collect in one buffer and reach the GPU together: a
-//! full scene needs one or two draw calls and no textures.
+//! full scene needs one or two draw calls. A game with pictures keeps them on a sheet that
+//! has a white spot too, so that shapes and pictures can share a draw call.
 
 use macroquad::models::{Mesh, Vertex, draw_mesh};
-use macroquad::prelude::{Color, Vec2, vec2};
+use macroquad::prelude::{Color, Texture2D, Vec2, vec2};
 use macroquad::window::gl_set_drawcall_buffer_capacity;
 
 /// Corners in one draw call. Indices are 16-bit, so this cannot pass 65535.
@@ -93,8 +94,19 @@ impl Shape {
     }
 }
 
+/// A texture to draw pictures from.
+#[derive(Debug, Clone)]
+pub struct Sheet {
+    pub texture: Texture2D,
+    /// A place on it that is white all round, as shares of its width and height. Flat shapes
+    /// take their paint from there.
+    pub white: Option<Vec2>,
+}
+
 pub struct Ink {
     mesh: Mesh,
+    /// Where on the present texture flat shapes find white.
+    white: Option<Vec2>,
     /// Width of the soft edge, in canvas units: one pixel of the canvas texture.
     feather: f32,
     scratch: Vec<Vec2>,
@@ -112,6 +124,7 @@ impl Ink {
                 indices: Vec::with_capacity(INDICES),
                 texture: None,
             },
+            white: Some(Vec2::ZERO),
             feather: 1.0 / render_scale,
             scratch: Vec::new(),
             batches: 0,
@@ -146,8 +159,17 @@ impl Ink {
         )
     }
 
-    /// Makes room for a shape, and returns the index of its first corner.
+    /// Makes room for a flat shape, and returns the index of its first corner.
     fn begin(&mut self, corners: usize) -> u16 {
+        if self.white.is_none() {
+            self.flush();
+            self.mesh.texture = None;
+            self.white = Some(Vec2::ZERO);
+        }
+        self.room(corners)
+    }
+
+    fn room(&mut self, corners: usize) -> u16 {
         if self.mesh.vertices.len() + corners >= BATCH {
             self.flush();
         }
@@ -155,9 +177,47 @@ impl Ink {
     }
 
     fn corner(&mut self, at: Vec2, colour: Color) {
+        let white = self.white.unwrap_or_default();
         self.mesh
             .vertices
-            .push(Vertex::new(at.x, at.y, 0.0, 0.0, 0.0, colour));
+            .push(Vertex::new(at.x, at.y, 0.0, white.x, white.y, colour));
+    }
+
+    /// Draws part of a sheet on a net of `columns` by `rows` patches. For each knot, given as
+    /// shares of the width and height, `look` gives its place, its place on the sheet and a
+    /// colour to multiply the picture by.
+    pub fn picture(
+        &mut self,
+        sheet: &Sheet,
+        (columns, rows): (u16, u16),
+        look: impl Fn(Vec2) -> (Vec2, Vec2, Color),
+    ) {
+        if self.mesh.texture.as_ref() != Some(&sheet.texture) {
+            self.flush();
+            self.mesh.texture = Some(sheet.texture.clone());
+        }
+        self.white = sheet.white;
+
+        let base = self.room(usize::from(columns + 1) * usize::from(rows + 1));
+        for row in 0..=rows {
+            for column in 0..=columns {
+                let share = vec2(
+                    f32::from(column) / f32::from(columns),
+                    f32::from(row) / f32::from(rows),
+                );
+                let (at, from, tint) = look(share);
+                self.mesh
+                    .vertices
+                    .push(Vertex::new(at.x, at.y, 0.0, from.x, from.y, tint));
+            }
+        }
+        for row in 0..rows {
+            for column in 0..columns {
+                let a = base + row * (columns + 1) + column;
+                let below = a + columns + 1;
+                self.quad(a, a + 1, below + 1, below);
+            }
+        }
     }
 
     fn quad(&mut self, a: u16, b: u16, c: u16, d: u16) {

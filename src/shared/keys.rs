@@ -37,6 +37,8 @@ pub struct Keys {
     pub full_screen: bool,
     /// A letter typed, as a capital.
     pub letter: Option<u8>,
+    /// A digit typed, from 0 to 9.
+    pub digit: Option<u8>,
 
     /// The mouse's place in the picture, in canvas units.
     pub pointer: Vec2,
@@ -61,10 +63,12 @@ pub fn read(pointer: Vec2) -> Keys {
         f32::from(u8::from(held(plus))) - f32::from(u8::from(held(minus)))
     };
 
-    let mut letter = None;
+    let (mut letter, mut digit) = (None, None);
     while let Some(typed) = get_char_pressed() {
         if typed.is_ascii_alphabetic() {
             letter = Some(typed.to_ascii_uppercase() as u8);
+        } else if typed.is_ascii_digit() {
+            digit = Some(typed as u8 - b'0');
         }
     }
 
@@ -88,6 +92,7 @@ pub fn read(pointer: Vec2) -> Keys {
         mute: tapped(&[KeyCode::M]),
         full_screen: tapped(&[KeyCode::F11]),
         letter,
+        digit,
         pointer,
         click: is_mouse_button_pressed(MouseButton::Left),
         button: is_mouse_button_down(MouseButton::Left),
