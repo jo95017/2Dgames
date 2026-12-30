@@ -4,6 +4,8 @@
 //! without multisampling. Shapes collect in one buffer and reach the GPU together: a
 //! full scene needs one or two draw calls and no textures.
 
+use std::collections::HashMap;
+
 use macroquad::models::{Mesh, Vertex, draw_mesh};
 use macroquad::prelude::{Color, Vec2, vec2};
 use macroquad::window::gl_set_drawcall_buffer_capacity;
@@ -110,6 +112,83 @@ impl Print {
             indices: ink.mesh.indices,
         }
     }
+
+    /// Cuts out the part inside a rectangle. In the piece, the rectangle's top left corner is
+    /// at the origin, for [`Ink::print_at`].
+    pub fn piece(&self, corner: Vec2, size: Vec2) -> Self {
+        let mut piece = Self {
+            vertices: Vec::new(),
+            indices: Vec::new(),
+        };
+        let mut kept: HashMap<u16, u16> = HashMap::new();
+        for triangle in self.indices.as_chunks::<3>().0 {
+            let corners = triangle.map(|i| self.vertices[usize::from(i)]);
+            let inside = |vertex: &Vertex| {
+                let at = vertex.position.truncate() - corner;
+                at.cmpge(Vec2::ZERO).all() && at.cmple(size).all()
+            };
+            if corners.iter().all(inside) {
+                for &i in triangle {
+                    let next = piece.vertices.len() as u16;
+                    let index = *kept.entry(i).or_insert(next);
+                    if index == next {
+                        piece
+                            .vertices
+                            .push(moved(self.vertices[usize::from(i)], corner));
+                    }
+                    piece.indices.push(index);
+                }
+                continue;
+            }
+            let mut outline: Vec<Vertex> = corners.map(|vertex| moved(vertex, corner)).to_vec();
+            for (axis, sign, limit) in [
+                (0, 1.0, 0.0),
+                (0, -1.0, -size.x),
+                (1, 1.0, 0.0),
+                (1, -1.0, -size.y),
+            ] {
+                outline = trim(&outline, |at| at[axis] * sign - limit);
+            }
+            let base = piece.vertices.len() as u16;
+            for i in 1..(outline.len() as u16).saturating_sub(1) {
+                piece.indices.extend([base, base + i, base + i + 1]);
+            }
+            if outline.len() > 2 {
+                piece.vertices.extend(outline);
+            }
+        }
+        piece
+    }
+}
+
+/// The same corner, measured from a new origin.
+fn moved(vertex: Vertex, origin: Vec2) -> Vertex {
+    Vertex {
+        position: vertex.position - origin.extend(0.0),
+        ..vertex
+    }
+}
+
+/// Cuts off the part of a polygon where `side` is below nothing.
+fn trim(outline: &[Vertex], side: impl Fn(Vec2) -> f32) -> Vec<Vertex> {
+    let mut left = Vec::with_capacity(outline.len() + 1);
+    for (i, &a) in outline.iter().enumerate() {
+        let b = outline[(i + 1) % outline.len()];
+        let (from, to) = (side(a.position.truncate()), side(b.position.truncate()));
+        if from >= 0.0 {
+            left.push(a);
+        }
+        if (from > 0.0 && to < 0.0) || (from < 0.0 && to > 0.0) {
+            let t = from / (from - to);
+            let blend = |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * t) as u8;
+            left.push(Vertex {
+                position: a.position.lerp(b.position, t),
+                color: std::array::from_fn(|k| blend(a.color[k], b.color[k])),
+                ..a
+            });
+        }
+    }
+    left
 }
 
 pub struct Ink {
@@ -239,6 +318,20 @@ impl Ink {
     pub fn print(&mut self, print: &Print) {
         let base = self.begin(print.vertices.len());
         self.mesh.vertices.extend_from_slice(&print.vertices);
+        self.mesh
+            .indices
+            .extend(print.indices.iter().map(|index| base + index));
+    }
+
+    /// Shows a drawing that was made before, with its origin here and at another size.
+    pub fn print_at(&mut self, print: &Print, at: Vec2, scale: f32) {
+        let base = self.begin(print.vertices.len());
+        self.mesh
+            .vertices
+            .extend(print.vertices.iter().map(|vertex| Vertex {
+                position: (vertex.position * scale) + at.extend(0.0),
+                ..*vertex
+            }));
         self.mesh
             .indices
             .extend(print.indices.iter().map(|index| base + index));
@@ -577,5 +670,39 @@ mod tests {
                 .sum();
             assert!((area - 3.0).abs() < 1e-5, "{area}");
         }
+    }
+
+    /// The area that a drawing covers, and whether all of it is in a rectangle.
+    fn covers(print: &Print, size: Vec2) -> (f32, bool) {
+        let at = |i: u16| print.vertices[usize::from(i)].position.truncate();
+        let area = |t: &[u16; 3]| (at(t[1]) - at(t[0])).perp_dot(at(t[2]) - at(t[0])).abs() / 2.0;
+        let inside = |v: &Vertex| {
+            let at = v.position.truncate();
+            at.cmpge(Vec2::splat(-1e-3)).all() && at.cmple(size + 1e-3).all()
+        };
+        (
+            print.indices.as_chunks::<3>().0.iter().map(area).sum(),
+            print.vertices.iter().all(inside),
+        )
+    }
+
+    #[test]
+    fn the_pieces_of_a_drawing_make_up_the_whole() {
+        let whole = Print::new(1.0, |ink| {
+            ink.circle(vec2(60.0, 60.0), 38.0, hex(0xff0000));
+            ink.rect(10.0, 20.0, 90.0, 15.0, hex(0x00ff00));
+            ink.line(vec2(5.0, 5.0), vec2(110.0, 100.0), 6.0, hex(0x0000ff));
+        });
+        let size = Vec2::splat(40.0);
+        let mut total = 0.0;
+        for i in 0..9 {
+            let corner = vec2((i % 3) as f32, (i / 3) as f32) * size;
+            let (area, inside) = covers(&whole.piece(corner, size), size);
+            assert!(inside, "piece {i} sticks out");
+            total += area;
+        }
+        let (area, _) = covers(&whole, size);
+        assert!((total - area).abs() < 0.5, "{total} of {area}");
+        assert!(whole.piece(vec2(500.0, 0.0), size).vertices.is_empty());
     }
 }
