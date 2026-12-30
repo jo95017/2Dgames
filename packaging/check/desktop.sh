@@ -1,6 +1,7 @@
 #!/bin/bash
 # Opens the installed desktop icon with the Raspberry Pi's window manager and file
-# manager, on a machine with no monitor, and checks that the game fills the screen.
+# manager, on a machine with no monitor, and checks that the game fills the screen and
+# does not freeze when keys are held and let go.
 # Give it the name of a game whose package is installed. Pictures go in shots/.
 set -eu
 
@@ -40,7 +41,22 @@ sys.exit(lit != (sys.argv[1] == "lit"))
 PYTHON
 }
 
-labwc > shots/labwc.log 2>&1 &
+# Whether the picture changes in a second. Every screen of every game has something moving,
+# so one that stays the same is frozen.
+is_moving() {
+  grim -t ppm shots/before.ppm
+  sleep 1
+  grim -t ppm shots/now.ppm
+  ! cmp -s shots/before.ppm shots/now.ppm
+}
+
+# Keys repeat sooner and faster than usual, so that many are let go just as they repeat.
+cat > "$XDG_RUNTIME_DIR/rc.xml" <<CONFIG
+<labwc_config>
+  <keyboard><repeatRate>50</repeatRate><repeatDelay>100</repeatDelay></keyboard>
+</labwc_config>
+CONFIG
+labwc -C "$XDG_RUNTIME_DIR" > shots/labwc.log 2>&1 &
 wait_for compgen -G "$XDG_RUNTIME_DIR/wayland-?"  > /dev/null
 export WAYLAND_DISPLAY; WAYLAND_DISPLAY="$(basename "$XDG_RUNTIME_DIR"/wayland-?)"
 wait_for wlr-randr --output HEADLESS-1 --custom-mode 1920x1080
@@ -67,5 +83,19 @@ grim shots/window.png
 echo F11 >&3
 wait_for corner_is lit
 echo "F11 leaves full screen and returns to it."
+
+echo Return >&3
+echo "mash 45" >&3
+sleep 45
+wait_for grep mashed shots/keys.log
+grim shots/mashed.png
+wait_for is_moving
+problems="${XDG_DATA_HOME:-$HOME/.local/share}/$game/problems.txt"
+if [ -e "$problems" ]; then
+  echo "FAILED: the game noted a problem" >&2
+  cat "$problems" >&2
+  exit 1
+fi
+echo "It still runs after keys are held and let go."
 pkill -x "$name"
-rm shots/now.ppm
+rm shots/now.ppm shots/before.ppm

@@ -77,3 +77,6 @@
   package holds the licence and those of the libraries inside it.
 - `packaging/install-all.sh` puts an Update Games icon on the Raspberry Pi's desktop, which
   updates every game.
+- Each release is checked for freezes by holding and letting go of the arrow keys about 200
+  times on the Raspberry Pi's desktop. Playground Tag 0.1.0 froze in all of three tries, and
+  0.1.1 in none.

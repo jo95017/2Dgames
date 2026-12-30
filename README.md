@@ -247,8 +247,8 @@ and version, such as `clean-plate-v0.2.0`. Release at most three games at a time
 GitHub starts nothing when more than three tags arrive at once.
 
 The tag makes GitHub build that game's Raspberry Pi package, play it on clean Debian Bookworm
-and Trixie systems, open its icon on the desktop that the Pi uses
-(`packaging/check/desktop.sh`), and publish it. The steps are in
+and Trixie systems, open its icon on the desktop that the Pi uses and mash its keys to see
+that it does not freeze (`packaging/check/desktop.sh`), and publish it. The steps are in
 `.github/workflows/release.yml`.
 
 ### Art and sound
