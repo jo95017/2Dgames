@@ -3,6 +3,7 @@ name = "retro2d"
 version = "0.1.0"
 edition = "2024"
 description = "Retro-style 2D games with modern graphics, for macOS and Raspberry Pi 5"
+license = "GPL-3.0-or-later"
 publish = false
 
 [dependencies]

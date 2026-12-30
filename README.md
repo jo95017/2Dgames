@@ -268,3 +268,15 @@ is original: a brass march for the mission, whose broad second tune is also the 
 
 Every other game has a sound script of its own, such as `tools/clean_plate_audio.py`, which
 works the same way. They share the instruments in `tools/synth.py`.
+
+## Licence
+
+Copyright (C) 2026 jo95017
+
+These games are free software. You may share and change them under the terms of the GNU General
+Public License, version 3 or (at your option) any later version. They come with no warranty.
+The terms are in [LICENSE](LICENSE), and cover the code, the sounds, the music and the icons.
+
+The libraries that the games use keep their own licences, including `vendor/miniquad/`, which is
+under the MIT or Apache 2.0 licence. Each Raspberry Pi package lists them in `LIBRARIES.txt`,
+which `packaging/notices.py` writes.

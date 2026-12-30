@@ -10,6 +10,8 @@ title="$(cat "packaging/$game/title")"
 rm -rf package
 mkdir -p "package/$game/assets"
 cp "target/release/$game" "packaging/$game/$game.png" "package/$game/"
+cp LICENSE "package/$game/"
+python3 packaging/notices.py > "package/$game/LIBRARIES.txt"
 cp -r "assets/$game" "package/$game/assets/"
 sed -e "s/@SLUG@/$game/g" -e "s/@TITLE@/$title/g" packaging/install.sh > "package/$game/install.sh"
 chmod +x "package/$game/install.sh"

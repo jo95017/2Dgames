@@ -73,3 +73,5 @@
 - Letting go of a key at the wrong instant no longer freezes a game for good on the Raspberry
   Pi's desktop. The fault was in the window library, so the project now carries a mended copy.
 - A game that crashes or freezes writes what it was doing to `problems.txt`, beside its scores.
+- The games are free software, under the GNU General Public License, version 3 or later. Each
+  package holds the licence and those of the libraries inside it.

@@ -46,7 +46,8 @@ as_admin=sudo
 install_for_everyone() {
   $as_admin rm -rf "$home" &&
     $as_admin mkdir -p "$home" "$menu" &&
-    $as_admin cp -r "$DIR/@SLUG@" "$DIR/@SLUG@.png" "$DIR/VERSION" "$DIR/assets" "$home/" &&
+    $as_admin cp -r "$DIR/@SLUG@" "$DIR/@SLUG@.png" "$DIR/VERSION" "$DIR/LICENSE" \
+      "$DIR/LIBRARIES.txt" "$DIR/assets" "$home/" &&
     $as_admin chown -R root:root "$home" &&
     $as_admin chmod -R u=rwX,go=rX "$home" &&
     entry "$home" | $as_admin tee "$menu/@SLUG@.desktop" > /dev/null &&
