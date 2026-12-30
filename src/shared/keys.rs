@@ -1,8 +1,8 @@
 //! The keys and mouse, as every game reads them.
 
 use macroquad::input::{
-    KeyCode, MouseButton, get_char_pressed, is_key_down, is_key_pressed, is_mouse_button_down,
-    is_mouse_button_pressed,
+    KeyCode, MouseButton, get_char_pressed, get_last_key_pressed, is_key_down, is_key_pressed,
+    is_mouse_button_down, is_mouse_button_pressed,
 };
 use macroquad::math::Vec2;
 
@@ -46,6 +46,9 @@ pub struct Keys {
     pub pause: bool,
     pub mute: bool,
     pub full_screen: bool,
+    /// Whether any key went down since the last frame. A letter typed without one comes from
+    /// a key that is being held.
+    pub fresh: bool,
     /// A letter typed, as a capital.
     pub letter: Option<u8>,
     /// A digit typed, from 0 to 9.
@@ -112,6 +115,7 @@ pub fn read(pointer: Vec2) -> Keys {
         pause: tapped(&[KeyCode::Escape, KeyCode::P]),
         mute: tapped(&[KeyCode::M]),
         full_screen: tapped(&[KeyCode::F11]),
+        fresh: get_last_key_pressed().is_some(),
         letter,
         digit,
         pointer,

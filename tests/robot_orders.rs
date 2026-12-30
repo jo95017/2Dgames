@@ -2,7 +2,8 @@
 
 use retro2d::robot_orders::autopilot::Player;
 use retro2d::robot_orders::{
-    Edit, Event, Input, LONGEST, Lists, Order, Phase, ROOMS, Skill, Stumble, World, spell_out,
+    Door, Edit, Event, Input, LONGEST, Lists, Order, Phase, ROOMS, Room, Skill, Stumble, Way,
+    World, spell_out,
 };
 
 const DT: f32 = 1.0 / 60.0;
@@ -217,6 +218,58 @@ fn somebody_who_never_gets_it_right_loses_from_skill_2() {
             (Phase::Lost, 0),
             "skill {level}"
         );
+    }
+}
+
+#[test]
+fn a_door_is_shut_until_its_switch_is_pressed_and_shut_again_for_the_next_try() {
+    // Switch, start, door and charger in a row.
+    let room = Room {
+        wide: 4,
+        tall: 1,
+        floor: vec![true; 4],
+        start: (1, 0),
+        facing: Way::Right,
+        charger: (3, 0),
+        bolts: vec![],
+        doors: vec![Door {
+            at: (2, 0),
+            switch: (0, 0),
+        }],
+    };
+    let mut state = room.state();
+    assert_eq!(state.obey(&room, Forward), Err(Stumble::ShutDoor));
+    assert_eq!(state.robot.at, (1, 0));
+    for order in [
+        TurnLeft, TurnLeft, Forward, TurnLeft, TurnLeft, Forward, Forward, Forward,
+    ] {
+        assert_eq!(state.obey(&room, order), Ok(()));
+    }
+    assert!(state.is_done(&room));
+    assert_eq!(state.obey(&room, Forward), Err(Stumble::Wall));
+    assert_eq!(room.state().open, [false]);
+}
+
+/// One that writes the same list for ever would hang a capture, or a test.
+#[test]
+fn every_player_comes_to_an_end() {
+    for level in 1..=5 {
+        for seed in 1..=60 {
+            for player in [Player::steady(level, seed), Player::hopeless(seed)] {
+                let mut world = World::new(level, seed);
+                let mut tries = 0;
+                let mut since = 0.0;
+                while !world.is_finished() && tries < 60 {
+                    let input = player.decide(&world);
+                    world.step(&input, DT);
+                    since += DT;
+                    if world.take_events().contains(&Event::SetOff) {
+                        (tries, since) = (tries + 1, 0.0);
+                    }
+                    assert!(since < 120.0, "skill {level}, seed {seed}: stuck");
+                }
+            }
+        }
     }
 }
 

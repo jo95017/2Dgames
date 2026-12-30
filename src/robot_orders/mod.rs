@@ -11,7 +11,7 @@ mod skill;
 mod world;
 
 pub use events::Event;
-pub use order::{LONGEST, Lists, Order, Place, spell_out};
+pub use order::{LONGEST, Lists, Order, Place, end_of, spell_out};
 pub use room::{Cell, Door, Robot, Room, State, Stumble, Way};
 pub use skill::{NAMES, Skill};
 pub use world::{Edit, Input, Phase, ROOMS, World};

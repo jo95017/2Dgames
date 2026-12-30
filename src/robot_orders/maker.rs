@@ -18,6 +18,9 @@ pub struct Puzzle {
     pub spaces: [usize; 2],
 }
 
+/// The least floor in a room built round a path, so that it is not all wall.
+const ROOMY: usize = 17;
+
 fn below(random: &mut Random, count: usize) -> usize {
     (random.unit() * count as f32) as usize
 }
@@ -221,7 +224,7 @@ fn traced(skill: &Skill, number: usize, random: &mut Random) -> Option<Puzzle> {
     let mut floor = vec![false; (wide * tall) as usize];
     for (i, open) in floor.iter_mut().enumerate() {
         let at = (i as i32 % wide, i as i32 / wide);
-        *open = path.contains(&at) || random.unit() < 0.4;
+        *open = path.contains(&at) || random.unit() < 0.46;
     }
     let mut free: Vec<usize> = (1..path.len() - 1)
         .filter(|&i| path[i] != start && !path[..i].contains(&path[i]))
@@ -257,6 +260,9 @@ fn traced(skill: &Skill, number: usize, random: &mut Random) -> Option<Puzzle> {
         doors,
     };
     room.wall_up();
+    if room.floor.iter().filter(|&&open| open).count() < ROOMY {
+        return None;
+    }
     is_good(&room, skill, &answer, &spaces).then_some(Puzzle {
         room,
         answer,

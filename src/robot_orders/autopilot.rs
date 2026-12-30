@@ -51,25 +51,21 @@ impl Player {
         if chance(0) >= self.slips {
             return lists;
         }
-        let list = &mut lists[0];
-        let plain: Vec<usize> = (0..list.len())
-            .filter(|&i| !matches!(list[i], Order::Repeat(_) | Order::End | Order::Call))
-            .collect();
+        // One that is all calls and repeats is right, and the mistake is in the other.
+        let is_plain =
+            |order: &Order| !matches!(order, Order::Repeat(_) | Order::End | Order::Call);
+        let which = usize::from(!lists[0].iter().any(is_plain));
+        let list = &mut lists[which];
+        let plain: Vec<usize> = (0..list.len()).filter(|&i| is_plain(&list[i])).collect();
         let share = |k: i64, count: usize| (chance(k) * count as f32) as usize;
-        match plain.get(share(1, plain.len())) {
-            Some(&at) => {
-                let others: Vec<Order> = world
-                    .orders()
-                    .iter()
-                    .copied()
-                    .filter(|&order| order != list[at] && !matches!(order, Order::Repeat(_)))
-                    .collect();
-                list[at] = others[share(2, others.len())];
-            }
-            // Nothing but calls and repeats: one is forgotten.
-            None => {
-                list.pop();
-            }
+        if let Some(&at) = plain.get(share(1, plain.len())) {
+            let others: Vec<Order> = world
+                .orders()
+                .iter()
+                .copied()
+                .filter(|order| is_plain(order) && *order != list[at])
+                .collect();
+            list[at] = others[share(2, others.len())];
         }
         lists
     }
@@ -86,20 +82,43 @@ impl Player {
         }
     }
 
+    /// Writes from the start of each list to its end, as a person would at the keys. A list
+    /// with a mistake in it is written again.
     fn next_edit(&self, world: &World) -> Edit {
         let aim = self.aim(world);
+        let (writing, at) = world.cursor;
         for (which, wanted) in aim.iter().enumerate() {
             let list = &world.lists[which];
             if list == wanted {
                 continue;
             }
-            if world.cursor != (which, list.len()) {
-                return Edit::Pick(which, list.len());
+            if writing != which {
+                return Edit::Swap;
             }
-            return if wanted.starts_with(list) {
-                Edit::Add(wanted[list.len()])
-            } else {
-                Edit::Rub
+            // A Repeat goes in as two, and then its number.
+            if let (Some(&Order::Repeat(now)), Some(&Order::Repeat(times))) =
+                (list[..at].last(), wanted.get(at.wrapping_sub(1)))
+                && now != times
+            {
+                return Edit::Times(times);
+            }
+            let Some(&next) = wanted.get(at).filter(|_| wanted.starts_with(&list[..at])) else {
+                return Edit::Clear;
+            };
+            // After the cursor there may be only the Ends of what is still open.
+            let open = |orders: &[Order]| {
+                let count =
+                    |wanted: fn(&Order) -> bool| orders.iter().filter(|&o| wanted(o)).count();
+                count(|o| matches!(o, Order::Repeat(_))) - count(|o| *o == Order::End)
+            };
+            let rest = &list[at..];
+            if rest.iter().any(|&order| order != Order::End) || rest.len() != open(&list[..at]) {
+                return Edit::Clear;
+            }
+            return match next {
+                Order::Repeat(_) => Edit::Loop(2),
+                Order::End => Edit::Move(1),
+                order => Edit::Add(order),
             };
         }
         Edit::Go
