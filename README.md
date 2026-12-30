@@ -21,6 +21,9 @@ A game's rules (such as `src/storm_petrel/`) are kept apart from its drawing, so
 (`src/petrel_view/`). `src/shared/` serves every game: `run.rs` is the window's
 loop, and `arcade.rs` is the title, scores, pause and endings around a new game.
 
+`vendor/miniquad/` is the window library with a fix for a freeze on the Raspberry Pi. Its
+`PATCHED.md` says what was changed, and when the copy can go.
+
 ## Setup
 
 ### Raspberry Pi 5

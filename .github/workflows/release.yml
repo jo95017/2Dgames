@@ -41,6 +41,8 @@ jobs:
           printf 'game=%s\nversion=%s\ntitle=%s\n' "$game" "$version" "$title" >> "$GITHUB_OUTPUT"
       - run: apt-get update && apt-get install -y --no-install-recommends pkg-config libasound2-dev
       - run: cargo test --locked
+      # The patched window library's own tests, which need Linux.
+      - run: cargo test --locked --lib --manifest-path vendor/miniquad/Cargo.toml
       - run: cargo build --locked --release --bin "$GAME"
         env:
           GAME: ${{ steps.name.outputs.game }}

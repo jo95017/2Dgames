@@ -9,6 +9,10 @@ publish = false
 kira = { version = "0.12.6", default-features = false, features = ["cpal", "ogg", "vorbis"] }
 macroquad = "0.4.16"
 
+# Fixes a freeze on the Raspberry Pi's desktop: see vendor/miniquad/PATCHED.md.
+[patch.crates-io]
+miniquad = { path = "vendor/miniquad" }
+
 # Unoptimised image decoding and audio mixing are too slow to play in a dev build.
 [profile.dev.package."*"]
 opt-level = 3
