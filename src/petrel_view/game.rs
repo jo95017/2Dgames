@@ -245,7 +245,15 @@ impl Game {
 
     /// Answers the keyboard and runs the steps due this frame.
     pub fn update(&mut self, keys: &Keys, steps: u32, sound: &mut Sound) -> Wish {
-        if keys.mute {
+        // An M typed in a name is only a letter.
+        let signing = matches!(
+            self.screen,
+            Screen::End {
+                signature: Some(_),
+                ..
+            }
+        );
+        if keys.mute && !signing {
             self.muted = !self.muted;
             sound.audio.set_muted(self.muted);
         }
@@ -691,4 +699,41 @@ fn draw_parachute(ink: &mut Ink, at: Vec2, time: f32) {
     ink.disc_above(canopy, vec2(11.0, 21.0), canopy.y, RUST);
     ink.circle(at, 5.0, INK);
     ink.rect(at.x - 3.5, at.y, 7.0, 11.0, INK);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::shared::audio::Audio;
+
+    #[test]
+    fn typing_an_m_mutes_except_while_signing() {
+        let mut sound = Sound::new(Audio::silent());
+        let typed = Keys {
+            mute: true,
+            letter: Some(b'M'),
+            ..Keys::default()
+        };
+        let mut after = |screen: &str| {
+            let options = Options {
+                screen: Some(screen.into()),
+                ..Options::default()
+            };
+            let mut game = Game::new(&options).unwrap();
+            game.table = Table::default();
+            game.screen = match game.screen {
+                Screen::End { .. } => game.end_screen(),
+                other => other,
+            };
+            game.update(&typed, 1, &mut sound);
+            let signed = match &game.screen {
+                Screen::End { signature, .. } => signature.map(|s| s.name()),
+                _ => None,
+            };
+            (game.muted, signed)
+        };
+
+        assert_eq!(after("debrief"), (false, Some("MAA".to_owned())));
+        assert_eq!(after("mission"), (true, None));
+    }
 }
