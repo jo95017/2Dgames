@@ -40,6 +40,8 @@ pub struct Style {
     pub spread: f32,
     pub colour: Color,
     pub align: Align,
+    /// Whether curves have half as many pieces, which is enough for small print.
+    pub light: bool,
 }
 
 impl Style {
@@ -50,6 +52,14 @@ impl Style {
             spread: 0.0,
             colour,
             align: Align::Left,
+            light: false,
+        }
+    }
+
+    pub fn light(self) -> Self {
+        Self {
+            light: true,
+            ..self
         }
     }
 
@@ -79,6 +89,8 @@ impl Style {
 /// The alphabet, with its corners already rounded.
 pub struct Lettering {
     glyphs: Vec<Option<Glyph>>,
+    /// The same with fewer pieces to each curve.
+    light: Vec<Option<Glyph>>,
 }
 
 impl Default for Lettering {
@@ -89,34 +101,26 @@ impl Default for Lettering {
 
 impl Lettering {
     pub fn new() -> Self {
-        let glyphs = (0..128u8)
-            .map(|code| {
-                let (width, strokes) = drawing(char::from(code))?;
-                Some(Glyph {
-                    width,
-                    strokes: strokes
-                        .iter()
-                        .map(|&(corners, closed)| (soften(corners, closed), closed))
-                        .collect(),
-                })
-            })
-            .collect();
-        Self { glyphs }
+        Self {
+            glyphs: alphabet(6),
+            light: alphabet(3),
+        }
     }
 
     /// Small letters become capitals. Unknown characters become spaces.
-    fn glyph(&self, letter: char) -> Option<&Glyph> {
+    fn glyph(&self, letter: char, light: bool) -> Option<&Glyph> {
         let code = match letter {
             // Kept where ASCII has signs that no game writes.
             '×' => '*',
             '÷' => '%',
             letter => letter.to_ascii_uppercase(),
         } as usize;
-        self.glyphs.get(code)?.as_ref()
+        let glyphs = if light { &self.light } else { &self.glyphs };
+        glyphs.get(code)?.as_ref()
     }
 
     fn advance(&self, letter: char, style: &Style) -> f32 {
-        let width = self.glyph(letter).map_or(2.6, |glyph| glyph.width);
+        let width = self.glyph(letter, false).map_or(2.6, |glyph| glyph.width);
         style.size * (width / TALL + style.weight * 0.5 + 0.14 + style.spread)
     }
 
@@ -137,7 +141,7 @@ impl Lettering {
 
         let thick = style.size * style.weight;
         for letter in text.chars() {
-            if let Some(glyph) = self.glyph(letter) {
+            if let Some(glyph) = self.glyph(letter, style.light) {
                 // The strokes' centre lines sit inside the letter's box.
                 let grid = vec2(
                     (style.size * (glyph.width / TALL + style.weight * 0.5) - thick)
@@ -154,6 +158,22 @@ impl Lettering {
         }
         width
     }
+}
+
+/// Every letter, with so many pieces to each curve.
+fn alphabet(pieces: usize) -> Vec<Option<Glyph>> {
+    (0..128u8)
+        .map(|code| {
+            let (width, strokes) = drawing(char::from(code))?;
+            Some(Glyph {
+                width,
+                strokes: strokes
+                    .iter()
+                    .map(|&(corners, closed)| (soften(corners, closed, pieces), closed))
+                    .collect(),
+            })
+        })
+        .collect()
 }
 
 /// Makes a stroke's corners and ends fit the line of text.
@@ -188,9 +208,8 @@ fn dress(points: Vec<Vec2>, closed: bool, thick: f32) -> Vec<Vec2> {
     dressed
 }
 
-/// Replaces each corner that has a radius with a curve.
-fn soften(corners: &[(f32, f32, f32)], closed: bool) -> Vec<Vec2> {
-    const PIECES: usize = 6;
+/// Replaces each corner that has a radius with a curve of so many pieces.
+fn soften(corners: &[(f32, f32, f32)], closed: bool, pieces: usize) -> Vec<Vec2> {
     let count = corners.len();
     let point = |i: usize| vec2(corners[i % count].0, corners[i % count].1);
     let mut points = Vec::new();
@@ -206,8 +225,8 @@ fn soften(corners: &[(f32, f32, f32)], closed: bool) -> Vec<Vec2> {
         let reach = radius.min(before.length() / 2.0).min(after.length() / 2.0);
         let from = at + before.normalize_or_zero() * reach;
         let to = at + after.normalize_or_zero() * reach;
-        for piece in 0..=PIECES {
-            let t = piece as f32 / PIECES as f32;
+        for piece in 0..=pieces {
+            let t = piece as f32 / pieces as f32;
             // Squarer than a quarter circle: the look of the alphabet.
             let pull = 0.9;
             let (a, b) = (from.lerp(at, t * pull), at.lerp(to, 1.0 - (1.0 - t) * pull));
