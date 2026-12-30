@@ -83,8 +83,8 @@
 - Castle Cannon: fire pumpkins at an ogre's eight cardboard castles by setting an angle and a
   power.
 - Legion Bridge: answer sums to build six Roman bridges, with barbarians after the legion's
-  lunch. Not released yet.
-- Castle Cannon, River Hop and Robot Orders 0.1.0 are released.
+  lunch.
+- Castle Cannon, Legion Bridge, River Hop and Robot Orders 0.1.0 are released.
 - Legion Bridge: the legion's sandals are heard as it marches on and as it crosses a finished
   bridge, in time with their feet, and the soldiers shout "sin, dex" (left, right).
 - River Hop: hop twenty-five kittens home across five busy farms and a river.
