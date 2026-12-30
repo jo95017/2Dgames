@@ -2,6 +2,7 @@
 
 pub mod arcade;
 pub mod audio;
+pub mod blackbox;
 pub mod finish;
 pub mod icon;
 pub mod ink;

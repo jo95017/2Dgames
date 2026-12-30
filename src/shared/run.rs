@@ -6,8 +6,10 @@ use std::time::Instant;
 
 use macroquad::prelude::*;
 
+use super::blackbox::{self, Doing};
 use super::ink::Ink;
 use super::options::Options;
+use super::scores;
 use super::stage::{self, Stage};
 use super::stats::Stats;
 
@@ -37,10 +39,12 @@ pub trait Show {
     fn draw_front(&self, ink: &mut Ink);
 }
 
-/// Opens a window and runs a game in it until the player leaves. `icon` is a PNG. `finish`
-/// makes the material that copies the picture to the window, for a game that has one.
+/// Opens a window and runs a game in it until the player leaves. `folder` names where the
+/// game keeps its scores, and notes of its crashes. `icon` is a PNG. `finish` makes the
+/// material that copies the picture to the window, for a game that has one.
 pub fn run<S: Show + 'static>(
     title: &str,
+    folder: &str,
     icon: &[u8],
     options: Options,
     finish: fn() -> Option<Material>,
@@ -50,6 +54,12 @@ pub fn run<S: Show + 'static>(
     if cfg!(target_os = "linux") && !has_desktop(|name| std::env::var_os(name)) {
         eprintln!("{title}: there is no desktop to open a window on. Start it from the desktop.");
         std::process::exit(1);
+    }
+
+    if !options.is_test()
+        && let Some(folder) = scores::data_folder(folder)
+    {
+        blackbox::start(title, &folder);
     }
 
     let name = title.to_owned();
@@ -85,9 +95,11 @@ async fn play<S: Show>(
     loop {
         let steps = stage.steps();
         let started = Instant::now();
+        blackbox::note(Doing::Playing);
         let wish = show.update(stage::pointer(), steps);
         let updated = Instant::now();
 
+        blackbox::note(Doing::Drawing);
         set_camera(&stage.camera(show.shake()));
         Ink::fresh_buffers();
         clear_background(BLACK);
@@ -115,6 +127,7 @@ async fn play<S: Show>(
         if let Wish::FullScreen(full) = wish {
             set_fullscreen(full);
         }
+        blackbox::note(Doing::Window);
         next_frame().await;
     }
 

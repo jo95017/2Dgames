@@ -70,6 +70,9 @@ below says otherwise.
 High scores and the skill level are kept in `~/Library/Application Support/<game>/` on macOS,
 and in `$XDG_DATA_HOME/<game>/` or `~/.local/share/<game>/` on Linux.
 
+If a game crashes or freezes, it writes what it was doing to `problems.txt` in that same folder.
+The file has no scores or names in it.
+
 ### Storm Petrel
 
 Lift off from the *Fulmar*, cross the Cinder Isles, destroy the three fuel domes in Tarn

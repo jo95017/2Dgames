@@ -7,6 +7,7 @@ use retro2d::shared::{finish, run};
 fn main() {
     run::run(
         "Storm Petrel",
+        "storm-petrel",
         include_bytes!("../../packaging/storm-petrel/storm-petrel.png"),
         Options::from_env(),
         finish::load,

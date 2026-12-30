@@ -70,3 +70,6 @@
 - Typing an M in a Storm Petrel high score no longer mutes the game.
 - A `--capture` file that does not end in `.png`, an option that is not valid text, and a
   Linux computer with no desktop each give a clear message instead of a crash.
+- Letting go of a key at the wrong instant no longer freezes a game for good on the Raspberry
+  Pi's desktop. The fault was in the window library, so the project now carries a mended copy.
+- A game that crashes or freezes writes what it was doing to `problems.txt`, beside its scores.
