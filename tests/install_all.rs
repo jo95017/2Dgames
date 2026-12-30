@@ -19,9 +19,23 @@ impl Pi {
         fs::create_dir_all(folder.join("home")).unwrap();
         let pi = Self(folder);
         pi.program("uname", "[ \"$1\" = -s ] && echo Linux || echo aarch64");
+        // Nothing outside the folder is touched: this only writes down what was asked of it,
+        // and keeps the files it was given.
+        pi.program("id", "echo 1000");
+        pi.program("xdg-user-dir", "echo \"$HOME/Desktop\"");
+        pi.program(
+            "sudo",
+            r#"echo "$*" >> "$HOME/admin"
+[ "$2" != -m ] || cp "$4" "$HOME/placed-$(basename "$5")""#,
+        );
         pi.program(
             "wget",
             r#"echo "$4" >> "$HOME/links"
+if [ "$3" = update.png ]; then
+  [ ! -e "$HOME/no-icon" ] || exit 4
+  echo picture > "$3"
+  exit
+fi
 game="$(basename "$3" -pi5.tar.gz)"
 case "$game" in
   clean-plate|storm-petrel) ;;
@@ -131,4 +145,77 @@ fn it_refuses_another_kind_of_computer_before_downloading() {
     pi.program("uname", "echo Darwin");
     assert!(!pi.install(&[]).status.success());
     assert_eq!(pi.note("links"), "");
+}
+
+#[test]
+fn it_puts_an_icon_on_the_desktop_that_updates_every_game() {
+    let pi = Pi::new("icon");
+    assert!(pi.install(&["clean-plate"]).status.success());
+
+    // A link to the menu, because the desktop asks before running anything else.
+    let icon = pi.note("Desktop/2dgames-update.desktop");
+    let menu = "/usr/local/share/applications/2dgames-update.desktop";
+    assert!(icon.contains("Type=Link\n"), "{icon}");
+    assert!(icon.contains(&format!("URL={menu}\n")), "{icon}");
+    assert!(pi.note("admin").contains(menu));
+
+    let entry = pi.note("placed-2dgames-update.desktop");
+    let updater = "/opt/2dgames-update/update.sh";
+    assert!(
+        entry.contains(&format!("Exec=x-terminal-emulator -e {updater}\n")),
+        "{entry}"
+    );
+    assert!(
+        pi.note("admin")
+            .contains(&format!("-m 755 update.sh {updater}\n"))
+    );
+}
+
+/// Runs the updater that the installer made, with `script` as the newest installer.
+fn update(pi: &Pi, script: &str) -> String {
+    let home = pi.0.join("home");
+    fs::write(home.join("newest"), script).unwrap();
+    pi.program(
+        "wget",
+        r#"echo "$4" > "$HOME/asked"; cp "$HOME/newest" "$3""#,
+    );
+    let path = std::env::var("PATH").unwrap();
+    let output = Command::new("sh")
+        .arg(home.join("placed-update.sh"))
+        .env("HOME", &home)
+        .env("PATH", format!("{}:{path}", pi.0.join("bin").display()))
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    String::from_utf8(output.stdout).unwrap()
+}
+
+#[test]
+fn the_updater_runs_the_newest_installer_and_says_how_it_went() {
+    let pi = Pi::new("updater");
+    pi.install(&["clean-plate"]);
+
+    let said = update(&pi, "echo \"given $# names\"");
+    assert!(said.contains("given 0 names\n"), "{said}");
+    assert!(said.contains("The games are up to date.\n"), "{said}");
+    assert!(said.contains("Press Enter"), "{said}");
+    assert_eq!(
+        pi.note("asked"),
+        "https://raw.githubusercontent.com/jo95017/2Dgames/main/packaging/install-all.sh\n"
+    );
+
+    let said = update(&pi, "exit 1");
+    assert!(said.contains("Something went wrong."), "{said}");
+    assert!(!said.contains("up to date"), "{said}");
+}
+
+#[test]
+fn without_the_icon_the_games_are_still_installed() {
+    let pi = Pi::new("no-icon");
+    fs::write(pi.0.join("home/no-icon"), "").unwrap();
+    let output = pi.install(&["clean-plate"]);
+    assert!(output.status.success());
+    assert_eq!(pi.note("ran"), "clean-plate\n");
+    assert!(String::from_utf8_lossy(&output.stderr).contains("could not be added"));
+    assert_eq!(pi.note("Desktop/2dgames-update.desktop"), "");
 }

@@ -75,3 +75,5 @@
 - A game that crashes or freezes writes what it was doing to `problems.txt`, beside its scores.
 - The games are free software, under the GNU General Public License, version 3 or later. Each
   package holds the licence and those of the libraries inside it.
+- `packaging/install-all.sh` puts an Update Games icon on the Raspberry Pi's desktop, which
+  updates every game.
