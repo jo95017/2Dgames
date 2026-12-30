@@ -4,7 +4,8 @@
     python3 tools/legion_bridge_audio.py music_play     # only the sounds named
 
 All sounds and tunes are original: a lyre, reed pipes, horns and a marching drum, in the
-Dorian mode on D, which sounds old. The stones' chime climbs the notes D E G A B with it.
+Dorian mode on D, which sounds old. The stones' chime climbs the
+notes D E G A B with it. The soldiers' voices are synthesised too.
 """
 
 from functools import cache
@@ -86,6 +87,63 @@ def tramp(chance):
     return mix
 
 
+# How many different shouts there are of each word.
+SHOUTS = 3
+
+# What a mouth does to say a word: at each moment (seconds), three resonances in hertz, how
+# loud the voice is, and how loud the hiss. "Sin" is the left foot and "dex" the right.
+WORDS = {
+    "sin": ([(.00, 400, 1900, 2600, 0, 0), (.02, 400, 1900, 2600, 0, 1), (.07, 400, 1900, 2600, 0, 1),
+             (.085, 420, 2000, 2650, 1, .1), (.18, 440, 2000, 2650, 1, 0), (.2, 290, 1500, 2400, .5, 0),
+             (.27, 270, 1400, 2300, .42, 0), (.31, 270, 1400, 2300, 0, 0)], []),
+    "dex": ([(.00, 280, 1750, 2650, .15, 0), (.02, 330, 1780, 2650, .3, 0), (.035, 560, 1800, 2600, 1, 0),
+             (.15, 610, 1780, 2550, 1, 0), (.168, 480, 1950, 2400, 0, 0), (.21, 480, 1950, 2400, 0, 0),
+             (.225, 480, 1950, 2400, 0, .9), (.28, 480, 1950, 2400, 0, .8), (.33, 480, 1950, 2400, 0, 0)],
+            # The tongue lets go of the D, and the back of the mouth of the X.
+            [(.018, 2600, 5200, .5), (.205, 1500, 3000, .8)]),
+}
+
+
+def shout(word, chance):
+    """One man's voice: a buzz with a mouth's resonances, and hiss for the consonants."""
+    mouth, bursts = WORDS[word]
+    t = seconds(mouth[-1][0] + .03)
+    at = [row[0] for row in mouth]
+    first, second, third, voice, hiss = (np.interp(t, at, [row[k] for row in mouth])
+                                         for k in range(1, 6))
+    size = chance.uniform(.92, 1.1)
+    high = chance.uniform(125, 205)
+    glide = high * np.interp(t, [0, .1, t[-1]], [.92, 1.08, .86])
+    glide *= 1 + .012 * np.sin(2 * np.pi * chance.uniform(20, 34) * t)
+    phase = 2 * np.pi * np.cumsum(glide) / RATE
+    wave = np.zeros(t.size)
+    for k in range(1, 34):
+        f = glide * k
+        ring = sum(gain / (1 + ((f - middle * size) / wide) ** 2)
+                   for middle, wide, gain in ((first, 95, 1), (second, 130, .75), (third, 190, .5)))
+        # A shout is bright: its overtones fade slowly.
+        wave += ring / k ** .35 * np.sin(k * phase + k * k * .3)
+    wave = 1.1 * voice * wave / np.abs(wave).max()
+    wave += .38 * hiss * noise(t.size / RATE, 4300 * size, 9500)[:t.size]
+    for start, low, top, gain in bursts:
+        pop = gain * noise(.022, low, top) * decay(.022, 170)
+        i = int(start * RATE)
+        wave[i:i + pop.size] += pop
+    return fade_out(wave, .015)
+
+
+def shouted(word, chance):
+    """The column shouts together, some a little late."""
+    mix = np.zeros((int(.46 * RATE), 2))
+    for _ in range(8):
+        voice = shout(word, chance)
+        start = int(chance.uniform(0, .03) * RATE)
+        gain, pan = chance.uniform(.5, 1), chance.uniform(-.7, .7)
+        mix[start:start + voice.size, 0] += voice * gain * (1 - pan) / 2
+        mix[start:start + voice.size, 1] += voice * gain * (1 + pan) / 2
+    return mix
+
+
 # --- effects -----------------------------------------------------------------
 
 def effects():
@@ -105,6 +163,10 @@ def effects():
     save("built", reverb(in_turn([*fan, end], .16), .9, .22), .65)
     for take in range(1, TRAMPS + 1):
         save(f"tramp_{take}", tramp(np.random.default_rng(take)), .7)
+    for word in WORDS:
+        for take in range(1, SHOUTS + 1):
+            chance = np.random.default_rng(100 + take)
+            save(f"{word}_{take}", shouted(word, chance), .7)
     save("scroll", fade_out(noise(.4, 900, 6000) * np.hanning(int(.4 * RATE)) ** .7), .3)
     save("read", reverb(in_turn([lyre(n, .4) for n in (69, 74, 78, 81)], .07), .6, .2), .55)
     save("hush", fade_out(in_turn([lyre(n, .3) for n in (65, 62)], .13)), .4)

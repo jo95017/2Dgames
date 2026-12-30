@@ -252,7 +252,8 @@ ten stones make a bridge.
   shown, and the sum comes back later on the same bridge.
 - **Lunch:** barbarians who get all the way pinch the picnic. That costs a spare lunch, and the
   bridge starts again. The game ends when there are none left.
-- **A finished bridge:** the legion marches over, and three Roman numerals are worth extra points.
+- **A finished bridge:** the legion marches over, shouting "sin, dex" for left and right,
+  and three Roman numerals are worth extra points.
 - **Skills:** skill 1 adds and takes away up to 10, with apples to count. Skill 2 goes up to 20 and
   starts the times tables. Skill 3 goes up to 100, skill 4 has every table to 12 and division, and
   skill 5 has missing numbers and two steps. There is no clock below skill 3; from there on the

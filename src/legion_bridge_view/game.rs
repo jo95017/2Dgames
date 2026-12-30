@@ -35,6 +35,8 @@ const OVER: f32 = 712.0;
 /// Where the soldier at the back stands before the bridge, and how far each step goes.
 const LEADER: f32 = 316.0;
 const STRIDE: f32 = 56.0;
+/// The footfall that the legion sets off on, which is a left one: "sin".
+const SET_OFF: i32 = (LEADER / STRIDE) as i32;
 
 pub struct LegionBridge {
     /// How many footfalls have been heard on this crossing.
@@ -118,7 +120,7 @@ impl LegionBridge {
         if let Some(count) = now
             && self.trodden != now
         {
-            sound::tramp(count, LEADER + self.marched().0, audio);
+            sound::tramp(count - SET_OFF, LEADER + self.marched().0, audio);
         }
         self.trodden = now;
     }
@@ -360,7 +362,7 @@ mod tests {
     #[test]
     fn every_footfall_has_its_sound() {
         let folder = crate::shared::assets_dir(LegionBridge::FOLDER).join("audio");
-        for name in sound::TRAMPS {
+        for name in sound::TRAMPS.into_iter().chain(sound::SHOUTS) {
             assert!(folder.join(format!("{name}.ogg")).is_file(), "{name}");
         }
     }

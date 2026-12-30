@@ -33,8 +33,15 @@ pub const TRAMPS: [&str; 6] = [
     "tramp_1", "tramp_2", "tramp_3", "tramp_4", "tramp_5", "tramp_6",
 ];
 
-/// One footfall of the whole legion, which stands at `x`. `count` is how many came before.
+/// What the legion shouts as it marches: left, right.
+pub const SHOUTS: [&str; 6] = ["sin_1", "dex_1", "sin_2", "dex_2", "sin_3", "dex_3"];
+
+/// One footfall of the whole legion, which stands at `x`, and the word that goes with it.
+/// `count` is how many came before.
 pub fn tramp(count: i32, x: f32, audio: &mut Audio) {
-    let take = TRAMPS[count.rem_euclid(TRAMPS.len() as i32) as usize];
-    audio.play(take, 0.75, (x - 640.0) / 900.0, 1.0);
+    let pan = (x - 640.0) / 900.0;
+    let turn = count.rem_euclid(TRAMPS.len() as i32) as usize;
+    // The feet are under the voices, or they would hide the words.
+    audio.play(TRAMPS[turn], 0.45, pan, 1.0);
+    audio.play(SHOUTS[turn], 0.8, pan, 1.0);
 }
