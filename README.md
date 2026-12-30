@@ -14,10 +14,10 @@ Pi 5. They are native programs, not browser games.
 | **Gem Drop**: swap gems to line them up, and win back the jewels of a crown | Released |
 | **Playground Tag**: gather marbles in the playground while somebody else is it | Released |
 | **Moon Guard**: hold off marching rows of invaders, then their mothership | Released |
-| **Castle Cannon**: set the angle and the power, and knock down an ogre's cardboard castles | Built, not released |
+| **Castle Cannon**: set the angle and the power, and knock down an ogre's cardboard castles | Released |
 | **Legion Bridge**: answer sums to build six Roman bridges before the barbarians pinch the lunch | Built, not released |
-| **River Hop**: hop kittens home across a busy farm and a river | Built, not released |
-| **Robot Orders**: write a list of orders, press go, and see if the robot gets to its charger | Built, not released |
+| **River Hop**: hop kittens home across a busy farm and a river | Released |
+| **Robot Orders**: write a list of orders, press go, and see if the robot gets to its charger | Released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
