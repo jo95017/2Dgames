@@ -1,6 +1,7 @@
 //! What the player asked for, one file for each game.
 
 mod brick_bounce;
+mod castle_cannon;
 mod clean_plate;
 mod gem_drop;
 mod moon_guard;
