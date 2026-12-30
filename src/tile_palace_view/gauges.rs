@@ -6,7 +6,7 @@ use macroquad::prelude::Color;
 
 use super::mole::trowel;
 use super::palette::{CORAL, GOLD, MINT, NIGHT, Nest, PAPER, SOOT, WARM, WHITE, pen};
-use super::pictures::{Cuts, SIDE};
+use super::pictures::{Cuts, SMALL};
 use super::wall::frame;
 use crate::shared::ink::{Ink, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
@@ -18,13 +18,12 @@ const LEFT_SIZE: Vec2 = vec2(288.0, 196.0);
 
 /// The finished picture, to look at.
 const COPY: Vec2 = vec2(1_020.0, 26.0);
-const COPY_WIDE: f32 = 208.0;
 
 const RIGHT: Vec2 = vec2(1_004.0, 252.0);
 
 /// The hint button, and how big it is.
-const HINT: Vec2 = vec2(1_188.0, 566.0);
-const HINT_SIZE: Vec2 = vec2(80.0, 76.0);
+const HINT: Vec2 = vec2(1_176.0, 556.0);
+const HINT_SIZE: Vec2 = vec2(94.0, 92.0);
 
 /// Top of the strip of keys.
 const KEYS: f32 = 672.0;
@@ -44,12 +43,12 @@ pub struct Gauges<'a> {
 
 impl Gauges<'_> {
     fn label(&self, ink: &mut Ink, text: &str, at: Vec2) {
-        let style = Style::new(15.0, GOLD).weight(0.2).spread(0.07);
+        let style = Style::new(15.0, GOLD).weight(0.2).light().spread(0.07);
         self.letters.write(ink, text, at, &style);
     }
 
     fn figure(&self, ink: &mut Ink, text: &str, at: Vec2, size: f32, colour: Color) {
-        let style = Style::new(size, colour).weight(0.2).spread(0.03);
+        let style = Style::new(size, colour).weight(0.2).light().spread(0.03);
         raised(ink, self.letters, text, at, &style, pressed());
     }
 
@@ -111,8 +110,8 @@ impl Gauges<'_> {
 
     fn right(&self, ink: &mut Ink, cuts: &Cuts) {
         let world = self.world;
-        ink.print_at(cuts.small(), COPY, COPY_WIDE / SIDE);
-        frame(ink, COPY, COPY_WIDE, 13.0);
+        ink.print_at(cuts.small(), COPY, 1.0);
+        frame(ink, COPY, SMALL, 13.0);
 
         let limit = world.limit();
         let high = if limit.is_some() { 142.0 } else { 88.0 };
@@ -140,6 +139,7 @@ impl Gauges<'_> {
             self.label(ink, "TIME", vec2(x, y + 9.0));
             let style = Style::new(26.0, self.alarm(short))
                 .weight(0.2)
+                .light()
                 .spread(0.03)
                 .right();
             self.letters
@@ -160,8 +160,16 @@ impl Gauges<'_> {
         let sunk = if lit { 4.0 } else { 0.0 };
         let paint = if lit { SOOT } else { WHITE };
         let middle = HINT.x + HINT_SIZE.x / 2.0;
-        for (text, y, size) in [("H", 12.0, 32.0), ("HINT", 53.0, 14.0)] {
-            let style = Style::new(size, paint).weight(0.21).spread(0.05).centred();
+        let cost = match world.skill.hint_cost * world.skill.points() {
+            0 => "FREE".to_string(),
+            points => format!("COSTS {points}"),
+        };
+        for (text, y, size) in [("H", 11.0, 32.0), ("HINT", 50.0, 14.0), (&cost, 72.0, 11.5)] {
+            let style = Style::new(size, paint)
+                .weight(0.21)
+                .light()
+                .spread(0.05)
+                .centred();
             self.letters
                 .write(ink, text, vec2(middle, HINT.y + y + sunk), &style);
         }
@@ -179,15 +187,15 @@ impl Gauges<'_> {
     fn keys(&self, ink: &mut Ink) {
         ink.rect(-4.0, KEYS, 1_288.0, 60.0, mix(NIGHT, SOOT, 0.55));
         ink.rect(-4.0, KEYS, 1_288.0, 3.0, GOLD);
-        const HELP: [(&str, &str); 5] = [
+        // The hint's key is on its button.
+        const HELP: [(&str, &str); 4] = [
             ("ARROWS", "SLIDE"),
-            ("MOUSE", "CLICK A TILE"),
-            ("H", "HINT"),
+            ("MOUSE", "CLICK"),
             ("P", "PAUSE"),
             ("M", "SOUND"),
         ];
-        let cap = Style::new(12.0, NIGHT).weight(0.2).spread(0.05);
-        let job = Style::new(14.0, PAPER).weight(0.19).spread(0.05);
+        let cap = Style::new(12.0, NIGHT).weight(0.2).light().spread(0.05);
+        let job = Style::new(14.0, PAPER).weight(0.19).light().spread(0.05);
         let gap = 34.0;
         let long = |key: &str, what: &str| {
             self.letters.width(key, &cap) + 31.0 + self.letters.width(what, &job)

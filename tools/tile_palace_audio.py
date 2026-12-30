@@ -141,9 +141,9 @@ def effects():
     drop = in_turn([1.6 * block(300, .2), .9 * THUD, .5 * block(420, .1)], .05)
     save("mended", reverb(in_turn([drop, fanfare], .26), 1.0, .22), .7)
     rng = np.random.default_rng(5)
-    clatter = np.zeros(int(1.5 * RATE))
+    clatter = np.zeros(int(.95 * RATE))
     for k in range(15):
-        start = int((.55 + .055 * k + .03 * rng.random()) * RATE)
+        start = int((.12 + .042 * k + .03 * rng.random()) * RATE)
         knock = block(380 + 260 * rng.random(), .13) * (.45 + .4 * rng.random())
         clatter[start:start + knock.size] += knock
     save("tumble", reverb(fade_out(clatter), .3, .14), .5)

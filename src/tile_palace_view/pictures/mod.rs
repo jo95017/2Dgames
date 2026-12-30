@@ -20,8 +20,8 @@ use crate::tile_palace::WALLS;
 /// How wide a picture is drawn.
 pub const SIDE: f32 = 600.0;
 
-/// Triangles smaller than this, in square units, are left out of the small copy.
-const SPECK: f32 = 7.0;
+/// How wide the small copy is, on the screen.
+pub const SMALL: f32 = 208.0;
 
 struct Picture {
     name: &'static str,
@@ -89,17 +89,23 @@ pub struct Cuts {
 impl Cuts {
     fn new(picture: &Picture) -> Self {
         let square = Vec2::splat(SIDE);
-        let paint = |ink: &mut Ink, moves: bool| {
-            let mut pen = pen(ink, picture.light, vec2(0.0, SIDE), 1.0);
+        let paint = |ink: &mut Ink, wide: f32, moves: bool| {
+            let mut pen = pen(ink, picture.light, vec2(0.0, wide), wide / SIDE);
             (picture.back)(&mut pen);
             if moves {
                 (picture.front)(&mut pen, 0.0);
             }
         };
-        let back = Print::new(1.5, |ink| paint(ink, false)).piece(Vec2::ZERO, square);
-        let whole = Print::new(1.5, |ink| paint(ink, true))
+        let back = Print::new(1.5, |ink| paint(ink, SIDE, false))
             .without_hidden(SIDE)
             .piece(Vec2::ZERO, square);
+        let still = |wide: f32| {
+            Print::new(1.5, |ink| paint(ink, wide, true))
+                .without_hidden(wide)
+                .piece(Vec2::ZERO, Vec2::splat(wide))
+        };
+        // Drawn again at its own size, the small copy has soft edges and no needless detail.
+        let (whole, small) = (still(SIDE), still(SMALL));
         let tiles = [3, 4].map(|side| {
             let size = SIDE / side as f32;
             (0..side * side)
@@ -109,7 +115,6 @@ impl Cuts {
                 })
                 .collect()
         });
-        let small = whole.without_edges(SPECK);
         Self {
             back,
             whole,

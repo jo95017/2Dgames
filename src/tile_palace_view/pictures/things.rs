@@ -15,8 +15,10 @@ use crate::tile_palace_view::palette::{
 pub fn rings(pen: &mut Pen, at: Vec2, first: f32, step: f32, colours: &[Color]) {
     for (k, &colour) in colours.iter().enumerate().rev() {
         let radius = first + step * k as f32;
-        let turn = |i: usize| Vec2::from_angle(TAU * i as f32 / 56.0);
-        let ring: Vec<Vec2> = (0..56).map(|i| at + turn(i) * radius).collect();
+        let shown = radius * pen.place.scale.y;
+        let count = (shown.sqrt() * 3.2).clamp(20.0, 56.0) as usize;
+        let turn = |i: usize| Vec2::from_angle(TAU * i as f32 / count as f32);
+        let ring: Vec<Vec2> = (0..count).map(|i| at + turn(i) * radius).collect();
         pen.flat(&ring, colour);
     }
 }
@@ -325,7 +327,7 @@ pub fn topiary(pen: &mut Pen, at: Vec2, balls: &[f32], leaf: Color) {
     pen.line(&[(at.x, y), (at.x, y + 22.0)], 5.0, WOOD);
     y += 14.0;
     for &size in balls {
-        pen.solid(&pen.oval(vec2(at.x, y + size), Vec2::splat(size)), leaf);
+        pen.bold(&pen.oval(vec2(at.x, y + size), Vec2::splat(size)), leaf);
         y += size * 1.72;
     }
 }

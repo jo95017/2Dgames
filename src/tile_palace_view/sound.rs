@@ -19,7 +19,6 @@ fn pan(world: &World) -> f32 {
 /// `count` numbers the slides, so that no two together sound the same.
 pub fn react(event: &Event, world: &World, count: u32, audio: &mut Audio) {
     match *event {
-        Event::WallStarted => audio.play("tumble", 0.5, 0.0, 1.0),
         Event::Slid { count: tiles, .. } => {
             let name = ["slide1", "slide2", "slide3", "slide4"][count as usize % 4];
             let rate = 1.04 - 0.05 * tiles as f32 + 0.015 * (count % 3) as f32;
@@ -30,14 +29,16 @@ pub fn react(event: &Event, world: &World, count: u32, audio: &mut Audio) {
         Event::Mended { .. } => audio.play("mended", 0.75, 0.0, 1.0),
         Event::TrowelSpent => audio.play("boing", 0.6, 0.7, 1.0),
         // The shell plays the music and the endings.
-        Event::Won | Event::Lost => {}
+        Event::WallStarted | Event::Won | Event::Lost => {}
     }
 }
 
-/// Sounds that come some time after an event. The last step took the time from `before`.
-pub fn follow(world: &World, before: f32, audio: &mut Audio) {
+/// Sounds that come some time after an event. The last step took the time from `before`, and
+/// the tiles of a new shuffle set off at `leave`.
+pub fn follow(world: &World, before: f32, leave: f32, audio: &mut Audio) {
     let due = |at: f32| before < at && world.phase_time >= at;
     match world.phase {
+        Phase::Arriving if due(leave) => audio.play("tumble", 0.5, 0.0, 1.0),
         Phase::Mended => {
             if due(WAKES) {
                 audio.play(LIVES[world.picture()], 0.65, 0.0, 1.0);

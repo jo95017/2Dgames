@@ -84,7 +84,7 @@ pub fn skirt(pen: &mut Pen, pose: &Pose, gown: Color) {
     ]
     .map(|(x, y)| vec2(x, y))
     .to_vec();
-    pen.solid(&bell, gown);
+    pen.bold(&bell, gown);
     let front = [
         (4.0, 102.0),
         (17.0, 102.0),
@@ -139,7 +139,7 @@ pub fn bust(pen: &mut Pen, pose: &Pose, gown: Color, holds: Holds) {
             mirror(pen, pose.hands[0]);
         }
         arm(pen, vec2(20.0, 122.0), pose.hands[0], 1.0, gown);
-        pen.solid(
+        pen.bold(
             &[
                 vec2(-20.0, 136.0),
                 vec2(22.0, 136.0),
@@ -202,7 +202,7 @@ fn arm(pen: &mut Pen, shoulder: Vec2, hand: Vec2, bend: f32, gown: Color) {
 fn mirror(pen: &mut Pen, hand: Vec2) {
     let glass = hand + vec2(7.0, 38.0);
     pen.rope(&[hand - vec2(-2.0, 8.0), glass], |_| 6.0, GILT);
-    pen.solid(&pen.oval(glass, vec2(20.0, 24.0)), GILT);
+    pen.bold(&pen.oval(glass, vec2(20.0, 24.0)), GILT);
     pen.dot(glass, vec2(14.5, 18.5), SAPPHIRE);
     pen.plain(
         &[
@@ -241,10 +241,10 @@ fn complexion(pen: &mut Pen) {
     let tones = pen.lamp.tones(SKIN);
     pen.ink.convex(&face, SKIN);
     let (dusk, dark) = (mix(SKIN, BLUSH, 0.45), mix(tones.shade, BLUSH, 0.3));
-    pen.ink.crescent(&face, -way, 0.24, f32::MAX, dusk);
-    pen.ink.crescent(&face, -way, 0.09, f32::MAX, dark);
-    pen.ink.crescent(&face, way, 0.2, f32::MAX, tones.light);
-    pen.ink.crescent(&face, way, 0.3, 2.6 * size, tones.rim);
+    pen.ink.facet(&face, -way, 0.24, f32::MAX, dusk);
+    pen.ink.facet(&face, -way, 0.09, f32::MAX, dark);
+    pen.ink.facet(&face, way, 0.2, f32::MAX, tones.light);
+    pen.ink.facet(&face, way, 0.3, 2.6 * size, tones.rim);
 }
 
 fn face(pen: &mut Pen, pose: &Pose) {
@@ -329,11 +329,11 @@ fn face(pen: &mut Pen, pose: &Pose) {
 /// A roll of hair seen from its end.
 fn curl(pen: &mut Pen, at: Vec2, size: f32, way: f32) {
     pen.ball(at, vec2(size, size * 0.92), POWDER);
-    let turns = if size * pen.place.scale.y > 13.0 {
-        6
-    } else {
-        4
-    };
+    let shown = size * pen.place.scale.y;
+    if shown < 6.0 {
+        return;
+    }
+    let turns = if shown > 13.0 { 6 } else { 4 };
     let coil: Vec<Vec2> = (0..=turns)
         .map(|k| {
             let t = k as f32 / turns as f32;
@@ -346,7 +346,7 @@ fn curl(pen: &mut Pen, at: Vec2, size: f32, way: f32) {
 
 /// It rises from the origin, at the top of her brow.
 fn wig(pen: &mut Pen, pose: &Pose) {
-    pen.solid(
+    pen.bold(
         &[
             vec2(-33.0, -4.0),
             vec2(-38.0, 14.0),

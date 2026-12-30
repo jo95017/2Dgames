@@ -60,23 +60,26 @@ const ROOMS: [Colours; WALLS] = [
     },
 ];
 
-pub fn all() -> Vec<Print> {
+/// `in_play`, paper that the gauges would cover is left bare.
+pub fn all(in_play: bool) -> Vec<Print> {
     ROOMS
         .iter()
-        .map(|colours| Print::new(1.5, |ink| room(ink, colours)))
+        .map(|colours| Print::new(1.5, |ink| room(ink, colours, in_play)))
         .collect()
 }
 
-fn room(ink: &mut Ink, colours: &Colours) {
+fn room(ink: &mut Ink, colours: &Colours, in_play: bool) {
     ink.rect(-20.0, -20.0, WIDTH + 40.0, HEIGHT + 40.0, colours.paper);
     for row in 0..4 {
         for column in 0..15 {
             let across = 92.0 * column as f32 + if row % 2 == 0 { 0.0 } else { 46.0 };
             // Nobody can see the paper behind the frame.
-            if !(330.0..950.0).contains(&across) {
+            let framed = (330.0..950.0).contains(&across);
+            let beside = (30.0..286.0).contains(&across) || (1_023.0..1_225.0).contains(&across);
+            if !framed && !(in_play && row < 2 && beside) {
                 damask(
                     ink,
-                    vec2(across, 46.0 + 112.0 * row as f32),
+                    vec2(across, 54.0 + 112.0 * row as f32),
                     colours.pattern,
                 );
             }

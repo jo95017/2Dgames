@@ -74,7 +74,7 @@ impl Effects {
     pub fn mended(&mut self, wall: &Wall) {
         self.shake = 0.5;
         let colours = [GOLD, CORAL, MINT, SKY, PAPER, WHITE];
-        for k in 0..70 {
+        for k in 0..50 {
             // Out of the frame on every side.
             let along = self.chance() * 4.0;
             let (side, t) = (along as usize, along.fract());

@@ -322,7 +322,7 @@ fn goose(pen: &mut Pen, at: Vec2, time: f32) {
             );
         }
         wing(pen, vec2(-4.0, 116.0), 0.35 + beat, mix(down, VIOLET, 0.35));
-        pen.solid(
+        pen.bold(
             &[
                 vec2(-92.0, 92.0),
                 vec2(-62.0, 66.0),
@@ -362,7 +362,7 @@ fn goose(pen: &mut Pen, at: Vec2, time: f32) {
                 WINE,
             );
             pen.plain(&[(16.0, -3.0), (36.0, -1.0), (34.0, -6.0)], CORAL);
-            pen.solid(&pen.oval(vec2(0.0, 0.0), vec2(24.0, 20.0)), down);
+            pen.bold(&pen.oval(vec2(0.0, 0.0), vec2(24.0, 20.0)), down);
             pen.dot(vec2(7.0, 5.0), vec2(8.0, 8.4), WHITE);
             pen.dot(vec2(10.0, 4.6), vec2(3.8, 4.6), EYE);
             pen.line(&[(-6.0, 17.0), (17.0, 9.0)], 5.0, EYE);

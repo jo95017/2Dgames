@@ -66,7 +66,7 @@ fn demonstration(ink: &mut Ink, letters: &Lettering, props: &Props, wall: &Wall,
 }
 
 pub fn title(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
-    ink.print(&props.rooms[0]);
+    ink.print(&props.halls[0]);
     let wall = Wall {
         corner: vec2(638.0, 60.0),
         wide: 396.0,
@@ -150,7 +150,7 @@ const HUNG_WIDE: f32 = 376.0;
 
 /// The seventh picture, which nobody expected, is of the tiler.
 pub fn won(ink: &mut Ink, letters: &Lettering, props: &Props, world: &World, age: f32) {
-    ink.print(&props.rooms[3]);
+    ink.print(&props.halls[3]);
     portrait(ink, age);
     frame(ink, HUNG, HUNG_WIDE, 25.0);
     let foot = HUNG + vec2(HUNG_WIDE / 2.0, HUNG_WIDE + 13.0);
@@ -250,7 +250,7 @@ fn portrait(ink: &mut Ink, time: f32) {
 
 /// There is more than one way to deal with a broken wall.
 pub fn lost(ink: &mut Ink, letters: &Lettering, props: &Props, world: &World, age: f32) {
-    ink.print(&props.rooms[1]);
+    ink.print(&props.halls[1]);
     let hung = Wall {
         corner: HUNG,
         wide: HUNG_WIDE,

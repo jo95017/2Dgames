@@ -266,7 +266,7 @@ fn horse(pen: &mut Pen, time: f32) {
         vec2(212.0, -42.0 + paw),
         far,
     );
-    pen.solid(
+    pen.bold(
         &[
             vec2(-32.0, 8.0),
             vec2(-20.0, 38.0),

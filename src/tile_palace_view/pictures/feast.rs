@@ -89,7 +89,7 @@ pub fn back(pen: &mut Pen) {
     pen.rope(&[vec2(482.0, 500.0), vec2(500.0, 500.0)], |_| 24.0, GILT);
     pen.plain(&[(556.0, 510.0), (584.0, 500.0), (556.0, 490.0)], STEEL);
     // Her chair.
-    pen.solid(
+    pen.bold(
         &[
             vec2(214.0, 200.0),
             vec2(206.0, 380.0),
@@ -154,7 +154,7 @@ fn window(pen: &mut Pen, at: Vec2) {
 /// A great-aunt, who has the family nose.
 fn ancestor(pen: &mut Pen, at: Vec2) {
     pen.within(at, 0.0, Vec2::ONE, |pen| {
-        pen.solid(&pen.oval(Vec2::ZERO, vec2(56.0, 66.0)), GILT);
+        pen.bold(&pen.oval(Vec2::ZERO, vec2(56.0, 66.0)), GILT);
         pen.dot(Vec2::ZERO, vec2(45.0, 55.0), VIOLET);
         pen.cut(
             &[
@@ -305,7 +305,7 @@ fn roast(pen: &mut Pen, at: Vec2, time: f32) {
         }
         pen.within(vec2(0.0, jump), 0.0, Vec2::ONE, |pen| {
             let brown = hex(0xd8782c);
-            pen.solid(&pen.oval(vec2(0.0, 34.0), vec2(46.0, 31.0)), brown);
+            pen.bold(&pen.oval(vec2(0.0, 34.0), vec2(46.0, 31.0)), brown);
             for (x, tip) in [(-24.0, -46.0), (26.0, 50.0)] {
                 pen.form(&limb(vec2(x, 28.0), vec2(tip, 56.0), 18.0, 8.0), brown);
                 pen.line(&[(tip, 56.0), (tip * 1.22, 68.0)], 7.0, LINEN);
@@ -322,7 +322,7 @@ fn pie(pen: &mut Pen, at: Vec2, time: f32) {
             &[(-44.0, 22.0), (44.0, 22.0), (34.0, -4.0), (-34.0, -4.0)],
             CORAL,
         );
-        pen.solid(
+        pen.bold(
             &(0..=10)
                 .map(|k| {
                     vec2(0.0, 20.0) + Vec2::from_angle(PI * k as f32 / 10.0) * vec2(50.0, 26.0)
@@ -369,7 +369,7 @@ fn jelly(pen: &mut Pen, at: Vec2, time: f32) {
                 vec2(top + wide * 0.86, (y + high * 0.8) * squash),
                 vec2(lean + wide, y * squash),
             ];
-            pen.solid(&shape, [EMERALD, MINT, EMERALD][k]);
+            pen.bold(&shape, [EMERALD, MINT, EMERALD][k]);
         }
         let tip = vec2(20.0 * wobble, 100.0 * squash);
         pen.ball(tip, vec2(10.0, 10.0), RUBY);
@@ -528,7 +528,7 @@ fn cheese(pen: &mut Pen, at: Vec2, time: f32) {
 
 fn barrel(pen: &mut Pen, at: Vec2) {
     pen.within(at, 0.0, Vec2::ONE, |pen| {
-        pen.solid(
+        pen.bold(
             &[
                 vec2(-38.0, 0.0),
                 vec2(-48.0, 46.0),

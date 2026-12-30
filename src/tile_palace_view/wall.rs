@@ -261,7 +261,10 @@ fn badge(ink: &mut Ink, letters: &Lettering, number: usize, at: Vec2, size: f32)
     };
     ink.convex(&plate(0.0), GOLD);
     ink.convex(&plate(size * 0.09), NIGHT);
-    let style = Style::new(size * 0.52, WHITE).weight(0.21).centred();
+    let style = Style::new(size * 0.52, WHITE)
+        .weight(0.21)
+        .light()
+        .centred();
     let middle = at + vec2(wide / 2.0, size * 0.24);
     letters.write(ink, &number.to_string(), middle, &style);
 }
@@ -375,7 +378,11 @@ pub fn plaque(
     colour: Color,
     size: f32,
 ) {
-    let style = Style::new(size, colour).weight(0.2).spread(0.07).centred();
+    let style = Style::new(size, colour)
+        .weight(0.2)
+        .light()
+        .spread(0.07)
+        .centred();
     let (half, high) = (letters.width(text, &style) / 2.0 + size * 1.5, size * 2.1);
     let plate = |grow: f32| {
         let (w, h) = (half + grow, high / 2.0 + grow);

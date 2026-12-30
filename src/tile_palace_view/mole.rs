@@ -41,7 +41,7 @@ pub fn mole(pen: &mut Pen, pose: &Pose, kit: Kit) {
             });
         }
         arm(pen, vec2(27.0, 78.0), pose.hands[0], 1.0);
-        pen.solid(
+        pen.bold(
             &[
                 vec2(-20.0, 108.0),
                 vec2(22.0, 108.0),
@@ -102,7 +102,7 @@ fn apron(pen: &mut Pen) {
     ] {
         pen.line(&[from, to], 5.0, mix(TEAL, SOOT, 0.25));
     }
-    pen.solid(
+    pen.bold(
         &[
             vec2(-12.0, 90.0),
             vec2(27.0, 90.0),
@@ -161,7 +161,7 @@ pub fn trowel(pen: &mut Pen, bent: bool) {
 }
 
 fn head(pen: &mut Pen, pose: &Pose, kit: Kit) {
-    pen.solid(&pen.oval(Vec2::ZERO, vec2(32.0, 28.0)), VELVET);
+    pen.bold(&pen.oval(Vec2::ZERO, vec2(32.0, 28.0)), VELVET);
     // The mouth is under the snout, so it goes on first.
     let open = matches!(
         pose.mood,
@@ -170,7 +170,7 @@ fn head(pen: &mut Pen, pose: &Pose, kit: Kit) {
     if open {
         mouth(pen, vec2(16.0, -11.0), 10.0, pose, mix(MAUVE, MOUTH, 0.5));
     }
-    pen.solid(&limb(vec2(14.0, 0.0), vec2(43.0, 5.0), 14.0, 8.0), MAUVE);
+    pen.bold(&limb(vec2(14.0, 0.0), vec2(43.0, 5.0), 14.0, 8.0), MAUVE);
     if !open {
         let bend = if pose.mood == Mood::Cross { 5.0 } else { -7.0 };
         let smile = curve(
@@ -190,7 +190,7 @@ fn head(pen: &mut Pen, pose: &Pose, kit: Kit) {
             fade(WHITE, 0.75),
         );
     }
-    pen.solid(&pen.oval(vec2(51.0, 7.0 + twitch), vec2(9.5, 8.5)), PINK);
+    pen.bold(&pen.oval(vec2(51.0, 7.0 + twitch), vec2(9.5, 8.5)), PINK);
 
     // He is as blind as a mole, of course.
     for x in [1.0, 21.0] {
@@ -234,7 +234,7 @@ fn hat(pen: &mut Pen) {
 pub fn bucket(pen: &mut Pen) {
     pen.dot(vec2(0.0, 40.0), vec2(26.0, 9.0), mix(STEEL, SOOT, 0.55));
     pen.ball(vec2(-3.0, 43.0), vec2(19.0, 10.0), PLASTER);
-    pen.solid(
+    pen.bold(
         &[
             vec2(-27.0, 40.0),
             vec2(0.0, 32.0),

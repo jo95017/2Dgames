@@ -56,7 +56,7 @@ pub fn back(pen: &mut Pen) {
 
 fn porthole(pen: &mut Pen, at: Vec2) {
     pen.within(at, 0.0, Vec2::ONE, |pen| {
-        pen.solid(&pen.oval(Vec2::ZERO, vec2(94.0, 94.0)), GILT);
+        pen.bold(&pen.oval(Vec2::ZERO, vec2(94.0, 94.0)), GILT);
         pen.dot(Vec2::ZERO, vec2(78.0, 78.0), NIGHT);
         pen.dot(vec2(-14.0, 14.0), vec2(52.0, 52.0), hex(0x3a2c90));
         pen.dot(vec2(-14.0, 14.0), vec2(38.0, 38.0), hex(0x6a58c8));
@@ -106,7 +106,7 @@ fn shelf(pen: &mut Pen) {
         bottle(pen, 6.0, 15.0, 88.0, RUBY);
         bottle(pen, 42.0, 19.0, 62.0, EMERALD);
         bottle(pen, 82.0, 13.0, 104.0, VIOLET);
-        pen.solid(&pen.oval(vec2(124.0, 22.0), vec2(26.0, 23.0)), AMBER);
+        pen.bold(&pen.oval(vec2(124.0, 22.0), vec2(26.0, 23.0)), AMBER);
         for (x, y) in [(112.0, 26.0), (124.0, 34.0), (134.0, 20.0), (120.0, 12.0)] {
             pen.dot(vec2(x, y), vec2(4.0, 3.4), hex(0xb05a20));
         }
@@ -285,7 +285,7 @@ fn tub(pen: &mut Pen) {
         pen.ball(vec2(x + way * 16.0, 52.0), vec2(18.0, 11.0), GILT);
     }
     let copper = hex(0xf07850);
-    pen.solid(
+    pen.bold(
         &[
             vec2(86.0, 262.0),
             vec2(98.0, 192.0),
@@ -307,7 +307,7 @@ fn tub(pen: &mut Pen) {
         pen.dot(vec2(118.0 + 36.0 * k as f32, 240.0), vec2(4.4, 4.4), GOLD);
     }
     // Her arms, in enamel.
-    pen.solid(
+    pen.bold(
         &[
             vec2(250.0, 216.0),
             vec2(346.0, 216.0),
@@ -350,7 +350,7 @@ fn tub(pen: &mut Pen) {
 fn duck(pen: &mut Pen, at: Vec2, size: f32, time: f32) {
     let rock = 0.14 * (time * 5.0).sin();
     pen.within(at, rock, Vec2::splat(size), |pen| {
-        pen.solid(
+        pen.bold(
             &[
                 vec2(-42.0, 24.0),
                 vec2(-30.0, 2.0),
@@ -363,7 +363,7 @@ fn duck(pen: &mut Pen, at: Vec2, size: f32, time: f32) {
             GOLD,
         );
         pen.ball(vec2(-6.0, 11.0), vec2(17.0, 10.0), mix(GOLD, AMBER, 0.5));
-        pen.solid(&pen.oval(vec2(18.0, 42.0), vec2(21.0, 20.0)), GOLD);
+        pen.bold(&pen.oval(vec2(18.0, 42.0), vec2(21.0, 20.0)), GOLD);
         pen.cut(
             &[(34.0, 46.0), (54.0, 41.0), (52.0, 34.0), (33.0, 34.0)],
             AMBER,
@@ -383,7 +383,7 @@ fn duck(pen: &mut Pen, at: Vec2, size: f32, time: f32) {
 fn ducklings(pen: &mut Pen, time: f32) {
     pen.within(vec2(64.0, 26.0), 0.0, Vec2::ONE, |pen| {
         // A jug of something hot.
-        pen.solid(
+        pen.bold(
             &[
                 vec2(-46.0, 0.0),
                 vec2(-54.0, 40.0),
@@ -434,7 +434,7 @@ fn attendant(pen: &mut Pen, time: f32) {
             vec2(10.0, -2.0),
             vec2(-42.0, 6.0),
         ];
-        pen.solid(&cloth, PINK);
+        pen.bold(&cloth, PINK);
         for (y, colour) in [(20.0, WINE), (30.0, WHITE)] {
             pen.line(&[(-41.0, y), (60.0, y)], 7.0, colour);
         }

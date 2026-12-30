@@ -5,10 +5,12 @@ use std::path::Path;
 use macroquad::math::{Vec2, vec2};
 use retro2d::shared::arcade::{Act, Shell};
 use retro2d::shared::audio::Audio;
+use retro2d::shared::ink::Print;
 use retro2d::shared::keys::{Keys, Way};
+use retro2d::shared::lettering::Lettering;
 use retro2d::shared::options::Options;
 use retro2d::tile_palace::{Cell, Phase, WALLS};
-use retro2d::tile_palace_view::TilePalace;
+use retro2d::tile_palace_view::{Props, TilePalace};
 
 fn on(screen: &str, skill: u8) -> Shell<TilePalace> {
     let options = Options {
@@ -167,13 +169,113 @@ fn a_game_can_be_lost_from_skill_3() {
     }
 }
 
+/// How many corners a frame of play takes, without a window.
+fn corners(game: &TilePalace, letters: &Lettering, props: &Props) -> usize {
+    let scene = Print::new(1.5, |ink| game.draw_scene(ink, letters, props));
+    let front = Print::new(1.5, |ink| game.draw_front(ink, letters, props));
+    scene.corners() + front.corners()
+}
+
+#[test]
+fn no_frame_is_too_much_for_a_raspberry_pi() {
+    let props = TilePalace::props(true);
+    let letters = Lettering::new();
+    for skill in [2, 3, 4, 5] {
+        for wall in 1..=WALLS {
+            let mut worst = [0; 6];
+            // One game goes well, and stops for a hint. In the other each trowel is spent.
+            for hopeless in [false, true] {
+                if hopeless && skill == 2 {
+                    continue;
+                }
+                let mut game = TilePalace::at_wall(skill, 1, wall);
+                let (mut step, mut before) = (0, Phase::Arriving);
+                loop {
+                    let world = game.world();
+                    let phase = world.phase;
+                    let done = match hopeless {
+                        false => phase == Phase::Won || world.number > wall,
+                        true => phase == Phase::Lost && world.phase_time > 1.9,
+                    };
+                    if done {
+                        break;
+                    }
+                    // Long games of plain sliding are looked at now and then.
+                    let every = if phase == Phase::Sliding && world.hint.is_none() {
+                        11
+                    } else {
+                        3
+                    };
+                    if step % every == 0 || phase != before {
+                        let kind = match phase {
+                            Phase::Sliding if world.hint.is_some() => 2,
+                            Phase::Arriving => 0,
+                            Phase::Sliding => 1,
+                            Phase::Mended | Phase::Won => 3,
+                            Phase::Spent => 4,
+                            Phase::Lost => 5,
+                        };
+                        worst[kind] = worst[kind].max(corners(&game, &letters, &props));
+                    }
+                    before = phase;
+                    let keys = match phase {
+                        Phase::Sliding if hopeless => press([Way::Up, Way::Down][step % 2]),
+                        Phase::Sliding if world.phase_time < 1.0 => h(),
+                        _ => game.autopilot(),
+                    };
+                    game.play(&keys, 1, &mut Audio::silent());
+                    step += 1;
+                }
+            }
+            let most = worst.into_iter().max().unwrap();
+            assert!(most <= 40_000, "skill {skill}, wall {wall}: {worst:?}");
+        }
+    }
+}
+
+/// The shell adds its menu or its strip for signing, so there must be room to spare.
+#[test]
+fn nor_is_the_title_or_an_ending() {
+    let props = TilePalace::props(true);
+    let letters = Lettering::new();
+    // Long enough for two pictures to be shown on the title.
+    for k in 0..90 {
+        let time = 0.2 * k as f32;
+        let title = Print::new(1.5, |ink| {
+            TilePalace::draw_title(ink, &letters, &props, time);
+        });
+        assert!(
+            title.corners() <= 38_000,
+            "title at {time}: {}",
+            title.corners()
+        );
+    }
+    for screen in ["won", "lost"] {
+        let shell = on(screen, 3);
+        for k in 0..20 {
+            let age = 0.2 * k as f32;
+            let end = Print::new(1.5, |ink| {
+                shell.act().draw_end(ink, &letters, &props, age);
+            });
+            assert!(
+                end.corners() <= 38_000,
+                "{screen} at {age}: {}",
+                end.corners()
+            );
+        }
+    }
+}
+
 #[test]
 fn there_is_a_picture_and_a_room_for_every_wall() {
     let props = TilePalace::props(true);
     assert_eq!((props.cuts.len(), props.rooms.len()), (WALLS, WALLS));
     for (k, cuts) in props.cuts.iter().enumerate() {
         let corners = cuts.whole().corners();
-        assert!((3_000..13_000).contains(&corners), "picture {k}: {corners}");
+        assert!(
+            (3_000..=12_000).contains(&corners),
+            "picture {k}: {corners}"
+        );
     }
 }
 

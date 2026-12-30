@@ -306,7 +306,7 @@ fn envelope(pen: &mut Pen) {
         pen.dot(a, vec2(5.0, 5.0), GILT);
     }
     pen.dot(vec2(0.0, 52.0), vec2(56.0, 56.0), mix(NIGHT, SOOT, 0.2));
-    pen.solid(&pen.oval(vec2(0.0, 54.0), vec2(52.0, 52.0)), GILT);
+    pen.bold(&pen.oval(vec2(0.0, 54.0), vec2(52.0, 52.0)), GILT);
     pen.dot(vec2(0.0, 54.0), vec2(42.0, 42.0), VIOLET);
     pen.within(vec2(0.0, 40.0), 0.0, Vec2::splat(1.35), crown);
     let neck = [
@@ -319,7 +319,7 @@ fn envelope(pen: &mut Pen) {
 }
 
 fn basket(pen: &mut Pen) {
-    pen.solid(
+    pen.bold(
         &[
             vec2(-52.0, -230.0),
             vec2(52.0, -230.0),

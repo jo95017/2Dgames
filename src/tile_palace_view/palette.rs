@@ -55,6 +55,9 @@ pub const COOL: Light = Light {
     shade: hex(0x5a50b8),
 };
 
+/// Whatever is smaller than this on the screen is left out.
+const SPECK: f32 = 2.2;
+
 /// A pen that draws upwards from `at`, at any size.
 pub fn pen(ink: &mut Ink, light: Light, at: Vec2, size: f32) -> Pen<'_> {
     Pen {
@@ -77,6 +80,8 @@ pub trait Nest {
     /// A solid thing: its colour, a shade, and a rim. A small one is spared what would not be
     /// seen on it.
     fn form(&mut self, points: &[Vec2], colour: Color);
+    /// The same in five tones, if it is large enough to show them.
+    fn bold(&mut self, points: &[Vec2], colour: Color);
     /// The same with no light on it.
     fn plain(&mut self, points: &[(f32, f32)], colour: Color);
     fn ball(&mut self, at: Vec2, radii: Vec2, colour: Color);
@@ -88,6 +93,16 @@ pub trait Nest {
 
 pub fn spots(points: &[(f32, f32)]) -> Vec<Vec2> {
     points.iter().map(|&(x, y)| vec2(x, y)).collect()
+}
+
+/// How wide or high something is, whichever is more.
+fn extent(points: &[Vec2]) -> f32 {
+    let (low, high) = points
+        .iter()
+        .fold((points[0], points[0]), |(low, high), &at| {
+            (low.min(at), high.max(at))
+        });
+    (high - low).max_element()
 }
 
 /// Points round an ellipse. A picture holds hundreds, so each has as few as it can.
@@ -117,23 +132,29 @@ impl Nest for Pen<'_> {
         self.form(&spots(points), colour);
     }
 
+    fn bold(&mut self, points: &[Vec2], colour: Color) {
+        if extent(&self.all(points)) > 45.0 {
+            self.solid(points, colour);
+        } else {
+            self.form(points, colour);
+        }
+    }
+
     fn form(&mut self, points: &[Vec2], colour: Color) {
         let points = self.all(points);
-        let (low, high) = points
-            .iter()
-            .fold((points[0], points[0]), |(low, high), &at| {
-                (low.min(at), high.max(at))
-            });
-        let size = (high - low).max_element();
+        let size = extent(&points);
+        if size < SPECK {
+            return;
+        }
         let tones = self.lamp.tones(colour);
         let way = self.lamp.way;
         self.ink.convex(&points, tones.base);
-        if size > 11.0 {
+        if size > 12.0 {
             let ink = &mut self.ink;
-            ink.crescent(&points, -way, 0.42, f32::MAX, tones.shade);
+            ink.facet(&points, -way, 0.42, f32::MAX, tones.shade);
         }
         if size > 27.0 {
-            self.ink.crescent(&points, way, 0.3, 2.6, tones.rim);
+            self.ink.facet(&points, way, 0.3, 2.6, tones.rim);
         }
     }
 
@@ -148,6 +169,9 @@ impl Nest for Pen<'_> {
 
     fn dot(&mut self, at: Vec2, radii: Vec2, colour: Color) {
         let size = radii.max_element() * self.place.scale.y;
+        if size * 2.0 < SPECK {
+            return;
+        }
         self.flat(&round(at, radii, size), colour);
     }
 
@@ -157,6 +181,11 @@ impl Nest for Pen<'_> {
 
     fn rope(&mut self, points: &[Vec2], width: impl Fn(f32) -> f32, colour: Color) {
         let tones = self.lamp.tones(colour);
+        if width(0.5) * self.place.scale.y < 5.0 {
+            // Too thin to have two sides.
+            self.ribbon(points, &width, mix(colour, tones.shade, 0.25));
+            return;
+        }
         self.ribbon(points, &width, mix(colour, tones.shade, 0.75));
         let facing = self.place.scale.x.signum();
         let way = vec2(self.lamp.way.x * facing, -self.lamp.way.y);

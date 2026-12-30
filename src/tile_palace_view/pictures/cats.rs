@@ -163,7 +163,7 @@ fn throne(pen: &mut Pen) {
             vec2(0.0, 220.0) + Vec2::from_angle(turn) * vec2(122.0, 120.0)
         }));
         shell.push(vec2(116.0, 200.0));
-        pen.solid(&shell, GILT);
+        pen.bold(&shell, GILT);
         let inner: Vec<Vec2> = shell
             .iter()
             .map(|&at| (at - vec2(0.0, 160.0)) * vec2(0.86, 0.88) + vec2(0.0, 160.0))
@@ -259,7 +259,7 @@ fn arms(pen: &mut Pen) {
                 &[(-9.0, 14.0), (-7.0, 132.0), (10.0, 132.0), (12.0, 14.0)],
                 WINE,
             );
-            pen.solid(&pen.oval(vec2(2.0, 150.0), vec2(31.0, 16.0)), GILT);
+            pen.bold(&pen.oval(vec2(2.0, 150.0), vec2(31.0, 16.0)), GILT);
         });
     }
 }
@@ -294,7 +294,7 @@ fn floor(pen: &mut Pen, time: f32) {
     let wool = vec2(238.0 + roll, 34.0);
     let strand = curve(wool, vec2(150.0, -20.0), vec2(118.0, 34.0), 7);
     pen.ribbon(&strand, |_| 3.4, CORAL);
-    pen.solid(&pen.oval(wool, vec2(27.0, 27.0)), CORAL);
+    pen.bold(&pen.oval(wool, vec2(27.0, 27.0)), CORAL);
     pen.within(wool, -roll / 27.0, Vec2::ONE, |pen| {
         for k in 0..3 {
             let k = k as f32;
@@ -323,7 +323,7 @@ fn floor(pen: &mut Pen, time: f32) {
             time,
         );
     });
-    pen.solid(
+    pen.bold(
         &[
             vec2(446.0, 12.0),
             vec2(444.0, 52.0),

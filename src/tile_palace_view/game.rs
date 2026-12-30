@@ -36,14 +36,19 @@ const CURTAIN: f32 = 0.42;
 const AFTER_MENDING: f32 = 3.4 - CURTAIN;
 const AFTER_ENDING: f32 = 2.0 - CURTAIN;
 
+/// They open faster on a new wall, to leave time to see the whole picture.
+const UNVEILED: f32 = 0.3;
+
 /// When the tiles leave a new wall, and how long they take.
-const LEAVE: f32 = 0.55;
-const FLIGHT: f32 = 0.95;
+const LEAVE: f32 = 0.95;
+const FLIGHT: f32 = 0.6;
 
 /// Everything that is drawn once and kept.
 pub struct Props {
     pub cuts: Vec<Cuts>,
+    /// Behind the walls in play, and behind the title and the endings.
     pub rooms: Vec<Print>,
+    pub halls: Vec<Print>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -173,7 +178,7 @@ impl TilePalace {
             }
         }
         if self.world.phase == phase {
-            sound::follow(&self.world, before, audio);
+            sound::follow(&self.world, before, self.leave(), audio);
             let landed = before < SPLAT && self.world.phase_time >= SPLAT;
             if phase == Phase::Spent && landed {
                 self.effects.splat(WIG);
@@ -196,6 +201,7 @@ impl TilePalace {
         if self.fresh { LEAVE } else { 0.1 }
     }
 
+    /// The tiles or the living picture, in their frame.
     fn draw_wall(&self, ink: &mut Ink, letters: &Lettering, cuts: &Cuts) {
         let world = &self.world;
         let wall = self.wall();
@@ -207,6 +213,7 @@ impl TilePalace {
         };
         if gone >= 0.0 {
             cuts.alive(ink, world.picture(), wall.corner, wall.wide, gone);
+            frame(ink, wall.corner, wall.wide, wall::FRAME);
             return;
         }
 
@@ -236,8 +243,11 @@ impl TilePalace {
             .map(place);
         let arriving = world.phase == Phase::Arriving;
         let share = (world.phase_time - self.leave()) / FLIGHT;
-        // Those that fly go over those that wait.
+        // Those that are lifted go over the rest, and over the frame.
         for airborne in [false, true] {
+            if airborne {
+                frame(ink, wall.corner, wall.wide, wall::FRAME);
+            }
             for (home, &at) in self.tiles.at.iter().enumerate().take(last) {
                 let t = flight(home, last + 1, share);
                 let lift = if arriving {
@@ -317,7 +327,8 @@ impl Act for TilePalace {
     fn props(_testing: bool) -> Props {
         Props {
             cuts: Cuts::all(),
-            rooms: room::all(),
+            rooms: room::all(true),
+            halls: room::all(false),
         }
     }
 
@@ -383,7 +394,6 @@ impl Act for TilePalace {
         let wall = self.wall();
         ink.print(&props.rooms[picture]);
         self.draw_wall(ink, letters, &props.cuts[picture]);
-        frame(ink, wall.corner, wall.wide, wall::FRAME);
         let mended = matches!(world.phase, Phase::Mended | Phase::Won);
         let points = format!("MENDED! +{}", self.won_here);
         let (text, colour) = match world.phase {
@@ -408,7 +418,7 @@ impl Act for TilePalace {
         .draw(ink, &props.cuts[world.picture()]);
         self.effects.draw(ink);
         let shut = match world.phase {
-            Phase::Arriving if self.fresh && world.number > 1 => 1.0 - world.phase_time / CURTAIN,
+            Phase::Arriving if self.fresh && world.number > 1 => 1.0 - world.phase_time / UNVEILED,
             Phase::Mended if world.number < WALLS => (world.phase_time - AFTER_MENDING) / CURTAIN,
             Phase::Won | Phase::Lost => (world.phase_time - AFTER_ENDING) / CURTAIN,
             _ => 0.0,
