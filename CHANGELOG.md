@@ -82,3 +82,5 @@
   0.1.1 in none.
 - Castle Cannon: fire pumpkins at an ogre's eight cardboard castles by setting an angle and a
   power. Not released yet.
+- Legion Bridge: answer sums to build six Roman bridges, with barbarians after the legion's
+  lunch. Not released yet.

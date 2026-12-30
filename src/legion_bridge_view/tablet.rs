@@ -7,7 +7,10 @@ use macroquad::prelude::Color;
 use super::folk::Cast;
 use super::land::FLOOR;
 use super::model::{Lamp, oval};
-use super::palette::{BLUSH, GOLD, LEAF, LEATHER, PAPER, RED, SOOT, TEAL, WHITE, palette};
+use super::palette::{
+    CORAL, EMERALD, GOLD, LEAF, LEATHER, MINT, NIGHT, PAPER, RED, RUBY, SAPPHIRE, SKY, SOOT, WHITE,
+    palette,
+};
 use super::poster::{button, panel, pressed, raised};
 use crate::legion_bridge::{BRIDGES, Count, Input, NUMERALS, Phase, RIVERS, World};
 use crate::shared::ink::{Ink, fade, mix};
@@ -117,7 +120,7 @@ impl Tablet<'_> {
                 fade(light, 0.4 * self.flash),
             );
         }
-        let paper = mix(PAPER, light, 0.4 * self.flash);
+        let paper = mix(NIGHT, light, 0.4 * self.flash);
         // Wrong answers shake it.
         let jolt = if missed {
             9.0 * self.flash * (self.time * 60.0).sin()
@@ -129,26 +132,26 @@ impl Tablet<'_> {
         match world.phase {
             Phase::Arriving => {
                 let river = format!("THE {}", RIVERS[world.bridge - 1]);
-                self.line(ink, &river, 548.0, 64.0, RED);
+                self.line(ink, &river, 548.0, 64.0, CORAL);
                 let which = format!("BRIDGE {} OF {BRIDGES}", world.bridge);
-                self.line(ink, &which, 638.0, 24.0, SOOT);
+                self.line(ink, &which, 638.0, 24.0, PAPER);
             }
             Phase::Asking | Phase::Showing => self.sum(ink),
             Phase::Raid if world.is_last() => {
-                self.line(ink, "THE LAST LUNCH", 548.0, 52.0, RED);
-                self.line(ink, "IS GONE", 624.0, 40.0, SOOT);
+                self.line(ink, "THE LAST LUNCH", 548.0, 52.0, CORAL);
+                self.line(ink, "IS GONE", 624.0, 40.0, PAPER);
             }
             Phase::Raid => {
-                self.line(ink, "LUNCH THIEVES!", 548.0, 52.0, RED);
-                self.line(ink, "THE BRIDGE STARTS AGAIN", 630.0, 26.0, SOOT);
+                self.line(ink, "LUNCH THIEVES!", 548.0, 52.0, CORAL);
+                self.line(ink, "THE BRIDGE STARTS AGAIN", 630.0, 26.0, PAPER);
             }
             Phase::Crossing => {
-                self.line(ink, "BRIDGE BUILT!", 548.0, 60.0, LEAF);
-                self.line(ink, "FORWARD MARCH", 636.0, 26.0, SOOT);
+                self.line(ink, "BRIDGE BUILT!", 548.0, 60.0, MINT);
+                self.line(ink, "FORWARD MARCH", 636.0, 26.0, PAPER);
             }
             Phase::Bonus | Phase::Reading => self.numeral(ink),
-            Phase::Won => self.line(ink, "EVERY RIVER CROSSED!", 580.0, 50.0, LEAF),
-            Phase::Lost => self.line(ink, "THE MARCH IS OVER", 580.0, 50.0, SOOT),
+            Phase::Won => self.line(ink, "EVERY RIVER CROSSED!", 580.0, 50.0, MINT),
+            Phase::Lost => self.line(ink, "THE MARCH IS OVER", 580.0, 50.0, PAPER),
         }
         self.pad(ink);
     }
@@ -167,15 +170,15 @@ impl Tablet<'_> {
         let (inside, colour) = if shown {
             (
                 answer.to_string(),
-                if world.was_right() { LEAF } else { TEAL },
+                if world.was_right() { MINT } else { SKY },
             )
         } else if world.typed().is_empty() {
-            ("?".to_owned(), mix(RED, PAPER, 0.12))
+            ("?".to_owned(), GOLD)
         } else {
-            (world.typed().to_owned(), RED)
+            (world.typed().to_owned(), GOLD)
         };
         let (before, after) = text.split_once('?').unwrap_or((text, ""));
-        let mut style = Style::new(size, SOOT).weight(0.17).spread(0.02);
+        let mut style = Style::new(size, PAPER).weight(0.17).spread(0.02);
         let whole = |style: &Style| {
             self.letters
                 .width(&format!("{before}{inside}{after}"), style)
@@ -184,12 +187,12 @@ impl Tablet<'_> {
 
         let gap = style.size * (0.14 + style.spread);
         let mut x = MIDDLE - whole(&style) / 2.0;
-        for (part, colour) in [(before, SOOT), (&inside, colour), (after, SOOT)] {
+        for (part, colour) in [(before, PAPER), (&inside, colour), (after, PAPER)] {
             if part.is_empty() {
                 continue;
             }
             let wide = self.letters.width(part, &style);
-            if colour != SOOT {
+            if colour != PAPER {
                 let blink = 0.6 + 0.4 * (self.time * 5.0).sin();
                 let clear = if shown { 1.0 } else { blink };
                 ink.rect(
@@ -197,7 +200,7 @@ impl Tablet<'_> {
                     y - 12.0,
                     wide + 16.0,
                     style.size + 24.0,
-                    fade(GOLD, 0.3),
+                    fade(GOLD, 0.2),
                 );
                 ink.rect(
                     x - 8.0,
@@ -213,7 +216,7 @@ impl Tablet<'_> {
         }
         if shown && !world.was_right() {
             let said = format!("YOU SAID {}", world.sent);
-            self.line(ink, &said, 664.0, 18.0, mix(SOOT, PAPER, 0.25));
+            self.line(ink, &said, 664.0, 18.0, mix(PAPER, NIGHT, 0.25));
         }
     }
 
@@ -245,7 +248,7 @@ impl Tablet<'_> {
             if gone {
                 for way in [-1.0, 1.0] {
                     let arm = vec2(15.0, 15.0 * way);
-                    ink.line(at - arm, at + arm, 5.0, SOOT);
+                    ink.line(at - arm, at + arm, 5.0, PAPER);
                 }
             }
         }
@@ -257,10 +260,10 @@ impl Tablet<'_> {
         };
         for k in 0..NUMERALS {
             let read = k < self.world.numerals_read();
-            let paint = if read { TEAL } else { mix(PAPER, SOOT, 0.2) };
+            let paint = if read { MINT } else { mix(NIGHT, PAPER, 0.25) };
             ink.circle(vec2(CORNER.x + 50.0, 578.0 + 26.0 * k as f32), 7.0, paint);
         }
-        self.line(ink, &numeral.text, 526.0, 50.0, RED);
+        self.line(ink, &numeral.text, 526.0, 50.0, CORAL);
         self.filled(ink, "= ?", 594.0, 40.0, numeral.value);
         if self.world.phase == Phase::Bonus {
             // What each letter stands for, as far as this skill goes.
@@ -279,7 +282,7 @@ impl Tablet<'_> {
                 .filter(|(_, value)| *value <= most)
                 .map(|(letter, value)| format!("{letter} {value}"))
                 .collect();
-            self.line(ink, &words.join("   "), 660.0, 19.0, mix(SOOT, PAPER, 0.2));
+            self.line(ink, &words.join("   "), 660.0, 19.0, mix(PAPER, NIGHT, 0.2));
         }
     }
 
@@ -289,21 +292,21 @@ impl Tablet<'_> {
         for (index, key) in KEYS.iter().enumerate() {
             let at = corner(index);
             let (text, colour) = match key {
-                Key::Digit(digit) => (digit.to_string(), PAPER),
-                Key::Rub => ("RUB".to_owned(), BLUSH),
-                Key::Go => ("GO".to_owned(), GOLD),
+                Key::Digit(digit) => (digit.to_string(), SAPPHIRE),
+                Key::Rub => ("RUB".to_owned(), RUBY),
+                Key::Go => ("GO".to_owned(), EMERALD),
             };
             let last = self.world.typed().bytes().last();
             let pressed = just && matches!(key, Key::Digit(d) if last == Some(b'0' + d));
             let down = if pressed { 4.0 } else { 0.0 };
             let lit = if over == Some(index) {
-                mix(colour, WHITE, 0.6)
+                mix(colour, WHITE, 0.3)
             } else {
                 colour
             };
             button(ink, at, KEY, lit, pressed);
             let size = if text.len() > 1 { 20.0 } else { 30.0 };
-            let style = Style::new(size, SOOT).weight(0.19).centred();
+            let style = Style::new(size, WHITE).weight(0.19).centred();
             let top = at + vec2(KEY.x / 2.0, (KEY.y - size) / 2.0 + down);
             self.letters.write(ink, &text, top, &style);
         }
@@ -354,7 +357,7 @@ impl Tablet<'_> {
 /// An apple to count. One that is taken away is only a mark on the paper.
 fn apple(ink: &mut Ink, at: Vec2, colour: Color, gone: bool) {
     if gone {
-        ink.circle(at + vec2(0.0, 1.0), 15.0, mix(PAPER, colour, 0.3));
+        ink.circle(at + vec2(0.0, 1.0), 15.0, mix(NIGHT, colour, 0.35));
         return;
     }
     let lamp = Lamp::at(palette(1).light, at.x);

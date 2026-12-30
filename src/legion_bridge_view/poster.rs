@@ -3,7 +3,7 @@
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
-use super::palette::{GOLD, PAPER, SOOT, WHITE};
+use super::palette::{GOLD, NIGHT, SOOT, WHITE};
 use crate::shared::ink::{Ink, fade, mix};
 use crate::shared::lettering::{Lettering, Style};
 
@@ -28,7 +28,7 @@ pub fn raised(
     letters.write(ink, text, at, style);
 }
 
-/// A panel of paper in a gold frame, with a hard shadow. Its corners are cut off.
+/// A panel in a gold frame, with a hard shadow. Its corners are cut off.
 pub fn panel(ink: &mut Ink, corner: Vec2, size: Vec2, paper: Color) {
     let cut = |inset: f32, notch: f32| {
         let (a, b) = (
@@ -54,7 +54,7 @@ pub fn panel(ink: &mut Ink, corner: Vec2, size: Vec2, paper: Color) {
     ink.crescent(&frame, vec2(0.6, 0.8), 1.0, 3.4, mix(GOLD, SOOT, 0.4));
     ink.convex(&cut(6.0, 13.0), SOOT);
     ink.convex(&cut(8.5, 12.0), paper);
-    ink.stroke(&cut(14.0, 10.0), 1.8, mix(paper, SOOT, 0.35), true);
+    ink.stroke(&cut(14.0, 10.0), 1.8, mix(paper, GOLD, 0.35), true);
 }
 
 /// A button that stands up from the wall, or is pushed into it.
@@ -106,7 +106,7 @@ pub fn chip(ink: &mut Ink, at: Vec2, size: f32, colour: Color) {
     );
 }
 
-/// The colour of words in shadow on paper.
+/// The colour of words in shadow on a panel.
 pub fn pressed() -> Color {
-    mix(PAPER, SOOT, 0.22)
+    mix(NIGHT, SOOT, 0.75)
 }

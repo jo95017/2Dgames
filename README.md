@@ -15,6 +15,7 @@ Pi 5. They are native programs, not browser games.
 | **Playground Tag**: gather marbles in the playground while somebody else is it | Released |
 | **Moon Guard**: hold off marching rows of invaders, then their mothership | Released |
 | **Castle Cannon**: set the angle and the power, and knock down an ogre's cardboard castles | Built, not released |
+| **Legion Bridge**: answer sums to build six Roman bridges before the barbarians pinch the lunch | Built, not released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
@@ -64,7 +65,7 @@ cargo run --release --bin storm-petrel -- --help
 ```
 
 Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`,
-`brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard` or `castle-cannon`. Each has five
+`brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard`, `castle-cannon` or `legion-bridge`. Each has five
 skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
 player of 6 or 7. P or Esc pauses, M mutes and F11 fills the screen, except where a game
 below says otherwise.
@@ -232,6 +233,28 @@ brings a castle down.
   its flight.
 - **Skills:** skill 1 has big flags, no wind and dots showing the start of the flight. Wind
   starts at skill 2, stone walls at skill 3, and flags that ride up and down at skill 4.
+
+### Legion Bridge
+
+A legion has six rivers to cross, from the Tiber to the Tyne. Each right answer lays a stone, and
+ten stones make a bridge.
+
+| Key | Action |
+|-----|--------|
+| 0 to 9 | Type the answer |
+| Enter | Send it |
+| Backspace | Rub out |
+| Mouse | Click the numbers, RUB and GO |
+
+- **A wrong answer:** no stone is laid and the barbarians come a step nearer. The right answer is
+  shown, and the sum comes back later on the same bridge.
+- **Lunch:** barbarians who get all the way pinch the picnic. That costs a spare lunch, and the
+  bridge starts again. The game ends when there are none left.
+- **A finished bridge:** the legion marches over, and three Roman numerals are worth extra points.
+- **Skills:** skill 1 adds and takes away up to 10, with apples to count. Skill 2 goes up to 20 and
+  starts the times tables. Skill 3 goes up to 100, skill 4 has every table to 12 and division, and
+  skill 5 has missing numbers and two steps. There is no clock below skill 3; from there on the
+  barbarians also creep closer by themselves.
 
 ### Checking pictures and speed
 

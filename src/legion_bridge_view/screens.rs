@@ -6,7 +6,7 @@ use macroquad::prelude::Color;
 use super::folk::{Cast, Gait, Pose};
 use super::land::{Atlas, GROUND};
 use super::model::{Light, Pen};
-use super::palette::{GOLD, LEAF, PAPER, RED, SOOT, TEAL, WHITE, palette};
+use super::palette::{CORAL, GOLD, LEAF, NIGHT, PAPER, RED, SKY, SOOT, TEAL, WHITE, palette};
 use super::poster::{chip, panel, pressed, raised};
 use super::romans::{self, Kind};
 use super::tablet::wall;
@@ -71,7 +71,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, atlas: &Atlas, time: f32) {
     });
     cast.lunch(ink, vec2(1_190.0, 628.0), 2.1);
 
-    for (text, y, colour) in [("LEGION", 44.0, WHITE), ("BRIDGE", 166.0, WHITE)] {
+    for (text, y, colour) in [("LEGION", 44.0, GOLD), ("BRIDGE", 166.0, WHITE)] {
         let style = Style::new(104.0, colour).weight(0.215).spread(0.02);
         raised(ink, letters, text, vec2(54.0, y), &style, SOOT);
     }
@@ -116,25 +116,30 @@ pub fn won(ink: &mut Ink, letters: &Lettering, atlas: &Atlas, world: &World, age
         chip(ink, vec2(x, -20.0 + 650.0 * fall), 12.0, colour);
     }
 
-    panel(ink, ROLL, ROLL_SIZE, PAPER);
+    panel(ink, ROLL, ROLL_SIZE, NIGHT);
     let shown = (world.score as f32 * (age / 1.4).min(1.0)) as u32;
     lines(
         ink,
         letters,
         ROLL_MIDDLE,
         &[
-            ("ALL RIVERS", 96.0, 48.0, RED),
-            ("CROSSED", 164.0, 48.0, RED),
-            ("LUNCH FOR EVERYONE", 246.0, 22.0, SOOT),
-            ("SCORE", 310.0, 18.0, TEAL),
-            (&shown.to_string(), 340.0, 56.0, SOOT),
+            ("ALL RIVERS", 96.0, 48.0, CORAL),
+            ("CROSSED", 164.0, 48.0, CORAL),
+            ("LUNCH FOR EVERYONE", 246.0, 22.0, PAPER),
+            ("SCORE", 310.0, 18.0, SKY),
+            (&shown.to_string(), 340.0, 56.0, PAPER),
             (
                 &format!("LONGEST RUN {}", world.best_run),
                 436.0,
                 22.0,
-                SOOT,
+                PAPER,
             ),
-            (&format!("LUNCHES LEFT {}", world.spares), 476.0, 22.0, SOOT),
+            (
+                &format!("LUNCHES LEFT {}", world.spares),
+                476.0,
+                22.0,
+                PAPER,
+            ),
         ],
     );
 }
@@ -156,29 +161,29 @@ pub fn lost(ink: &mut Ink, letters: &Lettering, atlas: &Atlas, world: &World, ag
         cast.lunch(ink, at + vec2(58.0, 12.0), 0.85);
     }
     wall(ink, world.bridge);
-    panel(ink, ROLL, ROLL_SIZE, PAPER);
+    panel(ink, ROLL, ROLL_SIZE, NIGHT);
     let river = format!("THE {} IS NEXT", RIVERS[world.bridge - 1]);
     lines(
         ink,
         letters,
         ROLL_MIDDLE,
         &[
-            ("GOOD", 96.0, 50.0, RED),
-            ("MARCHING", 164.0, 50.0, RED),
+            ("GOOD", 96.0, 50.0, CORAL),
+            ("MARCHING", 164.0, 50.0, CORAL),
             (
                 &format!("BRIDGES {} OF {BRIDGES}", world.bridge - 1),
                 254.0,
                 22.0,
-                SOOT,
+                PAPER,
             ),
-            (&river, 292.0, 22.0, SOOT),
-            ("SCORE", 352.0, 18.0, TEAL),
-            (&world.score.to_string(), 382.0, 56.0, SOOT),
+            (&river, 292.0, 22.0, PAPER),
+            ("SCORE", 352.0, 18.0, SKY),
+            (&world.score.to_string(), 382.0, 56.0, PAPER),
             (
                 &format!("LONGEST RUN {}", world.best_run),
                 474.0,
                 22.0,
-                SOOT,
+                PAPER,
             ),
         ],
     );

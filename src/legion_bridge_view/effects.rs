@@ -7,7 +7,7 @@ use macroquad::prelude::Color;
 
 use super::bridge::stone_at;
 use super::palette::{GOLD, PAPER, RED, SOOT, TEAL, WHITE};
-use super::poster::{chip, raised};
+use super::poster::chip;
 use crate::legion_bridge::Event;
 use crate::shared::ink::{Ink, fade, mix};
 use crate::shared::lettering::{Lettering, Style};
@@ -172,8 +172,11 @@ impl Effects {
         for words in &self.words {
             let clear = ((1.5 - words.age) * 2.0).min(1.0);
             let at = words.at - vec2(0.0, 34.0 * words.age);
-            let style = Style::new(42.0, fade(WHITE, clear)).weight(0.22).centred();
-            raised(ink, letters, &words.text, at, &style, fade(SOOT, clear));
+            // A dark edge all round keeps them clear of any sky.
+            let edge = Style::new(42.0, fade(SOOT, clear)).weight(0.38).centred();
+            letters.write(ink, &words.text, at, &edge);
+            let style = Style::new(42.0, fade(GOLD, clear)).weight(0.2).centred();
+            letters.write(ink, &words.text, at, &style);
         }
     }
 }

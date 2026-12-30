@@ -25,7 +25,7 @@ use crate::shared::stage::STEP;
 /// when he is as far off as can be.
 const BASKET: f32 = 262.0;
 const REACHED: f32 = 186.0;
-const DISTANT: f32 = 36.0;
+const DISTANT: f32 = 72.0;
 
 const LEGION: usize = 3;
 const BARBARIANS: usize = 4;
