@@ -9,3 +9,4 @@
 | [FDR-005](FDR-005-gem-drop.md) | Gem Drop | Active | 2026-12-29 |
 | [FDR-006](FDR-006-word-rocket.md) | Word Rocket | Active | 2026-12-29 |
 | [FDR-007](FDR-007-storm-petrel.md) | Storm Petrel | Active | 2026-12-29 |
+| [FDR-008](FDR-008-castle-cannon.md) | Castle Cannon | Active | 2026-12-30 |

@@ -14,6 +14,7 @@ Pi 5. They are native programs, not browser games.
 | **Gem Drop**: swap gems to line them up, and win back the jewels of a crown | Released |
 | **Playground Tag**: gather marbles in the playground while somebody else is it | Released |
 | **Moon Guard**: hold off marching rows of invaders, then their mothership | Released |
+| **Castle Cannon**: set the angle and the power, and knock down an ogre's cardboard castles | Built, not released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
@@ -63,7 +64,7 @@ cargo run --release --bin storm-petrel -- --help
 ```
 
 Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`,
-`brick-bounce`, `gem-drop`, `playground-tag` or `moon-guard`. Each has five
+`brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard` or `castle-cannon`. Each has five
 skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
 player of 6 or 7. P or Esc pauses, M mutes and F11 fills the screen, except where a game
 below says otherwise.
@@ -210,6 +211,27 @@ Defend a moon base from eight waves of invaders and then their mothership.
 - **The bonus ship:** shoot it for the power it carries: a double shot, whole shields, a slow
   march or a spare cannon. No more than five come in a wave.
 - **From skill 3:** hawks leave the line and dive at you, after a warning.
+
+### Castle Cannon
+
+Fire pumpkins at eight cardboard castles, each across a different landscape. A hit on the flag
+brings a castle down.
+
+| Key | Action |
+|-----|--------|
+| Up and down arrows, or W and S | Angle. A tap is one degree |
+| Left and right arrows, or A and D | Power |
+| Space or Enter | Fire |
+| Mouse | Hold the button anywhere, pull back, and let go |
+
+- **The last path:** it stays on screen, and red marks show how that shot was aimed, so change
+  a little and try again. The same angle, power and wind always give the same shot.
+- **Pumpkins:** each castle allows a set number. If they run out, a spare cart brings more and
+  the castle is mended. Fewer used means more points.
+- **Special pumpkins:** a pink one bounces, and a blue-green one splits into three at the top of
+  its flight.
+- **Skills:** skill 1 has big flags, no wind and dots showing the start of the flight. Wind
+  starts at skill 2, stone walls at skill 3, and flags that ride up and down at skill 4.
 
 ### Checking pictures and speed
 

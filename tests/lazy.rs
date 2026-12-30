@@ -4,7 +4,9 @@
 
 use std::ops::RangeInclusive;
 
-use retro2d::{brick_bounce, clean_plate, gem_drop, moon_guard, storm_petrel, word_rocket};
+use retro2d::{
+    brick_bounce, castle_cannon, clean_plate, gem_drop, moon_guard, storm_petrel, word_rocket,
+};
 
 const DT: f32 = 1.0 / 60.0;
 const SEEDS: u64 = 8;
@@ -370,5 +372,43 @@ mod gems {
         };
         let steady = |skill, seed| play(skill, seed, |world| world.autopilot(0.5));
         does_not_pay("any swap", 3..=5, 0.75, any, steady);
+    }
+}
+
+mod cannon {
+    use super::*;
+    use castle_cannon::autopilot::Player;
+    use castle_cannon::{Input, Phase, World};
+
+    fn play(skill: u8, seed: u64, press: impl Fn(&World) -> Input) -> Game {
+        let mut world = World::new(skill, seed);
+        while !world.is_finished() {
+            assert!(world.time < 3_600.0, "skill {skill}, seed {seed}: no end");
+            let input = press(&world);
+            world.step(&input, DT);
+            world.take_events();
+        }
+        Game {
+            won: world.phase == Phase::Won,
+            score: world.score,
+        }
+    }
+
+    /// Below skill 3 the flags are big enough for luck to find a few of them.
+    #[test]
+    fn swinging_the_barrel_about_and_firing_does_not_pay_from_skill_3() {
+        let swing = |skill, seed| {
+            play(skill, seed, |world| Input {
+                raise: sweep(world.time, 0.41),
+                push: sweep(world.time, 0.17),
+                aim: None,
+                fire: world.phase_time > 1.0,
+            })
+        };
+        let steady = |skill, seed| {
+            let player = Player::steady(skill, seed);
+            play(skill, seed, |world| player.decide(world))
+        };
+        does_not_pay("swinging", 3..=5, 0.4, swing, steady);
     }
 }

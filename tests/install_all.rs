@@ -108,7 +108,9 @@ fn one_failure_does_not_stop_the_other_games() {
         "{said}"
     );
     assert!(
-        said.contains("Not released yet: word-rocket brick-bounce playground-tag moon-guard\n"),
+        said.contains(
+            "Not released yet: word-rocket brick-bounce playground-tag moon-guard castle-cannon\n"
+        ),
         "{said}"
     );
     assert!(complained.contains("Failed: gem-drop."), "{complained}");
