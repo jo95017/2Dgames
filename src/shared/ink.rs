@@ -113,6 +113,80 @@ impl Print {
         }
     }
 
+    /// How many corners it adds to a frame.
+    pub fn corners(&self) -> usize {
+        self.vertices.len()
+    }
+
+    /// The same drawing without its soft edges, and with about half the corners. At a third of
+    /// its size or less they are too thin to be seen, and so are triangles smaller than `speck`.
+    pub fn without_edges(&self, speck: f32) -> Self {
+        let mut bare = Self {
+            vertices: Vec::new(),
+            indices: Vec::new(),
+        };
+        let mut kept: HashMap<u16, u16> = HashMap::new();
+        for triangle in self.indices.as_chunks::<3>().0 {
+            let clear = |&i: &u16| self.vertices[usize::from(i)].color[3] == 0;
+            let [a, b, c] = triangle.map(|i| self.vertices[usize::from(i)].position.truncate());
+            let area = (b - a).perp_dot(c - a).abs() / 2.0;
+            if area < speck || triangle.iter().any(clear) {
+                continue;
+            }
+            for &i in triangle {
+                let next = bare.vertices.len() as u16;
+                let index = *kept.entry(i).or_insert(next);
+                if index == next {
+                    bare.vertices.push(self.vertices[usize::from(i)]);
+                }
+                bare.indices.push(index);
+            }
+        }
+        bare
+    }
+
+    /// Leaves out whatever is painted over in the square from the origin to `side`, which is
+    /// all that will be shown. It is looked at in steps of half a unit.
+    pub fn without_hidden(&self, side: f32) -> Self {
+        let wide = (side * 2.0) as usize;
+        let mut covered = vec![false; wide * wide];
+        let mut seen: Vec<[u16; 3]> = Vec::new();
+        // From the front to the back.
+        for triangle in self.indices.as_chunks::<3>().0.iter().rev() {
+            let corners = triangle.map(|i| self.vertices[usize::from(i)]);
+            let solid = corners.iter().all(|vertex| vertex.color[3] == 255);
+            let [a, b, c] = corners.map(|vertex| vertex.position.truncate() * 2.0);
+            let last = wide as f32 - 1.0;
+            let (mut looked, mut shows) = (false, false);
+            let rows = a.y.min(b.y).min(c.y).max(0.0)..=a.y.max(b.y).max(c.y).min(last);
+            for y in rows.start().ceil() as usize..(rows.end() + 1.0).max(0.0) as usize {
+                let (mut left, mut right) = (f32::INFINITY, f32::NEG_INFINITY);
+                for (from, to) in [(a, b), (b, c), (c, a)] {
+                    let t = (y as f32 - from.y) / (to.y - from.y);
+                    if (0.0..=1.0).contains(&t) {
+                        let x = from.x + (to.x - from.x) * t;
+                        (left, right) = (left.min(x), right.max(x));
+                    }
+                }
+                let first = left.max(0.0).ceil() as usize;
+                let past = (right.min(last) + 1.0).max(0.0) as usize;
+                let row = &mut covered[y * wide..][..wide];
+                for place in row.get_mut(first..past).unwrap_or_default() {
+                    looked = true;
+                    shows |= !*place;
+                    *place |= solid;
+                }
+            }
+            if shows || !looked {
+                seen.push(*triangle);
+            }
+        }
+        Self {
+            vertices: self.vertices.clone(),
+            indices: seen.into_iter().rev().flatten().collect(),
+        }
+    }
+
     /// Cuts out the part inside a rectangle. In the piece, the rectangle's top left corner is
     /// at the origin, for [`Ink::print_at`].
     pub fn piece(&self, corner: Vec2, size: Vec2) -> Self {
@@ -120,27 +194,12 @@ impl Print {
             vertices: Vec::new(),
             indices: Vec::new(),
         };
-        let mut kept: HashMap<u16, u16> = HashMap::new();
+        // Triangles that met along an edge still share its corners once they are cut.
+        let mut kept: HashMap<([i32; 2], [u8; 4]), u16> = HashMap::new();
         for triangle in self.indices.as_chunks::<3>().0 {
-            let corners = triangle.map(|i| self.vertices[usize::from(i)]);
-            let inside = |vertex: &Vertex| {
-                let at = vertex.position.truncate() - corner;
-                at.cmpge(Vec2::ZERO).all() && at.cmple(size).all()
-            };
-            if corners.iter().all(inside) {
-                for &i in triangle {
-                    let next = piece.vertices.len() as u16;
-                    let index = *kept.entry(i).or_insert(next);
-                    if index == next {
-                        piece
-                            .vertices
-                            .push(moved(self.vertices[usize::from(i)], corner));
-                    }
-                    piece.indices.push(index);
-                }
-                continue;
-            }
-            let mut outline: Vec<Vertex> = corners.map(|vertex| moved(vertex, corner)).to_vec();
+            let mut outline = triangle
+                .map(|i| moved(self.vertices[usize::from(i)], corner))
+                .to_vec();
             for (axis, sign, limit) in [
                 (0, 1.0, 0.0),
                 (0, -1.0, -size.x),
@@ -149,12 +208,25 @@ impl Print {
             ] {
                 outline = trim(&outline, |at| at[axis] * sign - limit);
             }
-            let base = piece.vertices.len() as u16;
-            for i in 1..(outline.len() as u16).saturating_sub(1) {
-                piece.indices.extend([base, base + i, base + i + 1]);
-            }
-            if outline.len() > 2 {
-                piece.vertices.extend(outline);
+            let mut indices: Vec<u16> = outline
+                .iter()
+                .map(|vertex| {
+                    let at = vertex.position.truncate();
+                    let place = (at * 64.0).round().as_ivec2().to_array();
+                    let next = piece.vertices.len() as u16;
+                    let shade = vertex.color.map(|part| part / 8);
+                    let index = *kept.entry((place, shade)).or_insert(next);
+                    if index == next {
+                        piece.vertices.push(*vertex);
+                    }
+                    index
+                })
+                .collect();
+            indices.dedup();
+            for i in 1..indices.len().saturating_sub(1) {
+                piece
+                    .indices
+                    .extend([indices[0], indices[i], indices[i + 1]]);
             }
         }
         piece
@@ -684,6 +756,35 @@ mod tests {
             print.indices.as_chunks::<3>().0.iter().map(area).sum(),
             print.vertices.iter().all(inside),
         )
+    }
+
+    #[test]
+    fn a_drawing_without_edges_is_as_large_with_fewer_corners() {
+        let whole = Print::new(1.0, |ink| ink.rect(0.0, 0.0, 50.0, 40.0, hex(0xff0000)));
+        let bare = whole.without_edges(1.0);
+        assert_eq!((whole.corners(), bare.corners()), (8, 4));
+        let (area, inside) = covers(&bare, vec2(50.0, 40.0));
+        assert!((area - 49.0 * 39.0).abs() < 0.5 && inside, "{area}");
+    }
+
+    #[test]
+    fn what_is_painted_over_is_left_out() {
+        let red = hex(0xff0000);
+        let whole = Print::new(1.0, |ink| {
+            ink.rect(20.0, 20.0, 10.0, 10.0, red);
+            ink.rect(70.0, 20.0, 40.0, 40.0, red);
+            ink.rect(10.0, 10.0, 80.0, 80.0, hex(0x0000ff));
+            ink.rect(40.0, 40.0, 10.0, 10.0, fade(red, 0.5));
+        });
+        let all = whole.indices.len() / 4;
+        let left = whole.without_hidden(100.0);
+        assert!(left.indices.len() < whole.indices.len() - all / 2);
+        // The first is hidden, the second shows at one side, and nothing covers the rest.
+        let shown = |k: usize| {
+            let corners = k as u16 * 8..(k as u16 + 1) * 8;
+            left.indices.iter().any(|i| corners.contains(i))
+        };
+        assert_eq!([0, 1, 2, 3].map(shown), [false, true, true, true]);
     }
 
     #[test]
