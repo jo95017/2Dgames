@@ -63,17 +63,22 @@ impl Options {
     /// Reads the process arguments. Prints help or an error and exits when asked to
     /// or when an argument is wrong.
     pub fn from_env() -> Self {
-        let args: Vec<String> = std::env::args().skip(1).collect();
+        let refuse = |error: String| -> ! {
+            eprintln!("{error}\n\n{USAGE}");
+            std::process::exit(2)
+        };
+        let args: Vec<String> = std::env::args_os()
+            .skip(1)
+            .map(|arg| arg.into_string())
+            .collect::<Result<_, _>>()
+            .unwrap_or_else(|arg| refuse(format!("{} is not valid text", arg.display())));
 
         if args.iter().any(|arg| arg == "--help" || arg == "-h") {
             println!("{USAGE}");
             std::process::exit(0);
         }
 
-        Self::parse(&args).unwrap_or_else(|error| {
-            eprintln!("{error}\n\n{USAGE}");
-            std::process::exit(2);
-        })
+        Self::parse(&args).unwrap_or_else(|error| refuse(error))
     }
 
     pub fn parse(args: &[String]) -> Result<Self, String> {
@@ -108,7 +113,7 @@ impl Options {
                         .parse()
                         .map_err(|_| "--seed must be a whole number".to_string())?;
                 }
-                "--capture" => options.capture = Some(PathBuf::from(value()?)),
+                "--capture" => options.capture = Some(picture(value()?)?),
                 "--at" => {
                     options.capture_at = value()?
                         .split(',')
@@ -121,6 +126,19 @@ impl Options {
         }
 
         Ok(options)
+    }
+}
+
+/// Where to save a picture. The name's ending decides the kind of file, and only PNG works.
+fn picture(text: &str) -> Result<PathBuf, String> {
+    let file = PathBuf::from(text);
+    let is_png = file
+        .extension()
+        .is_some_and(|kind| kind.eq_ignore_ascii_case("png"));
+    if is_png {
+        Ok(file)
+    } else {
+        Err(format!("--capture: '{text}' must end in .png"))
     }
 }
 
