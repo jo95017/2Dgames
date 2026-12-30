@@ -44,6 +44,8 @@ pub fn window_conf(title: &str, icon: &[u8], options: &Options) -> Conf {
             // Raspberry Pi OS runs a Wayland desktop.
             linux_backend: LinuxBackend::WaylandWithX11Fallback,
             swap_interval: Some(1),
+            // Captures are made while someone is typing in another window.
+            macos_background: options.capture.is_some(),
             ..Default::default()
         },
         ..Default::default()
