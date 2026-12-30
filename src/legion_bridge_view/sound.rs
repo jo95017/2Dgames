@@ -28,7 +28,13 @@ pub fn react(event: &Event, audio: &mut Audio) {
     }
 }
 
-/// One footfall of the whole legion, which stands at `x`.
-pub fn tramp(boots: &str, x: f32, audio: &mut Audio) {
-    audio.play(boots, 0.75, (x - 640.0) / 900.0, 1.0);
+/// Different footfalls, so that a march does not repeat itself.
+pub const TRAMPS: [&str; 6] = [
+    "tramp_1", "tramp_2", "tramp_3", "tramp_4", "tramp_5", "tramp_6",
+];
+
+/// One footfall of the whole legion, which stands at `x`. `count` is how many came before.
+pub fn tramp(count: i32, x: f32, audio: &mut Audio) {
+    let take = TRAMPS[count.rem_euclid(TRAMPS.len() as i32) as usize];
+    audio.play(take, 0.75, (x - 640.0) / 900.0, 1.0);
 }

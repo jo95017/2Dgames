@@ -112,18 +112,13 @@ impl LegionBridge {
         crossing.then_some(((LEADER + over) / STRIDE) as i32)
     }
 
-    /// Boots on the bridge, left and right, as each foot comes down in the picture.
+    /// Sandals on the bridge, as each foot comes down in the picture.
     fn tramp(&mut self, audio: &mut Audio) {
         let now = self.footfalls();
         if let Some(count) = now
             && self.trodden != now
         {
-            let boots = if count % 2 == 0 {
-                "tramp_left"
-            } else {
-                "tramp_right"
-            };
-            sound::tramp(boots, LEADER + self.marched().0, audio);
+            sound::tramp(count, LEADER + self.marched().0, audio);
         }
         self.trodden = now;
     }
@@ -363,7 +358,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn boots_are_heard_all_the_way_across_and_at_no_other_time() {
+    fn every_footfall_has_its_sound() {
+        let folder = crate::shared::assets_dir(LegionBridge::FOLDER).join("audio");
+        for name in sound::TRAMPS {
+            assert!(folder.join(format!("{name}.ogg")).is_file(), "{name}");
+        }
+    }
+
+    #[test]
+    fn marching_is_heard_all_the_way_across_and_at_no_other_time() {
         let mut game = LegionBridge::new(1, 1, &Atlas::new());
         let mut audio = Audio::silent();
         let mut heard = Vec::new();

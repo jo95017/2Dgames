@@ -55,6 +55,37 @@ STICK = fade_out(noise(.07, 1200, 5000) * decay(.07, 60) + .4 * sweep(.07, 700, 
 JINGLE = fade_out(noise(.16, 5000, 13000) * decay(.16, 26, .004))
 
 
+# How many different footfalls there are, so that a march does not repeat itself.
+TRAMPS = 6
+
+
+def sandal(chance):
+    """A leather sole with nails in it: the heel, then the slap of the toes."""
+    def part(low, high, length, rate):
+        return noise(length, low, high) * decay(length, rate, .0015)
+    tone = chance.uniform(.8, 1.25)
+    heel = part(180 * tone, 900 * tone, .07, 60) + .35 * part(2500 * tone, 6500, .07, 95)
+    toes = .75 * part(500 * tone, 2600 * tone, .08, 55) + .3 * part(3000, 8000, .08, 80)
+    return in_turn([heel, toes], chance.uniform(.022, .045))
+
+
+def tramp(chance):
+    """One step of a column. They keep time as people do: near enough, and never as one."""
+    size = int(.42 * RATE)
+    mix = np.zeros((size, 2))
+    # Evenly spread, then each a little early or late, so that no two feet fall together.
+    for slot in np.linspace(0, .15, 9):
+        foot = sandal(chance)
+        start = int(max(0, slot + chance.uniform(-.009, .009)) * RATE)
+        gain, pan = chance.uniform(.45, 1), chance.uniform(-.6, .6)
+        mix[start:start + foot.size, 0] += foot * gain * (1 - pan) / 2
+        mix[start:start + foot.size, 1] += foot * gain * (1 + pan) / 2
+    straps = .1 * JINGLE * chance.uniform(.5, 1)
+    at = int(.05 * RATE)
+    mix[at:at + straps.size] += straps[:, None] / 2
+    return mix
+
+
 # --- effects -----------------------------------------------------------------
 
 def effects():
@@ -72,15 +103,8 @@ def effects():
     fan = [sum(horn(n, .15) for n in chord) for chord in ((62, 69), (62, 69), (67, 74))]
     end = sum(horn(n, .9) for n in (62, 69, 74, 78))
     save("built", reverb(in_turn([*fan, end], .16), .9, .22), .65)
-    # Three pairs of nailed boots on stone, not quite together, with a drum on the left foot.
-    for side, thump, drum in (("left", 105, .55), ("right", 125, 0)):
-        boots = [fade_out(drive(sweep(.2, thump * k, 52, .5) * decay(.2, 26)
-                 + .55 * noise(.2, 700, 4200) * decay(.2, 34, .003), 1.6)) for k in (1, 1.08, .94)]
-        step = in_turn(boots, .017)
-        step = np.pad(step, (0, max(0, DRUM.size - step.size)))
-        step[:DRUM.size] += drum * DRUM
-        step[:JINGLE.size] += .16 * JINGLE
-        save(f"tramp_{side}", reverb(fade_out(step), .3, .1), .7)
+    for take in range(1, TRAMPS + 1):
+        save(f"tramp_{take}", tramp(np.random.default_rng(take)), .7)
     save("scroll", fade_out(noise(.4, 900, 6000) * np.hanning(int(.4 * RATE)) ** .7), .3)
     save("read", reverb(in_turn([lyre(n, .4) for n in (69, 74, 78, 81)], .07), .6, .2), .55)
     save("hush", fade_out(in_turn([lyre(n, .3) for n in (65, 62)], .13)), .4)
