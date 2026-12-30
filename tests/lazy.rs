@@ -5,7 +5,8 @@
 use std::ops::RangeInclusive;
 
 use retro2d::{
-    brick_bounce, castle_cannon, clean_plate, gem_drop, moon_guard, storm_petrel, word_rocket,
+    brick_bounce, castle_cannon, clean_plate, gem_drop, legion_bridge, moon_guard, storm_petrel,
+    word_rocket,
 };
 
 const DT: f32 = 1.0 / 60.0;
@@ -410,5 +411,45 @@ mod cannon {
             play(skill, seed, |world| player.decide(world))
         };
         does_not_pay("swinging", 3..=5, 0.4, swing, steady);
+    }
+}
+
+mod legion {
+    use super::*;
+    use legion_bridge::autopilot::Player;
+    use legion_bridge::{Input, Phase, World};
+
+    fn play(skill: u8, seed: u64, press: impl Fn(&World) -> Input) -> Game {
+        let mut world = World::new(skill, seed);
+        let mut time = 0.0;
+        while !world.is_finished() {
+            assert!(time < 3_600.0, "skill {skill}, seed {seed}: no end");
+            let input = press(&world);
+            world.step(&input, DT);
+            world.take_events();
+            time += DT;
+        }
+        Game {
+            won: world.phase == Phase::Won,
+            score: world.score,
+        }
+    }
+
+    #[test]
+    fn giving_every_sum_the_same_answer_does_not_pay() {
+        for digit in [2, 5, 9] {
+            let same = |skill, seed| {
+                play(skill, seed, |world| Input {
+                    digit: world.typed().is_empty().then_some(digit),
+                    enter: !world.typed().is_empty(),
+                    ..Input::default()
+                })
+            };
+            let steady = |skill, seed| {
+                let player = Player::steady(skill, seed);
+                play(skill, seed, |world| player.decide(world))
+            };
+            does_not_pay("one answer", 1..=5, 0.3, same, steady);
+        }
     }
 }

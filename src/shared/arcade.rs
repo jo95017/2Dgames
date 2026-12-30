@@ -590,6 +590,7 @@ mod tests {
         mute: false,
         full_screen: false,
         letter: None,
+        digit: None,
         pointer: Vec2::ZERO,
         click: false,
         button: false,

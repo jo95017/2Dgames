@@ -106,7 +106,12 @@ impl Lettering {
 
     /// Small letters become capitals. Unknown characters become spaces.
     fn glyph(&self, letter: char) -> Option<&Glyph> {
-        let code = letter.to_ascii_uppercase() as usize;
+        let code = match letter {
+            // Kept where ASCII has signs that no game writes.
+            '×' => '*',
+            '÷' => '%',
+            letter => letter.to_ascii_uppercase(),
+        } as usize;
         self.glyphs.get(code)?.as_ref()
     }
 
@@ -545,6 +550,47 @@ fn drawing(letter: char) -> Option<(f32, &'static [Stroke])> {
             &[
                 (&[(0., 5.2, 0.), (4.4, 5.2, 0.)], false),
                 (&[(2.2, 3., 0.), (2.2, 7.4, 0.)], false),
+            ],
+        ),
+        '=' => (
+            4.4,
+            &[
+                (&[(0., 3.7, 0.), (4.4, 3.7, 0.)], false),
+                (&[(0., 6.7, 0.), (4.4, 6.7, 0.)], false),
+            ],
+        ),
+        // A times sign.
+        '*' => (
+            5.,
+            &[
+                (&[(0., 2.6, 0.), (5., 7.6, 0.)], false),
+                (&[(5., 2.6, 0.), (0., 7.6, 0.)], false),
+            ],
+        ),
+        // A divide sign.
+        '%' => (
+            4.4,
+            &[
+                (&[(0., 5.2, 0.), (4.4, 5.2, 0.)], false),
+                (&[(2.2, 2., 0.), (2.2, 2.2, 0.)], false),
+                (&[(2.2, 8.2, 0.), (2.2, 8.4, 0.)], false),
+            ],
+        ),
+        '?' => (
+            4.8,
+            &[
+                (
+                    &[
+                        (0., 2.6, 0.),
+                        (0., 0., R),
+                        (4.8, 0., R),
+                        (4.8, 4.7, 2.),
+                        (2.4, 4.9, 1.),
+                        (2.4, 6.8, 0.),
+                    ],
+                    false,
+                ),
+                (&[(2.4, 9.8, 0.), (2.4, 10., 0.)], false),
             ],
         ),
         '/' => (4.2, &[(&[(4.2, 0., 0.), (0., 10., 0.)], false)]),

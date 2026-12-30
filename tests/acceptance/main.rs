@@ -4,6 +4,7 @@ mod brick_bounce;
 mod castle_cannon;
 mod clean_plate;
 mod gem_drop;
+mod legion_bridge;
 mod moon_guard;
 mod playground_tag;
 mod storm_petrel;
