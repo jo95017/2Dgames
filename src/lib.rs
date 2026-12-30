@@ -22,5 +22,6 @@ pub mod robot_orders_view;
 pub mod shared;
 pub mod storm_petrel;
 pub mod tile_palace;
+pub mod tile_palace_view;
 pub mod word_rocket;
 pub mod word_rocket_view;

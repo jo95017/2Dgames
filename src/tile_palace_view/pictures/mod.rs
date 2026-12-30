@@ -1,0 +1,145 @@
+//! The six pictures of palace life. Each is a square 600 units wide, drawn upwards from its
+//! lower left corner, and each can move.
+
+mod balloon;
+mod bath;
+mod cats;
+mod feast;
+mod goose;
+mod horse;
+mod things;
+
+use macroquad::math::{Vec2, vec2};
+pub use things::{rings, star};
+
+use super::palette::{COOL, WARM, pen};
+use crate::shared::ink::{Ink, Print};
+use crate::shared::model::{Light, Pen};
+use crate::tile_palace::WALLS;
+
+/// How wide a picture is drawn.
+pub const SIDE: f32 = 600.0;
+
+/// Triangles smaller than this, in square units, are left out of the small copy.
+const SPECK: f32 = 7.0;
+
+struct Picture {
+    name: &'static str,
+    light: Light,
+    /// What keeps still.
+    back: fn(&mut Pen),
+    /// What moves, some seconds after it came to life. At 0 it is as it is on the tiles.
+    /// Nothing in it may reach further out than the picture's frame is wide.
+    front: fn(&mut Pen, f32),
+}
+
+const PICTURES: [Picture; WALLS] = [
+    Picture {
+        name: "THE QUEEN RIDES OUT",
+        light: WARM,
+        back: horse::back,
+        front: horse::front,
+    },
+    Picture {
+        name: "A LIGHT SUPPER",
+        light: WARM,
+        back: feast::back,
+        front: feast::front,
+    },
+    Picture {
+        name: "THE QUEEN GOES UP",
+        light: WARM,
+        back: balloon::back,
+        front: balloon::front,
+    },
+    Picture {
+        name: "THE GOOSE WAR",
+        light: WARM,
+        back: goose::back,
+        front: goose::front,
+    },
+    Picture {
+        name: "BATH NIGHT",
+        light: COOL,
+        back: bath::back,
+        front: bath::front,
+    },
+    Picture {
+        name: "ALL HER CATS",
+        light: WARM,
+        back: cats::back,
+        front: cats::front,
+    },
+];
+
+pub fn name(picture: usize) -> &'static str {
+    PICTURES[picture].name
+}
+
+/// One picture, cut up in every way that the game needs.
+pub struct Cuts {
+    back: Print,
+    whole: Print,
+    /// The whole, for showing small.
+    small: Print,
+    /// Nine tiles, and sixteen.
+    tiles: [Vec<Print>; 2],
+}
+
+impl Cuts {
+    fn new(picture: &Picture) -> Self {
+        let square = Vec2::splat(SIDE);
+        let paint = |ink: &mut Ink, moves: bool| {
+            let mut pen = pen(ink, picture.light, vec2(0.0, SIDE), 1.0);
+            (picture.back)(&mut pen);
+            if moves {
+                (picture.front)(&mut pen, 0.0);
+            }
+        };
+        let back = Print::new(1.5, |ink| paint(ink, false)).piece(Vec2::ZERO, square);
+        let whole = Print::new(1.5, |ink| paint(ink, true))
+            .without_hidden(SIDE)
+            .piece(Vec2::ZERO, square);
+        let tiles = [3, 4].map(|side| {
+            let size = SIDE / side as f32;
+            (0..side * side)
+                .map(|i| {
+                    let corner = vec2((i % side) as f32, (i / side) as f32) * size;
+                    whole.piece(corner, Vec2::splat(size))
+                })
+                .collect()
+        });
+        let small = whole.without_edges(SPECK);
+        Self {
+            back,
+            whole,
+            small,
+            tiles,
+        }
+    }
+
+    pub fn all() -> Vec<Self> {
+        PICTURES.iter().map(Self::new).collect()
+    }
+
+    /// The piece that belongs in one place, counted along the rows.
+    pub fn tile(&self, side: usize, home: usize) -> &Print {
+        &self.tiles[usize::from(side == 4)][home]
+    }
+
+    pub fn whole(&self) -> &Print {
+        &self.whole
+    }
+
+    pub fn small(&self) -> &Print {
+        &self.small
+    }
+
+    /// Draws the picture alive, `wide` across, with its top left corner at `at`.
+    pub fn alive(&self, ink: &mut Ink, picture: usize, at: Vec2, wide: f32, time: f32) {
+        let size = wide / SIDE;
+        ink.print_at(&self.back, at, size);
+        let Picture { light, front, .. } = PICTURES[picture];
+        front(&mut pen(ink, light, at + vec2(0.0, wide), size), time);
+    }
+}
