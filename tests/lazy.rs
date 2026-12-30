@@ -5,8 +5,8 @@
 use std::ops::RangeInclusive;
 
 use retro2d::{
-    brick_bounce, castle_cannon, clean_plate, gem_drop, legion_bridge, moon_guard, storm_petrel,
-    word_rocket,
+    brick_bounce, castle_cannon, clean_plate, gem_drop, legion_bridge, moon_guard, river_hop,
+    storm_petrel, word_rocket,
 };
 
 const DT: f32 = 1.0 / 60.0;
@@ -451,5 +451,45 @@ mod legion {
             };
             does_not_pay("one answer", 1..=5, 0.3, same, steady);
         }
+    }
+}
+
+mod river {
+    use super::*;
+    use river_hop::autopilot::Player;
+    use river_hop::{Hop, Input, Phase, World};
+
+    fn play(skill: u8, seed: u64, press: impl Fn(&World) -> Input) -> Game {
+        let mut world = World::new(skill, seed);
+        while !world.is_finished() {
+            assert!(world.time < 3_600.0, "skill {skill}, seed {seed}: no end");
+            let input = press(&world);
+            world.step(&input, DT);
+            world.take_events();
+        }
+        Game {
+            won: world.phase == Phase::Won,
+            score: world.score,
+        }
+    }
+
+    /// Up as fast as it will go, with a step to one side now and then.
+    #[test]
+    fn hopping_without_looking_does_not_pay() {
+        let blind = |skill, seed| {
+            play(skill, seed, |world| {
+                let hop = match world.hops % 7 {
+                    5 if sweep(world.time, 0.3) > 0.0 => Hop::Left,
+                    5 => Hop::Right,
+                    _ => Hop::Up,
+                };
+                Input { hop: Some(hop) }
+            })
+        };
+        let steady = |skill, seed| {
+            let player = Player::steady(skill, seed);
+            play(skill, seed, |world| player.decide(world))
+        };
+        does_not_pay("hopping blind", 1..=5, 0.4, blind, steady);
     }
 }

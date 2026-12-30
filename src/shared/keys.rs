@@ -6,6 +6,15 @@ use macroquad::input::{
 };
 use macroquad::math::Vec2;
 
+/// One of the four ways.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Way {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
 /// What was pressed since the last frame, and what is held now.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Keys {
@@ -18,6 +27,8 @@ pub struct Keys {
     /// B or Shift, held or tapped.
     pub second: bool,
 
+    /// An arrow, W, A, S or D pressed afresh. Holding it does not count again.
+    pub way: Option<Way>,
     pub up: bool,
     pub down: bool,
     pub left: bool,
@@ -48,6 +59,12 @@ pub struct Keys {
 
 const FIRE: [KeyCode; 1] = [KeyCode::Space];
 const SECOND: [KeyCode; 3] = [KeyCode::B, KeyCode::LeftShift, KeyCode::RightShift];
+const WAYS: [(Way, [KeyCode; 2]); 4] = [
+    (Way::Up, [KeyCode::Up, KeyCode::W]),
+    (Way::Down, [KeyCode::Down, KeyCode::S]),
+    (Way::Left, [KeyCode::Left, KeyCode::A]),
+    (Way::Right, [KeyCode::Right, KeyCode::D]),
+];
 const ENTER: [KeyCode; 2] = [KeyCode::Enter, KeyCode::KpEnter];
 
 pub fn held(keys: &[KeyCode]) -> bool {
@@ -78,6 +95,10 @@ pub fn read(pointer: Vec2) -> Keys {
         // A tap shorter than a frame still counts.
         fire: held(&FIRE) || tapped(&FIRE),
         second: held(&SECOND) || tapped(&SECOND),
+        way: WAYS
+            .iter()
+            .find(|(_, keys)| tapped(keys))
+            .map(|&(way, _)| way),
         up: tapped(&[KeyCode::Up]),
         down: tapped(&[KeyCode::Down]),
         left: tapped(&[KeyCode::Left]),
