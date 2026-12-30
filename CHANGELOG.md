@@ -85,3 +85,5 @@
 - Legion Bridge: answer sums to build six Roman bridges, with barbarians after the legion's
   lunch. Not released yet.
 - River Hop: hop twenty-five kittens home across five busy farms and a river. Not released yet.
+- Robot Orders: write a list of orders that takes a robot to its charger, through ten rooms.
+  Not released yet.

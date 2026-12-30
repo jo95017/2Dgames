@@ -12,3 +12,4 @@
 | [FDR-008](FDR-008-castle-cannon.md) | Castle Cannon | Active | 2026-12-30 |
 | [FDR-009](FDR-009-legion-bridge.md) | Legion Bridge | Active | 2026-12-30 |
 | [FDR-010](FDR-010-river-hop.md) | River Hop | Active | 2026-12-30 |
+| [FDR-011](FDR-011-robot-orders.md) | Robot Orders | Active | 2026-12-30 |

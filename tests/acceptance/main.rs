@@ -8,5 +8,6 @@ mod legion_bridge;
 mod moon_guard;
 mod playground_tag;
 mod river_hop;
+mod robot_orders;
 mod storm_petrel;
 mod word_rocket;

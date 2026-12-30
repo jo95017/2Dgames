@@ -6,7 +6,7 @@ use std::ops::RangeInclusive;
 
 use retro2d::{
     brick_bounce, castle_cannon, clean_plate, gem_drop, legion_bridge, moon_guard, river_hop,
-    storm_petrel, word_rocket,
+    robot_orders, storm_petrel, word_rocket,
 };
 
 const DT: f32 = 1.0 / 60.0;
@@ -491,5 +491,46 @@ mod river {
             play(skill, seed, |world| player.decide(world))
         };
         does_not_pay("hopping blind", 1..=5, 0.4, blind, steady);
+    }
+}
+
+mod robot {
+    use super::*;
+    use robot_orders::autopilot::Player;
+    use robot_orders::{Edit, Input, Phase, World};
+
+    /// Gives up after ten minutes, as skill 1 lets anyone go on for ever.
+    fn play(skill: u8, seed: u64, press: impl Fn(&World) -> Input) -> Game {
+        let mut world = World::new(skill, seed);
+        while !world.is_finished() && world.time < 600.0 {
+            let input = press(&world);
+            world.step(&input, DT);
+            world.take_events();
+        }
+        Game {
+            won: world.phase == Phase::Won,
+            score: world.score,
+        }
+    }
+
+    /// Orders written without a look at the room, and GO after every few.
+    #[test]
+    fn writing_any_old_orders_does_not_pay_from_skill_2() {
+        let guess = |skill, seed| {
+            play(skill, seed, |world| {
+                let beat = (world.time * 10.0) as usize;
+                let orders = world.orders();
+                let edit = match beat % 6 {
+                    0 => Edit::Go,
+                    n => Edit::Add(orders[(beat / 6 * 7 + n * n) % orders.len()]),
+                };
+                Input { edit: Some(edit) }
+            })
+        };
+        let steady = |skill, seed| {
+            let player = Player::steady(skill, seed);
+            play(skill, seed, |world| player.decide(world))
+        };
+        does_not_pay("guessing", 2..=5, 0.3, guess, steady);
     }
 }

@@ -17,6 +17,7 @@ Pi 5. They are native programs, not browser games.
 | **Castle Cannon**: set the angle and the power, and knock down an ogre's cardboard castles | Built, not released |
 | **Legion Bridge**: answer sums to build six Roman bridges before the barbarians pinch the lunch | Built, not released |
 | **River Hop**: hop kittens home across a busy farm and a river | Built, not released |
+| **Robot Orders**: write a list of orders, press go, and see if the robot gets to its charger | Built, not released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
@@ -67,7 +68,7 @@ cargo run --release --bin storm-petrel -- --help
 
 Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`,
 `brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard`, `castle-cannon`,
-`legion-bridge` or `river-hop`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
+`legion-bridge`, `river-hop` or `robot-orders`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
 player of 6 or 7. P or Esc pauses, M mutes and F11 fills the screen, except where a game
 below says otherwise.
 
@@ -271,6 +272,30 @@ Five farms each have five kittens to take home, across four farm tracks and a ri
 - **Trouble:** a bump or a splash uses one of nine lives, and the kitten starts again.
 - **Skills:** skill 1 is slow, and a splash goes back only to the middle grass. From skill 3 there
   is a clock and turtles dive. From skill 4 a dog patrols the middle grass.
+
+### Robot Orders
+
+Ten rooms, and a robot that does exactly what its list says. Write the list, press GO, and it sets
+off for its charger. From skill 2 it must collect every bolt on the way.
+
+| Key | Action |
+|-----|--------|
+| Arrows | Write an order. From skill 3, Up goes forward and Left and Right turn |
+| R, then 2 to 9 | Repeat, and how many times (skills 4 and 5) |
+| C | Do list 2 (skill 5) |
+| L | Write in the other list (skill 5) |
+| A and D | Move along the list |
+| Backspace, X | Rub out one order, or all of the list |
+| Enter or Space | GO, and then FASTER |
+| Mouse | Click the orders, the buttons and the places in the list |
+
+- **When it goes wrong:** the robot sits down, says why and goes back to the start. The list stays,
+  with the order that went wrong marked, so it can be mended.
+- **Tries:** as many as you like at skill 1. From skill 2, running out costs one of three batteries
+  and brings a different room. The game ends when they are gone.
+- **Points:** fewer tries and a shorter list earn more. There is no clock.
+- **Skills:** skill 4 has too few spaces to manage without Repeat. Skill 5 adds a door with a
+  switch, and a second list that the first can call.
 
 ### Checking pictures and speed
 
