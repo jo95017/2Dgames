@@ -5,9 +5,9 @@ use std::f32::consts::PI;
 use macroquad::math::{Vec2, vec2};
 
 use super::folk::{Gait, Pose, fist, leg};
-use super::model::{Pen, curve, joint, limb};
 use super::palette::{BLUSH, BRONZE, CLOTH, CRIMSON, EYE, GILT, LEATHER, LIPS, SKIN, STEEL, WHITE};
 use crate::shared::ink::mix;
+use crate::shared::model::{Pen, curve, joint, limb};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Kind {

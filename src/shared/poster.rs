@@ -3,9 +3,15 @@
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
-use super::palette::{GOLD, NIGHT, SOOT, WHITE};
-use crate::shared::ink::{Ink, fade, mix};
-use crate::shared::lettering::{Lettering, Style};
+use super::ink::{Ink, fade, hex, mix};
+use super::lettering::{Lettering, Style};
+
+pub const WHITE: Color = hex(0xfffaf0);
+/// Words and the darkest lines.
+pub const SOOT: Color = hex(0x180b2c);
+pub const GOLD: Color = hex(0xffc848);
+/// The paper of panels.
+pub const NIGHT: Color = hex(0x241668);
 
 /// Words with a hard shadow down and to the right, if they are large enough for one.
 pub fn raised(

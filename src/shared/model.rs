@@ -4,9 +4,9 @@
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
-use crate::shared::ink::{Ink, Place, fade, mix};
+use super::ink::{Ink, Place, fade, mix};
 
-/// The colours that a country's light gives to anything that stands in it.
+/// The colours that a scene's light gives to anything that stands in it.
 #[derive(Debug, Clone, Copy)]
 pub struct Light {
     /// Where the light comes from in the picture.

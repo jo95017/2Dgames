@@ -5,15 +5,15 @@ use macroquad::prelude::Color;
 
 use super::folk::{Cast, Gait, Pose};
 use super::land::{Atlas, GROUND};
-use super::model::{Light, Pen};
 use super::palette::{CORAL, GOLD, LEAF, NIGHT, PAPER, RED, SKY, SOOT, TEAL, WHITE, palette};
-use super::poster::{chip, panel, pressed, raised};
 use super::romans::{self, Kind};
 use super::tablet::wall;
 use super::{barbarians, bridge};
 use crate::legion_bridge::{BRIDGES, RIVERS, STONES, World};
 use crate::shared::ink::Ink;
 use crate::shared::lettering::{Lettering, Style};
+use crate::shared::model::{Light, Pen};
+use crate::shared::poster::{chip, panel, pressed, raised};
 use crate::shared::random::hash;
 use crate::shared::stage::WIDTH;
 

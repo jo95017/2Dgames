@@ -7,9 +7,9 @@ use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
 use super::land::{FAR, HORIZON, NEAR, Tone, VERGE, WATER, cloud, hills, rays};
-use super::model::{Lamp, limb, oval};
 use super::palette::{COPPER, GILT, LEATHER, Palette, RED, STRAW, WHITE};
 use crate::shared::ink::{Ink, fade, hex, mix};
+use crate::shared::model::{Lamp, limb, oval};
 use crate::shared::random::{hash, noise, smoothstep};
 use crate::shared::stage::WIDTH;
 

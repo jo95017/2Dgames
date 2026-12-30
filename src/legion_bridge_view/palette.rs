@@ -3,20 +3,16 @@
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
-use super::model::Light;
 use crate::shared::ink::hex;
+use crate::shared::model::Light;
+pub use crate::shared::poster::{GOLD, NIGHT, SOOT, WHITE};
 
-pub const WHITE: Color = hex(0xfffaf0);
-/// Words and the darkest lines.
-pub const SOOT: Color = hex(0x180b2c);
 pub const PAPER: Color = hex(0xfbeccb);
 pub const RED: Color = hex(0xe8264c);
-pub const GOLD: Color = hex(0xffc848);
 pub const TEAL: Color = hex(0x128a9a);
 pub const LEAF: Color = hex(0x1aa463);
 
-/// The wall's panels, and the jewel colours of the words and buttons on them.
-pub const NIGHT: Color = hex(0x241668);
+/// The jewel colours of the words and buttons on the wall's panels.
 pub const CORAL: Color = hex(0xff6470);
 pub const MINT: Color = hex(0x6cf0a0);
 pub const SKY: Color = hex(0x84c4ff);
