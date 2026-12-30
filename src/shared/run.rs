@@ -1,5 +1,7 @@
 //! The window's loop, the same for every game.
 
+use std::ffi::OsString;
+use std::path::Path;
 use std::time::Instant;
 
 use macroquad::prelude::*;
@@ -44,6 +46,12 @@ pub fn run<S: Show + 'static>(
     finish: fn() -> Option<Material>,
     open: fn(&Options) -> Result<S, String>,
 ) {
+    // The window library panics when there is nowhere to open a window.
+    if cfg!(target_os = "linux") && !has_desktop(|name| std::env::var_os(name)) {
+        eprintln!("{title}: there is no desktop to open a window on. Start it from the desktop.");
+        std::process::exit(1);
+    }
+
     let name = title.to_owned();
     macroquad::Window::from_config(stage::window_conf(title, icon, &options), async move {
         if let Err(error) = play(options, finish, open).await {
@@ -51,6 +59,17 @@ pub fn run<S: Show + 'static>(
             std::process::exit(1);
         }
     });
+}
+
+/// Whether a Linux desktop can be found, given a way to read the environment. Wayland's own
+/// default is tried too, because a terminal from elsewhere can reach a desktop through it.
+fn has_desktop(variable: impl Fn(&str) -> Option<OsString>) -> bool {
+    let set = |name| variable(name).filter(|value| !value.is_empty());
+    ["WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY"]
+        .into_iter()
+        .any(|name| set(name).is_some())
+        || set("XDG_RUNTIME_DIR")
+            .is_some_and(|folder| Path::new(&folder).join("wayland-0").exists())
 }
 
 async fn play<S: Show>(
@@ -103,4 +122,30 @@ async fn play<S: Show>(
         println!("{stats}");
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_desktop_is_found_by_its_variables_or_its_usual_socket() {
+        let with = |name: &'static str, value: &str| {
+            let value = OsString::from(value);
+            has_desktop(move |asked| (asked == name).then(|| value.clone()))
+        };
+        assert!(!has_desktop(|_| None));
+        assert!(!with("DISPLAY", ""));
+        assert!(with("DISPLAY", ":0"));
+        assert!(with("WAYLAND_DISPLAY", "wayland-1"));
+
+        let folder = std::env::temp_dir().join(format!("no-desktop-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.to_str().unwrap();
+        let before = with("XDG_RUNTIME_DIR", path);
+        std::fs::write(folder.join("wayland-0"), "").unwrap();
+        let after = with("XDG_RUNTIME_DIR", path);
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!((before, after), (false, true));
+    }
 }
