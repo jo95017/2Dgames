@@ -118,6 +118,17 @@ impl Print {
         self.vertices.len()
     }
 
+    /// The lowest and the highest place of any corner.
+    pub fn bounds(&self) -> (Vec2, Vec2) {
+        self.vertices.iter().fold(
+            (Vec2::INFINITY, Vec2::NEG_INFINITY),
+            |(low, high), vertex| {
+                let at = vertex.position.truncate();
+                (low.min(at), high.max(at))
+            },
+        )
+    }
+
     /// The colour at every corner, as if nothing could be seen through.
     pub fn colours(&self) -> impl Iterator<Item = Color> {
         self.vertices
