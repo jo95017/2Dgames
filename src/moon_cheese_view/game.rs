@@ -12,6 +12,7 @@ use crate::moon_cheese::{
 };
 use crate::shared::arcade::Act;
 use crate::shared::audio::Audio;
+use crate::shared::face::{Mood, Pose};
 use crate::shared::ink::{Ink, Print, hex};
 use crate::shared::keys::Keys;
 use crate::shared::lettering::Lettering;
@@ -19,7 +20,6 @@ use crate::shared::poster::{GOLD, NIGHT, SOOT, WHITE};
 use crate::shared::random::noise;
 use crate::shared::screens::Theme;
 use crate::shared::stage::STEP;
-use crate::tile_palace_view::face::{Mood, Pose};
 
 /// Crumbs scooped up within this many seconds of each other are one run, and climb a scale.
 const RUN: f32 = 1.3;

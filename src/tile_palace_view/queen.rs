@@ -5,11 +5,11 @@ use std::f32::consts::{PI, TAU};
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
-use super::face::{Mood, Pose, eye, mouth};
 use super::palette::{
     BLUSH, EMERALD, EYE, GILT, GOLD, LILAC, LINEN, LIPS, Nest, POWDER, RUBY, SAPPHIRE, SKIN, SKY,
     SOOT, STEEL, VIOLET, WHITE,
 };
+use crate::shared::face::{Mood, Pose, eye, mouth};
 use crate::shared::ink::mix;
 use crate::shared::model::{Pen, curve, joint, limb};
 

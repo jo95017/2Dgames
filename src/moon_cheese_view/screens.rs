@@ -12,13 +12,13 @@ use super::horizon;
 use super::lands::{LANDS, brush, limelight};
 use super::rocket::{parked, rocket, spark};
 use crate::moon_cheese::{PATCHES, World};
+use crate::shared::face::{Mood, Pose};
 use crate::shared::ink::{Ink, Print, fade, hex};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::model::Lamp;
+use crate::shared::nest::Nest;
 use crate::shared::poster::{GOLD, NIGHT, SOOT, WHITE, panel, pressed, raised};
 use crate::shared::random::hash;
-use crate::tile_palace_view::face::{Mood, Pose};
-use crate::tile_palace_view::palette::Nest;
 
 /// What is printed once for the title and the endings.
 pub struct Stages {

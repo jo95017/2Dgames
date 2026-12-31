@@ -8,11 +8,11 @@ use macroquad::prelude::Color;
 use super::captain;
 use super::lands::brush;
 use crate::moon_cheese::CRACKER;
+use crate::shared::face::Pose;
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::model::{Lamp, Pen};
+use crate::shared::nest::Nest;
 use crate::shared::poster::{GOLD, SOOT, WHITE};
-use crate::tile_palace_view::face::Pose;
-use crate::tile_palace_view::palette::Nest;
 
 pub const ENAMEL: Color = hex(0xfff4e0);
 pub const RED: Color = hex(0xf0283c);

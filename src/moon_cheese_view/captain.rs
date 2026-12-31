@@ -5,11 +5,11 @@ use std::f32::consts::PI;
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
+use crate::shared::face::{Mood, Pose, eye, mouth};
 use crate::shared::ink::{hex, mix};
 use crate::shared::model::{Pen, curve, joint, limb};
+use crate::shared::nest::Nest;
 use crate::shared::poster::{GOLD, SOOT, WHITE};
-use crate::tile_palace_view::face::{Mood, Pose, eye, mouth};
-use crate::tile_palace_view::palette::Nest;
 
 const FUR: Color = hex(0xb8b4d0);
 const MUZZLE: Color = hex(0xf0e8f4);

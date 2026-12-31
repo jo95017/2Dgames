@@ -9,9 +9,9 @@ use super::lands::{Kind, Land, brush};
 use crate::moon_cheese::Size;
 use crate::shared::ink::{Ink, Place, Shape, fade, hex, mix};
 use crate::shared::model::{Lamp, Tones};
+use crate::shared::nest::Nest;
 use crate::shared::poster::{GOLD, SOOT, WHITE};
 use crate::shared::random::hash;
-use crate::tile_palace_view::palette::Nest;
 
 /// How much of a lump its flat face takes up.
 const FACE: f32 = 0.68;

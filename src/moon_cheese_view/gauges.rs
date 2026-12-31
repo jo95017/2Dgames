@@ -8,11 +8,11 @@ use super::cat;
 use super::lands::{LANDS, Land, brush};
 use super::rocket;
 use crate::moon_cheese::{ARRIVING, NAMES, PATCHES, Phase, World};
+use crate::shared::face::Pose;
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::model::Lamp;
 use crate::shared::poster::{GOLD, SOOT, WHITE, raised};
-use crate::tile_palace_view::face::Pose;
 
 pub const PAPER: macroquad::prelude::Color = hex(0xfff0d0);
 

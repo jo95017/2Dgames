@@ -3,12 +3,14 @@
 pub mod arcade;
 pub mod audio;
 pub mod blackbox;
+pub mod face;
 pub mod finish;
 pub mod icon;
 pub mod ink;
 pub mod keys;
 pub mod lettering;
 pub mod model;
+pub mod nest;
 pub mod options;
 pub mod poster;
 pub mod random;

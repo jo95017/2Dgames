@@ -4,11 +4,10 @@
 
 mod cast;
 mod effects;
-pub(crate) mod face;
 mod game;
 mod gauges;
 mod mole;
-pub(crate) mod palette;
+mod palette;
 mod pictures;
 mod queen;
 mod room;

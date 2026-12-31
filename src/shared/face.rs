@@ -1,17 +1,22 @@
-//! Moods, and the eyes and mouths that show them. The Queen and the mole share both.
+//! Moods, and the eyes and mouths that show them, for the people and animals of any game.
 
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
-use super::palette::{EYE, LIPS, MOUTH, Nest, WHITE};
-use crate::shared::ink::mix;
-use crate::shared::model::{Pen, curve};
+use super::ink::{hex, mix};
+use super::model::{Pen, curve};
+use super::nest::Nest;
+use super::poster::WHITE;
+
+pub const LIPS: Color = hex(0xc81840);
+pub const MOUTH: Color = hex(0x6c1038);
+pub const EYE: Color = hex(0x221626);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mood {
-    /// At ease. The Queen looks down her nose.
+    /// At ease, with heavy lids.
     Calm,
-    /// Following a tile with wide eyes.
+    /// Following something with wide eyes.
     Keen,
     Wince,
     Glad,
