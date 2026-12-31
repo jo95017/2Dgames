@@ -14,3 +14,4 @@
 | [FDR-010](FDR-010-river-hop.md) | River Hop | Active | 2026-12-30 |
 | [FDR-011](FDR-011-robot-orders.md) | Robot Orders | Active | 2026-12-30 |
 | [FDR-012](FDR-012-tile-palace.md) | Tile Palace | Active | 2026-12-31 |
+| [FDR-013](FDR-013-moon-cheese.md) | Moon Cheese | Active | 2026-12-31 |

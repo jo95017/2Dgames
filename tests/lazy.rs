@@ -5,8 +5,8 @@
 use std::ops::RangeInclusive;
 
 use retro2d::{
-    brick_bounce, castle_cannon, clean_plate, gem_drop, legion_bridge, moon_guard, river_hop,
-    robot_orders, storm_petrel, tile_palace, word_rocket,
+    brick_bounce, castle_cannon, clean_plate, gem_drop, legion_bridge, moon_cheese, moon_guard,
+    river_hop, robot_orders, storm_petrel, tile_palace, word_rocket,
 };
 
 const DT: f32 = 1.0 / 60.0;
@@ -588,5 +588,56 @@ mod tiles {
             let fair = total(&|seed| steady(skill, seed));
             assert!(led * 2 < fair, "skill {skill}: {led} of {fair}");
         }
+    }
+}
+
+mod cheese {
+    use super::*;
+    use moon_cheese::autopilot::Player;
+    use moon_cheese::{Input, Phase, World};
+
+    fn play(skill: u8, seed: u64, mut press: impl FnMut(&World) -> Input) -> Game {
+        let mut world = World::new(skill, seed);
+        while !world.is_finished() && world.time < 1_800.0 {
+            let input = press(&world);
+            world.step(&input, DT);
+            world.take_events();
+        }
+        Game {
+            won: world.phase == Phase::Won,
+            score: world.score,
+        }
+    }
+
+    fn steady(skill: u8, seed: u64) -> Game {
+        let mut player = Player::steady(skill, seed);
+        play(skill, seed, |world| player.decide(world))
+    }
+
+    /// Spinning on the spot at skill 1 is in Moon Cheese's own tests.
+    #[test]
+    fn flying_straight_on_with_the_trigger_down_does_not_pay() {
+        let charge = |skill, seed| {
+            play(skill, seed, |_| Input {
+                turn: 0.0,
+                thrust: true,
+                fire: true,
+            })
+        };
+        // A small child who does only this gets something for it, but never wins.
+        does_not_pay("charging", 1..=1, 0.5, charge, steady);
+        does_not_pay("charging", 2..=5, 0.3, charge, steady);
+    }
+
+    #[test]
+    fn swinging_to_and_fro_with_the_trigger_down_does_not_pay() {
+        let swing = |skill, seed| {
+            play(skill, seed, |world| Input {
+                turn: sweep(world.time, 1.0),
+                thrust: false,
+                fire: true,
+            })
+        };
+        does_not_pay("swinging", 2..=5, 0.3, swing, steady);
     }
 }

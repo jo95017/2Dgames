@@ -19,6 +19,7 @@ Pi 5. They are native programs, not browser games.
 | **River Hop**: hop kittens home across a busy farm and a river | Released |
 | **Robot Orders**: write a list of orders, press go, and see if the robot gets to its charger | Released |
 | **Tile Palace**: slide the tiles to mend a vain queen's broken pictures, and see them come to life | Built, not released |
+| **Moon Cheese**: drift among huge lumps of cheese, break them up and scoop the crumbs | Built, not released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
@@ -69,7 +70,7 @@ cargo run --release --bin storm-petrel -- --help
 
 Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`,
 `brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard`, `castle-cannon`,
-`legion-bridge`, `river-hop`, `robot-orders` or `tile-palace`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
+`legion-bridge`, `river-hop`, `robot-orders`, `tile-palace` or `moon-cheese`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
 player of 6 or 7. P or Esc pauses, M mutes and F11 fills the screen, except where a game
 below says otherwise.
 
@@ -320,6 +321,27 @@ picture is whole, and it comes to life.
 - **Points:** fewer moves earn more.
 - **Skills:** skills 1 and 2 have nine squares and numbers on the tiles, skill 3 has sixteen with
   numbers, and skills 4 and 5 have sixteen with only the picture to go by.
+
+### Moon Cheese
+
+Captain Crumb, a mouse, clears the sky of cheese, through eight patches that each have a cheese of
+their own. Break up the lumps and scoop up the crumbs.
+
+| Key | Action |
+|---|---|
+| Left and Right, or A and D | Turn |
+| Up or W | Thrust the way the rocket points |
+| Space | Fire crackers. Hold it to keep firing |
+
+- **Drifting:** the rocket keeps going when the thrust stops. At skill 1 it soon slows by itself,
+  and at skills 4 and 5 it never does. To stop, turn round and thrust.
+- **No edges:** whatever leaves one side of the picture comes back at the other.
+- **Lumps:** a big one splits into two, those split again, and a small one becomes crumbs. Most of
+  the points are in the crumbs, which do not last long.
+- **Bumps:** hitting a lump, the cat or its wool costs a rocket. The game ends when none are left.
+- **The Baron:** from skill 2 a cat in a flying saucer crosses the sky and throws balls of wool. Its
+  aim gets better with the skill. A cracker sends it home.
+- **A dark edge** means that something can hurt, and a pale one that it cannot.
 
 ### Checking pictures and speed
 
