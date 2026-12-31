@@ -141,11 +141,29 @@ fn pattern(ink: &mut Ink, paper: Paper, paint: Color, low: Vec2, high: Vec2) {
         }
         return;
     }
+    if paper == Paper::Planks {
+        let count = (size.y / 21.0).round().max(1.0);
+        let step = size.y / count;
+        for k in 0..count as usize {
+            let y = low.y + step * k as f32;
+            let lit = if k % 2 == 0 { 0.0 } else { 0.5 };
+            ink.rect(
+                low.x,
+                y,
+                size.x,
+                step - 2.4,
+                mix(paint, DARK, 0.2 + lit * 0.2),
+            );
+            let join = low.x + size.x * (0.23 + 0.31 * (k % 3) as f32);
+            ink.rect(join, y, 2.4, step - 2.4, mix(paint, DARK, 0.5));
+        }
+        return;
+    }
     let step = match paper {
-        Paper::Bricks => vec2(40.0, 17.0),
+        Paper::Bricks => vec2(52.0, 22.0),
         Paper::Checks => vec2(44.0, 44.0),
-        Paper::Waves | Paper::Zigzag => vec2(44.0, 26.0),
-        _ => vec2(34.0, 30.0),
+        Paper::Zigzag => vec2(44.0, 26.0),
+        _ => vec2(42.0, 36.0),
     };
     let (columns, rows) = (
         (size.x / step.x).round().max(1.0),
@@ -175,37 +193,20 @@ fn pattern(ink: &mut Ink, paper: Paper, paint: Color, low: Vec2, high: Vec2) {
                 ],
                 Paper::Diamonds => &[(-9.0, 0.0), (0.0, -13.0), (9.0, 0.0), (0.0, 13.0)],
                 Paper::Stars => {
-                    for turn in [0.0, TAU / 8.0] {
-                        let way = Vec2::from_angle(turn + 0.2);
-                        let (long, thin) = (way * 7.5, way.perp() * 2.2);
+                    for turn in [0.2, 0.2 + TAU / 4.0] {
+                        let way = Vec2::from_angle(turn);
+                        let (long, thin) = (way * 9.0, way.perp() * 2.6);
                         ink.convex(&[at - long, at - thin, at + long, at + thin], paint);
-                        ink.convex(
-                            &[
-                                at - thin * 3.4,
-                                at - long * 0.29,
-                                at + thin * 3.4,
-                                at + long * 0.29,
-                            ],
-                            paint,
-                        );
                     }
                     continue;
                 }
                 Paper::Leaves => &[(-9.0, 7.0), (-6.0, -5.0), (9.0, -9.0), (5.0, 5.0)],
-                Paper::Bricks => &[(-17.0, -6.0), (17.0, -6.0), (17.0, 6.0), (-17.0, 6.0)],
+                Paper::Bricks => &[(-23.0, -8.5), (23.0, -8.5), (23.0, 8.5), (-23.0, 8.5)],
                 Paper::Checks if (row + column) % 2 == 0 => {
                     let half = step / 2.0;
                     ink.rect(at.x - half.x, at.y - half.y, step.x, step.y, paint);
                     continue;
                 }
-                Paper::Waves => &[
-                    (-20.0, 4.0),
-                    (-10.0, -5.0),
-                    (0.0, -7.0),
-                    (10.0, -5.0),
-                    (20.0, 4.0),
-                    (0.0, -1.0),
-                ],
                 Paper::Zigzag => {
                     for side in [-1.0, 1.0] {
                         let x = |by: f32| at.x + step.x * by * side;
@@ -221,7 +222,17 @@ fn pattern(ink: &mut Ink, paper: Paper, paint: Color, low: Vec2, high: Vec2) {
                     }
                     continue;
                 }
-                Paper::Checks | Paper::Stripes => continue,
+                Paper::Notes => &[
+                    (-7.0, 6.0),
+                    (-5.0, 10.0),
+                    (3.0, 9.0),
+                    (4.0, -4.0),
+                    (10.0, -1.0),
+                    (9.0, -7.0),
+                    (1.0, -11.0),
+                    (0.0, 3.0),
+                ],
+                Paper::Checks | Paper::Stripes | Paper::Planks => continue,
             };
             let points: Vec<Vec2> = shape.iter().map(|&(x, y)| at + vec2(x, y)).collect();
             super::brush::fill(ink, &points, paint);

@@ -4,15 +4,15 @@
 //! the ground at 0. One function serves for the finished skeleton, for its outline in the
 //! gauges, and for the bones that lie about in the halls.
 
-mod ankylosaurus;
-mod diplodocus;
-mod iguanodon;
-mod spinosaurus;
-mod stegosaurus;
+mod allosaurus;
+mod baryonyx;
+mod brachiosaurus;
+mod compsognathus;
+mod kentrosaurus;
+mod oviraptor;
+mod pachycephalosaurus;
+mod parasaurolophus;
 mod tools;
-mod triceratops;
-mod tyrannosaurus;
-mod velociraptor;
 
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
@@ -34,58 +34,68 @@ struct Mount {
     /// The lowest and highest corner of the whole, in its own units.
     low: Vec2,
     high: Vec2,
-    /// Its own units in a metre of the living animal, roughly, to stand somebody beside it.
-    metre: f32,
+    /// How long it is from its snout to the end of its tail, along its bones: in its own
+    /// units, and in metres when it lived, which Wikipedia says.
+    along: f32,
+    metres: f32,
 }
 
 const MOUNTS: [Mount; HALLS] = [
     Mount {
-        draw: triceratops::draw,
+        draw: compsognathus::draw,
         low: vec2(0.0, 0.0),
-        high: vec2(930.0, 445.0),
-        metre: 110.0,
+        high: vec2(875.0, 372.0),
+        along: 915.0,
+        metres: 1.25,
     },
     Mount {
-        draw: stegosaurus::draw,
-        low: vec2(-20.0, 0.0),
-        high: vec2(880.0, 470.0),
-        metre: 115.0,
+        draw: oviraptor::draw,
+        low: vec2(-8.0, 0.0),
+        high: vec2(765.0, 560.0),
+        along: 851.0,
+        metres: 1.8,
     },
     Mount {
-        draw: velociraptor::draw,
+        draw: pachycephalosaurus::draw,
         low: vec2(0.0, 0.0),
-        high: vec2(880.0, 460.0),
-        metre: 460.0,
+        high: vec2(908.0, 470.0),
+        along: 940.0,
+        metres: 4.5,
     },
     Mount {
-        draw: iguanodon::draw,
+        draw: parasaurolophus::draw,
         low: vec2(0.0, 0.0),
-        high: vec2(980.0, 430.0),
-        metre: 100.0,
+        high: vec2(938.0, 470.0),
+        along: 989.0,
+        metres: 9.0,
     },
     Mount {
-        draw: ankylosaurus::draw,
-        low: vec2(-20.0, 0.0),
-        high: vec2(920.0, 300.0),
-        metre: 125.0,
+        draw: kentrosaurus::draw,
+        low: vec2(-94.0, 0.0),
+        high: vec2(910.0, 450.0),
+        along: 938.0,
+        metres: 4.5,
     },
     Mount {
-        draw: spinosaurus::draw,
+        draw: baryonyx::draw,
         low: vec2(0.0, 0.0),
-        high: vec2(1_025.0, 410.0),
-        metre: 70.0,
+        high: vec2(990.0, 385.0),
+        along: 1_005.0,
+        metres: 9.0,
     },
     Mount {
-        draw: diplodocus::draw,
-        low: vec2(-90.0, 0.0),
-        high: vec2(1_040.0, 330.0),
-        metre: 43.0,
-    },
-    Mount {
-        draw: tyrannosaurus::draw,
+        draw: allosaurus::draw,
         low: vec2(0.0, 0.0),
-        high: vec2(1_015.0, 480.0),
-        metre: 80.0,
+        high: vec2(955.0, 450.0),
+        along: 983.0,
+        metres: 8.5,
+    },
+    Mount {
+        draw: brachiosaurus::draw,
+        low: vec2(20.0, 0.0),
+        high: vec2(890.0, 600.0),
+        along: 1_028.0,
+        metres: 20.0,
     },
 ];
 
@@ -109,7 +119,7 @@ impl Stand {
             foot,
             scale,
             offset: (mount.low.x + mount.high.x) / 2.0 * scale,
-            metre: mount.metre * scale,
+            metre: mount.along / mount.metres * scale,
         }
     }
 
@@ -255,6 +265,36 @@ impl Kit {
             if let Some(place) = place(*which) {
                 ink.print_by(print, place);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The figure beside each is as large as these say, so they must fit what is drawn.
+    #[test]
+    fn every_skeleton_is_as_large_as_it_says() {
+        for hall in 1..=HALLS {
+            let mount = &MOUNTS[hall - 1];
+            let stand = Stand {
+                foot: Vec2::ZERO,
+                scale: 1.0,
+                offset: 0.0,
+                metre: 1.0,
+            };
+            let whole = Print::new(1.0, |ink| draw(ink, hall, &stand, |_| true));
+            let (low, high) = whole.bounds();
+            let near = |a: f32, b: f32| assert!((a - b).abs() < 18.0, "hall {hall}: {a} not {b}");
+            near(low.x, mount.low.x);
+            near(high.x, mount.high.x);
+            near(-low.y, mount.high.y);
+            near(-high.y, mount.low.y);
+            // Along its curves it is longer than it is wide, but not by much more than a neck.
+            let straight = high.x - low.x;
+            assert!(mount.along > straight * 0.88, "hall {hall}");
+            assert!(mount.along < straight * 1.35, "hall {hall}");
         }
     }
 }

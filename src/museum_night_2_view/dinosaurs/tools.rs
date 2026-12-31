@@ -55,6 +55,17 @@ pub struct Spines<'a> {
     pub lean: f32,
 }
 
+/// How the bones of a hip hang.
+#[derive(Clone, Copy)]
+pub enum Hips {
+    /// The front one points forward, and ends in a boot: the meat-eaters.
+    Lizard,
+    /// The front one lies back beside the rear one: the plant-eaters with beaks.
+    Bird,
+    /// Short and strong, under a very great weight.
+    Pillar,
+}
+
 impl<'a> Bones<'a> {
     pub fn new(b: Brush<'a>) -> Self {
         Self {
@@ -163,6 +174,164 @@ impl<'a> Bones<'a> {
     pub fn plate(&mut self, points: &[P]) {
         let bone = self.bone;
         self.b.coat(points, bone);
+    }
+
+    /// The bones of a hip round the joint at `at`.
+    pub fn hips(&mut self, at: P, size: f32, hips: Hips) {
+        let (front, rear, blade): (&[P], &[P], &[P]) = match hips {
+            Hips::Lizard => (
+                &[
+                    (6.0, 4.0),
+                    (36.0, -38.0),
+                    (62.0, -86.0),
+                    (112.0, -90.0),
+                    (114.0, -104.0),
+                    (44.0, -106.0),
+                    (42.0, -88.0),
+                    (18.0, -44.0),
+                    (-10.0, -8.0),
+                ],
+                &[
+                    (-8.0, -2.0),
+                    (-30.0, -38.0),
+                    (-70.0, -80.0),
+                    (-76.0, -72.0),
+                    (-44.0, -30.0),
+                    (-24.0, 6.0),
+                ],
+                &[
+                    (-62.0, 18.0),
+                    (-48.0, 48.0),
+                    (0.0, 60.0),
+                    (56.0, 54.0),
+                    (76.0, 32.0),
+                    (56.0, 10.0),
+                    (6.0, -10.0),
+                    (-38.0, -2.0),
+                ],
+            ),
+            Hips::Bird => (
+                &[
+                    (14.0, -16.0),
+                    (56.0, -54.0),
+                    (120.0, -78.0),
+                    (134.0, -62.0),
+                    (76.0, -30.0),
+                    (36.0, 2.0),
+                ],
+                &[
+                    (2.0, -12.0),
+                    (-50.0, -62.0),
+                    (-110.0, -100.0),
+                    (-118.0, -90.0),
+                    (-64.0, -44.0),
+                    (-22.0, 2.0),
+                ],
+                &[
+                    (-82.0, 12.0),
+                    (-40.0, 30.0),
+                    (30.0, 34.0),
+                    (90.0, 38.0),
+                    (136.0, 18.0),
+                    (86.0, 14.0),
+                    (40.0, -18.0),
+                    (-20.0, -16.0),
+                ],
+            ),
+            Hips::Pillar => (
+                &[
+                    (8.0, -8.0),
+                    (36.0, -42.0),
+                    (54.0, -66.0),
+                    (68.0, -60.0),
+                    (54.0, -36.0),
+                    (24.0, 0.0),
+                ],
+                &[
+                    (0.0, -8.0),
+                    (-28.0, -42.0),
+                    (-56.0, -62.0),
+                    (-60.0, -54.0),
+                    (-38.0, -30.0),
+                    (-16.0, 0.0),
+                ],
+                &[
+                    (-32.0, 10.0),
+                    (-12.0, 30.0),
+                    (30.0, 34.0),
+                    (60.0, 18.0),
+                    (48.0, 2.0),
+                    (8.0, -18.0),
+                    (-18.0, -8.0),
+                ],
+            ),
+        };
+        self.within(at, 0.0, size, |s| {
+            for bone in [front, rear, blade] {
+                s.plate(bone);
+            }
+        });
+    }
+
+    /// A shoulder blade, which slopes up and back from the joint at `at`.
+    pub fn shoulder(&mut self, at: P, angle: f32, size: f32) {
+        self.within(at, angle, size, |s| {
+            s.plate(&[
+                (15.0, 16.0),
+                (16.0, -10.0),
+                (-8.0, -16.0),
+                (-38.0, 16.0),
+                (-112.0, 48.0),
+                (-106.0, 64.0),
+                (-30.0, 42.0),
+            ]);
+        });
+    }
+
+    /// Tendons that turned to bone, and criss-cross the spines along a line.
+    pub fn tendons(&mut self, line: &[P], count: usize, high: f32) {
+        let paint = mix(self.bone, HOLE, 0.36);
+        for first in [0, 1] {
+            let zigzag: Vec<P> = along(line, count)
+                .into_iter()
+                .enumerate()
+                .map(|(k, (at, _))| (at.x, at.y + if k % 2 == first { 0.0 } else { high }))
+                .collect();
+            self.b.line(&zigzag, 2.6, paint);
+        }
+    }
+
+    /// Fingers of two bones each from `palm`, as (how far, which way, how thick its claw is).
+    pub fn fingers(&mut self, palm: P, fingers: &[(f32, f32, f32)]) {
+        let horn = self.horn();
+        for &(long, angle, claw) in fingers {
+            let wide = claw * 0.72;
+            let way = Vec2::from_angle(angle);
+            let bend = Vec2::from_angle(angle - 0.35);
+            let knuckle = spot(palm) + way * long * 0.55;
+            let tip = knuckle + bend * long * 0.45;
+            self.long(palm, pair(knuckle), wide);
+            self.long(pair(knuckle), pair(tip), wide * 0.9);
+            // The claw hooks down.
+            let by = tip + bend * claw * 1.9 + vec2(0.0, claw * 0.4);
+            let end = tip + bend * claw * 1.7 - vec2(0.0, claw * 1.7);
+            self.claw(pair(tip), pair(by), pair(end), claw, horn);
+        }
+    }
+
+    /// A foot like a pillar, with one claw that matters.
+    pub fn pillar(&mut self, at: P, size: f32) {
+        let horn = self.horn();
+        self.within(at, 0.0, size, |s| {
+            s.plate(&[
+                (-11.0, -13.0),
+                (-10.0, 9.0),
+                (0.0, 14.0),
+                (11.0, 7.0),
+                (17.0, -13.0),
+            ]);
+            s.claw((11.0, 0.0), (21.0, -3.0), (25.0, -13.0), 9.0, horn);
+        });
     }
 
     /// A claw, a horn or a spike, which bends toward `by` on its way to a point.
@@ -339,7 +508,11 @@ impl<'a> Bones<'a> {
 
     /// A dark opening in a skull.
     pub fn hole(&mut self, points: &[P]) {
-        if !self.is_tiny(points[0].0.hypot(points[0].1) * 0.1) {
+        let across = |axis: fn(&P) -> f32| {
+            let places = points.iter().map(axis);
+            places.clone().fold(f32::MIN, f32::max) - places.fold(f32::MAX, f32::min)
+        };
+        if !self.is_tiny(across(|at| at.0).max(across(|at| at.1)) * 0.4) {
             self.b.patch(points, HOLE);
         }
     }

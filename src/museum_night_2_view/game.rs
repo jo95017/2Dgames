@@ -11,7 +11,7 @@ use super::effects::Effects;
 use super::goose::Goose;
 use super::kid::{Doing, Kid};
 use super::page::{self, Page};
-use super::{building, dinosaurs, gauges, screens, sound};
+use super::{MUSEUM, building, dinosaurs, gauges, screens, sound};
 use crate::museum_night::autopilot::Player;
 use crate::museum_night::{
     ARMOUR, Armour, Bumper, Event, Footing, GOOSE, HALLS, Input, KEEPER, LYING, NAMES, PARTS,
@@ -192,7 +192,7 @@ impl MuseumNight {
                 if moment < page::whole_at() && now >= page::whole_at() {
                     sound::finished(audio);
                     self.effects.party();
-                    self.effects.ring(vec2(574.0, 380.0), 460.0, GOLD);
+                    self.effects.ring(vec2(640.0, 380.0), 460.0, GOLD);
                 }
             }
             _ => {}
@@ -460,7 +460,7 @@ impl Act for MuseumNight {
     }
 
     fn new(level: u8, seed: u64, _props: &Props) -> Self {
-        Self::going_on(World::new(level, seed), seed)
+        Self::going_on(World::in_museum(MUSEUM, level, seed, 1), seed)
     }
 
     fn play(&mut self, keys: &Keys, steps: u32, audio: &mut Audio) {

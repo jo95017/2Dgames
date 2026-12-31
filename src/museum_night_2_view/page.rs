@@ -32,6 +32,11 @@ pub fn whole_at() -> f32 {
 /// How tall the player is, in metres.
 const TALL: f32 = 1.2;
 
+/// How tall they may look, how wide they are for their height, and how far they keep away.
+const TALLEST: f32 = 384.0;
+const WIDE: f32 = 0.58;
+const GAP: f32 = 28.0;
+
 pub struct Page {
     back: Print,
     kit: Kit,
@@ -41,16 +46,15 @@ pub struct Page {
 
 impl Page {
     pub fn new(hall: usize) -> Self {
-        // The small one is shown at its size beside a child, as near as makes no matter.
-        let room = if hall == 3 {
-            vec2(600.0, 390.0)
-        } else {
-            vec2(990.0, 400.0)
-        };
-        let middle = if hall == 3 { 480.0 } else { 574.0 };
-        let stand = Stand::new(hall, vec2(middle, FLOOR), room);
-        let tall = stand.metre * TALL;
-        let beside = (middle + stand.half(hall) + 40.0 + tall * 0.24).min(1_170.0);
+        // Both are at the same scale, so whichever is larger says what that is.
+        let fits = Stand::new(hall, vec2(0.0, FLOOR), vec2(990.0, 400.0));
+        let shrink = (TALLEST / (fits.metre * TALL)).min(1.0);
+        let room = vec2(990.0, 400.0) * shrink;
+        let tall = fits.metre * TALL * shrink;
+        let half = fits.half(hall) * shrink;
+        let left = 640.0 - (half * 2.0 + GAP + tall * WIDE) / 2.0;
+        let stand = Stand::new(hall, vec2(left + half, FLOOR), room);
+        let beside = left + half * 2.0 + GAP + tall * WIDE / 2.0;
         Self {
             back: Print::new(1.5, |ink| stage(ink, hall)),
             kit: Kit::new(hall, stand),
@@ -114,7 +118,7 @@ fn stage(ink: &mut Ink, hall: usize) {
     let wall = mix(colours.storeys[0][0].1, colours.dusk, 0.34);
     ink.rect(-20.0, 40.0, 1_320.0, 720.0, wall);
     // A great sunburst behind it.
-    let sun = vec2(574.0, 410.0);
+    let sun = vec2(640.0, 410.0);
     ink.hard = true;
     let lit = mix(wall, CREAM, 0.1);
     for k in 0..15 {
@@ -196,7 +200,7 @@ pub fn words(ink: &mut Ink, letters: &Lettering, world: &World, time: f32) {
         .centred()
         .light();
     if pop > 0.0 {
-        raised(ink, letters, it.name, vec2(574.0, 76.0), &style, DARK);
+        raised(ink, letters, it.name, vec2(640.0, 76.0), &style, DARK);
     }
     panel(ink, vec2(70.0, 594.0), vec2(1_140.0, 120.0), hex(0x241668));
     let style = Style::new(21.0, CREAM)

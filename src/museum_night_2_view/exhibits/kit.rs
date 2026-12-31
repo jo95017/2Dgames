@@ -2,7 +2,7 @@
 
 use macroquad::prelude::Color;
 
-use crate::museum_night_2_view::brush::{Brush, CREAM, DARK, GOLD, P};
+use crate::museum_night_2_view::brush::{Brush, CREAM, DARK, GOLD};
 use crate::shared::ink::{fade, hex, mix};
 
 pub const RED: Color = hex(0xe0305c);
@@ -12,6 +12,14 @@ pub const LEAF: Color = hex(0x2cb060);
 pub const PLUM: Color = hex(0x9038b8);
 pub const WOOD: Color = hex(0xa8583c);
 pub const STONE: Color = hex(0x9c94b8);
+
+/// An upright rectangle.
+pub fn bar(b: &mut Brush, left: f32, low: f32, right: f32, high: f32, colour: Color) {
+    b.block(
+        &[(left, low), (left, high), (right, high), (right, low)],
+        colour,
+    );
+}
 
 /// A stand with a moulding round its top.
 pub fn plinth(b: &mut Brush, wide: f32, high: f32, colour: Color) {
@@ -86,85 +94,6 @@ pub fn frame(b: &mut Brush, wide: f32, high: f32, back: Color, draw: impl FnOnce
     );
     b.mark(&[(-w, -h), (-w, h), (w, h), (w, -h)], back);
     draw(b);
-}
-
-pub fn palm(b: &mut Brush) {
-    for (k, tip) in [
-        (-40.0, 58.0),
-        (40.0, 60.0),
-        (-34.0, 86.0),
-        (34.0, 88.0),
-        (-10.0, 104.0),
-        (14.0, 102.0),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let (x, y): P = tip;
-        let paint = if k < 2 { mix(LEAF, DARK, 0.25) } else { LEAF };
-        b.coat(
-            &[
-                (-2.0, 30.0),
-                (x * 0.4 - 6.0, y * 0.86),
-                (x, y),
-                (x * 0.55 + 7.0, y * 0.74),
-                (3.0, 30.0),
-            ],
-            paint,
-        );
-    }
-    b.block(
-        &[(-16.0, 0.0), (-21.0, 32.0), (21.0, 32.0), (16.0, 0.0)],
-        hex(0xd8602c),
-    );
-    b.block(
-        &[(-23.0, 26.0), (-23.0, 34.0), (23.0, 34.0), (23.0, 26.0)],
-        hex(0xf08038),
-    );
-}
-
-pub fn bench(b: &mut Brush) {
-    for x in [-38.0, 38.0] {
-        b.block(
-            &[
-                (x - 4.0, 0.0),
-                (x - 4.0, 18.0),
-                (x + 4.0, 18.0),
-                (x + 4.0, 0.0),
-            ],
-            WOOD,
-        );
-    }
-    b.block(
-        &[(-46.0, 17.0), (-46.0, 27.0), (46.0, 27.0), (46.0, 17.0)],
-        RED,
-    );
-}
-
-/// Two posts with a rope between them.
-pub fn rope(b: &mut Brush) {
-    b.tube(&[(-30.0, 32.0), (0.0, 17.0), (30.0, 32.0)], 5.0, 5.0, RED);
-    for x in [-30.0, 30.0] {
-        b.block(
-            &[
-                (x - 8.0, 0.0),
-                (x - 6.0, 4.0),
-                (x + 6.0, 4.0),
-                (x + 8.0, 0.0),
-            ],
-            GOLD,
-        );
-        b.block(
-            &[
-                (x - 2.0, 3.0),
-                (x - 2.0, 33.0),
-                (x + 2.0, 33.0),
-                (x + 2.0, 3.0),
-            ],
-            GOLD,
-        );
-        b.ball((x, 36.0), 4.6, 4.6, GOLD);
-    }
 }
 
 /// Somebody from the sleepover who is doing as they were told.

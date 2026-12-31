@@ -73,7 +73,7 @@ fn started(skill: u8) -> Shell<MuseumNight> {
 
 /// Any hall with every bone found, on the page of its dinosaur.
 fn finished(skill: u8, hall: usize) -> World {
-    let mut world = World::at_hall(skill, 1, hall);
+    let mut world = World::in_museum(2, skill, 1, hall);
     for _ in 0..120 {
         world.step(&Input::default(), 1.0 / 60.0);
     }
@@ -187,10 +187,11 @@ fn corners(game: &MuseumNight, letters: &Lettering, props: &Props) -> usize {
 fn no_hall_is_too_much_for_a_raspberry_pi() {
     let props = MuseumNight::props(true);
     let letters = Lettering::new();
+    let mut heavy = Vec::new();
     for hall in 1..=HALLS {
         let mut worst = (0, 0, Phase::Arriving, 0.0);
         for skill in 1..=5 {
-            let mut world = World::at_hall(skill, 1, hall);
+            let mut world = World::in_museum(2, skill, 1, hall);
             let mut player = Player::clumsy(3);
             for _ in 0..100 {
                 world.step(&Input::default(), 1.0 / 60.0);
@@ -226,8 +227,11 @@ fn no_hall_is_too_much_for_a_raspberry_pi() {
         }
         println!("hall {hall}: {worst:?}");
         // A pause is drawn over the hall, and adds about 1,500.
-        assert!(worst.0 <= LIMIT - 2_500, "hall {hall}: {worst:?}");
+        if worst.0 > LIMIT - 2_500 {
+            heavy.push(hall);
+        }
     }
+    assert!(heavy.is_empty(), "halls {heavy:?}");
 }
 
 #[test]
@@ -282,7 +286,7 @@ fn every_kind_of_bump_is_drawn() {
     let props = MuseumNight::props(true);
     let letters = Lettering::new();
     for by in [Bumper::Armour, Bumper::Goose, Bumper::Fall, Bumper::Clock] {
-        let mut world = World::at_hall(5, 1, 6);
+        let mut world = World::in_museum(2, 5, 1, 6);
         for _ in 0..120 {
             world.step(&Input::default(), 1.0 / 60.0);
         }
