@@ -346,7 +346,7 @@ impl MuseumNight {
 }
 
 impl Act for MuseumNight {
-    const FOLDER: &'static str = "museum-night";
+    const FOLDER: &'static str = "museum-night-3";
     const START: &'static str = "WAKE UP";
     const SKILLS: [&'static str; 5] = NAMES;
     const KEYS: &'static [(&'static str, &'static str)] = &[
