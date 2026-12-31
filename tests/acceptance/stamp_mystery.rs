@@ -14,7 +14,7 @@ use retro2d::stamp_mystery::{Album, Input, LETTERS, Phase, World, map};
 const DT: f32 = 1.0 / 60.0;
 const SKILLS: std::ops::RangeInclusive<u8> = 1..=5;
 const LONGEST: f32 = 7_200.0;
-const COUNTRIES: usize = 195;
+const COUNTRIES: usize = 193;
 const PADS: u32 = 3;
 /// In these the country is named, and the player finds it on the map.
 const SWAPPED: [usize; 2] = [3, 6];
@@ -148,22 +148,20 @@ fn doing_nothing_or_one_thing_never_wins_or_piles_up_points() {
     }
 }
 
-// 2. All 195 are there once, each with every kind of clue, and a source.
+// 2. All 193 are there once, each with every kind of clue, and a source.
 
 #[test]
-fn there_are_195_countries_each_there_once() {
+fn there_are_193_countries_each_there_once() {
     let countries = facts::countries();
     assert_eq!(countries.len(), COUNTRIES);
     let names: HashSet<_> = countries.iter().map(|country| country.name).collect();
     let codes: HashSet<_> = countries.iter().map(|country| country.code).collect();
     assert_eq!((names.len(), codes.len()), (COUNTRIES, COUNTRIES));
-    for name in ["Vatican City", "State of Palestine", "United Kingdom"] {
-        let titled = |known: &&str| {
-            known.trim_start_matches("State of ") == name.trim_start_matches("State of ")
-        };
-        assert!(names.iter().any(titled), "no {name}");
+    for name in ["Vatican City", "United Kingdom"] {
+        assert!(names.contains(name), "no {name}");
     }
-    for name in ["Taiwan", "Kosovo", "England", "Scotland", "Wales"] {
+    let disputed = ["Taiwan", "Kosovo", "Israel", "Palestine", "Artsakh"];
+    for name in disputed.iter().chain(&["England", "Scotland", "Wales"]) {
         assert!(!names.contains(name), "{name}");
     }
 }

@@ -70,6 +70,12 @@ struct Facts {
 /// Flags that cannot be told apart, or only side by side.
 const TWINS: [[&str; 2]; 3] = [["TD", "RO"], ["ID", "MC"], ["LU", "NL"]];
 
+/// Countries that also touch land which the game leaves out because it is disputed. Their
+/// neighbours are not said to be all of them.
+const TOUCH_OTHERS: [&str; 11] = [
+    "EG", "JO", "LB", "SY", "AL", "ME", "MK", "RS", "DZ", "MA", "MR",
+];
+
 /// Flags that are easily mistaken for each other.
 const ALIKE: [&[&str]; 19] = [
     &["TD", "RO", "MD", "AD"],
@@ -85,7 +91,7 @@ const ALIKE: [&[&str]; 19] = [
     &["HN", "SV", "NI", "GT"],
     &["AR", "UY"],
     &["QA", "BH"],
-    &["JO", "PS", "KW", "AE"],
+    &["JO", "KW", "AE", "SD"],
     &["BE", "DE"],
     &["IN", "NE"],
     &["JP", "BD", "PW"],
@@ -244,7 +250,12 @@ pub fn text(clue: Clue, country: usize) -> String {
             if !hidden.is_empty() {
                 names.push("a country with this one's name hidden in its own".to_owned());
             }
-            format!("Its neighbours are {}.", and(names))
+            let all = if TOUCH_OTHERS.contains(&known.code) {
+                "include"
+            } else {
+                "are"
+            };
+            format!("Its neighbours {all} {}.", and(names))
         }
         Clue::Capital if says_its_name(country) => {
             "Its capital city has the same name as the country in it.".to_owned()
@@ -326,12 +337,7 @@ pub fn fits(clue: Clue, country: usize, other: usize) -> bool {
             all.clone()
                 .all(|neighbour| second.neighbours.contains(neighbour))
         }
-        Clue::Capital if says_its_name(country) => says_its_name(other),
-        Clue::Capital => {
-            // Israel and Palestine both name Jerusalem.
-            let mut cities = known.capital.split(" and ");
-            cities.any(|city| second.capital.split(" and ").any(|name| name == city))
-        }
+        Clue::Capital => says_its_name(country) && says_its_name(other),
         Clue::Flag => TWINS
             .iter()
             .any(|pair| pair.contains(&known.code) && pair.contains(&second.code)),

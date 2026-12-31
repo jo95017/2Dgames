@@ -242,9 +242,6 @@ IQ	fact		Cuneiform	1392662241	The first known writing was made here, in the land
 IE	taste	vegetables	Colcannon	1381183218	People eat colcannon: mashed potato mixed with kale or cabbage.	GB
 IE	landmark	rocks	Cliffs of Moher	1391549784	The Cliffs of Moher tower up to 214 metres above the Atlantic Ocean.	
 IE	fact		Republic of Ireland	1390206491	A harp is its symbol. You can find it on its coins and on the president's seal.	
-IL	taste	bird	Hoopoe	1391034167	The national bird is the hoopoe, with a crest like a fan.	
-IL	landmark	wall	Western Wall	1392072952	People leave prayers on slips of paper in the cracks of the Western Wall.	PS
-IL	fact		Israel	1393112817	It is the only country whose official language, Hebrew, was brought back to life.	
 IT	taste	pizza	Pizza	1392386070	People say the pizza we know today began in the city of Naples.	
 IT	landmark	tower	Leaning Tower of Pisa	1384372588	The Leaning Tower of Pisa began to tilt while it was still being built.	
 IT	fact		Italy	1394029114	Two other countries lie completely inside it.	
@@ -257,7 +254,7 @@ JM	fact		Jamaica	1392616610	Reggae music comes from here, and so did the singer 
 JP	taste	sushi	Sushi	1393375741	Sushi, a famous dish of vinegared rice with fish or vegetables, comes from this country.	
 JP	landmark	volcano	Mount Fuji	1392860979	Mount Fuji, a volcano shaped like a perfect cone, is here.	
 JP	fact		Shinkansen	1392141324	Its fast trains, the Shinkansen, began to run in 1964.	
-JO	taste	rice	Mansaf	1375889125	The national dish is mansaf: lamb in dried yoghurt, on a big plate of rice.	PS
+JO	taste	rice	Mansaf	1375889125	The national dish is mansaf: lamb in dried yoghurt, on a big plate of rice.	
 JO	landmark	ruins	Petra	1391548249	Petra, a city carved into pink cliffs, is here.	
 JO	fact		Jordan	1389646272	Its lowest place is the shore of the Dead Sea, the lowest dry land on Earth.	
 KZ	taste	fruit	Malus sieversii	1391672849	Wild apples, the main ancestor of the ones in shops, grow in the mountains and valleys here.	KG UZ TJ CN
@@ -287,7 +284,7 @@ LA	fact		Laos	1393849212	It is the only country in South-East Asia with no coast
 LV	taste	bird	White wagtail	1392244467	The national bird is the white wagtail, which bobs its tail.	
 LV	landmark	town	Art Nouveau architecture in Riga	1387167931	About one in three buildings in the middle of the capital is in curly Art Nouveau style.	
 LV	fact		Latvia	1393880589	About 30,000 people sing and dance together at its big Song and Dance Festival.	
-LB	taste	salad	Tabbouleh	1383601592	Tabbouleh, a Levantine salad of parsley, tomato and bulgur, is a favourite here.	SY JO PS IL
+LB	taste	salad	Tabbouleh	1383601592	Tabbouleh, a Levantine salad of parsley, tomato and bulgur, is a favourite here.	SY JO
 LB	landmark	ruins	Baalbek	1387679938	Gigantic Roman temples stand at Baalbek.	
 LB	fact		Flag of Lebanon	1390561797	A cedar tree is on its flag.	
 LS	taste	horse	Basuto Pony	1376520003	A small, sturdy breed of pony was ridden over the high mountains here.	
@@ -401,9 +398,6 @@ PK	fact		Truck art in South Asia	1388243769	Lorries here are covered in colourfu
 PW	taste	jellyfish	Jellyfish Lake	1373995790	Millions of golden jellyfish drift across a lake here every day.	
 PW	landmark	island	Rock Islands	1379540528	Many of the Rock Islands are shaped like mushrooms.	
 PW	fact		Palau	1391523837	In 2009 it made the first sanctuary for sharks in the world.	
-PS	taste	bread	Musakhan	1389050776	Many call musakhan, chicken baked with onions and sumac on flatbread, the national dish.	
-PS	landmark	church	Church of the Nativity	1391377077	The Church of the Nativity stands where Jesus is said to have been born.	
-PS	fact		Jericho	1393801203	Jericho, one of the oldest cities in the world, is here.	
 PA	taste	soup	Sancocho	1382136121	The national dish is sancocho, a chicken soup thickened with ñame, a kind of yam.	DO CO
 PA	landmark	canal	Panama Canal	1393791470	Ships cross from one ocean to another here, through a canal.	
 PA	fact		Panama	1394145449	Its canal made Gatún Lake, once the largest lake made by people in the world.	

@@ -73,7 +73,6 @@ fn clues_read_well() {
 #[test]
 fn a_clue_that_two_countries_share_fits_both() {
     let fits = |clue, a, b| facts::fits(clue, id(a), id(b));
-    assert!(fits(Clue::Capital, "IL", "PS") && fits(Clue::Capital, "PS", "IL"));
     assert!(fits(Clue::Capital, "MX", "KW") && !fits(Clue::Capital, "FR", "DE"));
     // One lies in two seas, and the other in one of them.
     assert!(fits(Clue::Neighbours, "AG", "JM") && !fits(Clue::Neighbours, "JM", "MT"));
