@@ -3,6 +3,7 @@
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
+use super::desk::fit;
 use super::detective::{Droop, Feel, droop, figure, wren};
 use super::game::Props;
 use super::office::{GOLD, NIGHT, desk, glass, lamp, night, window};
@@ -21,7 +22,7 @@ fn animal(species: &str) -> usize {
 }
 
 /// The great window, which is the wall.
-fn outside(ink: &mut Ink, props: &Props) {
+pub fn outside(ink: &mut Ink, props: &Props) {
     let print = props.nights.get_or_init(|| {
         Print::new(1.5, |ink| {
             night(
@@ -93,7 +94,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
         time,
     };
     droop(ink, vec2(830.0, 566.0), 1.42, &dog);
-    desk(ink, 562.0);
+    desk(ink, -20.0, 562.0);
     lamp(ink, vec2(1_122.0, 578.0), 1.0);
     let feel = if thinks { Feel::Yes } else { Feel::Calm };
     wren(ink, vec2(1_010.0, 580.0), 1.5, feel, watched, time);
@@ -112,7 +113,11 @@ pub fn title(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
         vec2(56.0, 250.0),
         &style,
     );
-    letters.write(ink, "ASK A GOOD QUESTION.", vec2(56.0, 276.0), &style);
+    let ask = match props.badge.name() {
+        Some(name) => format!("ASK A GOOD QUESTION, DETECTIVE {name}."),
+        None => "ASK A GOOD QUESTION.".to_owned(),
+    };
+    fit(ink, letters, &ask, vec2(56.0, 276.0), &style, 380.0);
 }
 
 fn sheet(ink: &mut Ink, letters: &Lettering, lines: &[(&str, f32, f32, Color)]) {
@@ -149,7 +154,7 @@ pub fn won(ink: &mut Ink, letters: &Lettering, props: &Props, world: &World, age
         time: age,
     };
     droop(ink, vec2(900.0, 566.0), 1.25, &dog);
-    desk(ink, 562.0);
+    desk(ink, -20.0, 562.0);
     wren(
         ink,
         vec2(1_110.0, 582.0),
@@ -174,6 +179,10 @@ pub fn won(ink: &mut Ink, letters: &Lettering, props: &Props, world: &World, age
         1 => "ONE GLASS STILL IN ONE PIECE".to_owned(),
         left => format!("{left} GLASSES STILL IN ONE PIECE"),
     };
+    let truth = match props.badge.name() {
+        Some(name) => format!("IT WAS ALL DETECTIVE {name}"),
+        None => "MISS WREN KNOWS THE TRUTH".to_owned(),
+    };
     sheet(
         ink,
         letters,
@@ -181,7 +190,7 @@ pub fn won(ink: &mut Ink, letters: &Lettering, props: &Props, world: &World, age
             ("ALL EIGHT", 92.0, 50.0, GOLD),
             ("CASES CLOSED", 160.0, 50.0, GOLD),
             ("MR DROOP TOOK THE CREDIT", 246.0, 20.0, CREAM),
-            ("MISS WREN KNOWS THE TRUTH", 280.0, 20.0, CREAM),
+            (&truth, 280.0, 20.0, CREAM),
             ("SCORE", 334.0, 18.0, hex(0x84c4ff)),
             (&shown.to_string(), 364.0, 56.0, CREAM),
             (&glasses, 460.0, 20.0, CREAM),
@@ -208,7 +217,7 @@ pub fn lost(ink: &mut Ink, letters: &Lettering, props: &Props, world: &World, ag
         time: age,
     };
     droop(ink, vec2(900.0, 566.0), 1.25, &dog);
-    desk(ink, 562.0);
+    desk(ink, -20.0, 562.0);
     for (k, x) in [610.0, 654.0, 698.0].into_iter().enumerate() {
         glass(ink, vec2(x, 574.0 + 4.0 * (k % 2) as f32), 15.0, false);
     }
@@ -221,6 +230,10 @@ pub fn lost(ink: &mut Ink, letters: &Lettering, props: &Props, world: &World, ag
         age,
     );
     let cases = format!("CASES CLOSED: {} OF {CASES}", world.number - 1);
+    let more = match props.badge.name() {
+        Some(name) => format!("NEXT TIME, DETECTIVE {name}"),
+        None => "MISS WREN HAS ORDERED MORE".to_owned(),
+    };
     sheet(
         ink,
         letters,
@@ -231,7 +244,7 @@ pub fn lost(ink: &mut Ink, letters: &Lettering, props: &Props, world: &World, ag
             ("THE SUSPECTS HAVE GONE HOME", 282.0, 19.0, CREAM),
             ("SCORE", 340.0, 18.0, hex(0x84c4ff)),
             (&world.score.to_string(), 370.0, 56.0, CREAM),
-            ("MISS WREN HAS ORDERED MORE", 466.0, 19.0, CREAM),
+            (&more, 466.0, 19.0, CREAM),
         ],
     );
 }

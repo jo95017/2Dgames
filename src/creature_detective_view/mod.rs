@@ -2,6 +2,7 @@
 //! A rumpled dog and a sharp wren question the portraits on their wall, and the portraits
 //! look back.
 
+mod badge;
 mod cards;
 mod desk;
 mod detective;
@@ -15,5 +16,6 @@ mod screens;
 mod sound;
 mod wall;
 
+pub use badge::Badge;
 pub use game::{CreatureDetective, Props, Spot};
 pub use mysteries::{MYSTERIES, mystery_of};

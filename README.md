@@ -357,6 +357,8 @@ one animal is left, through eight cases.
 | G | "I know!": then choose the animal to name |
 | Mouse | Point and click, for everything |
 
+- **Your name:** the first time, the game asks for your first name and then calls you Detective
+  Mia, say. YOUR NAME on the menu changes it. It is kept only on your own computer.
 - **Questions:** each case has a list to choose from, and allows only so many. Every case can be
   solved for certain with fewer. Those left over are points.
 - **Guessing:** name an animal at any time. A wrong guess uses up a question and halves the points
