@@ -161,7 +161,7 @@ fn there_are_195_countries_each_there_once() {
         let titled = |known: &&str| {
             known.trim_start_matches("State of ") == name.trim_start_matches("State of ")
         };
-        assert!(names.iter().any(|known| titled(known)), "no {name}");
+        assert!(names.iter().any(titled), "no {name}");
     }
     for name in ["Taiwan", "Kosovo", "England", "Scotland", "Wales"] {
         assert!(!names.contains(name), "{name}");
