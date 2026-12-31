@@ -17,3 +17,6 @@ mod screens;
 mod sound;
 
 pub use game::{MuseumNight, Props};
+
+/// Which of the three museums this is.
+const MUSEUM: usize = 2;

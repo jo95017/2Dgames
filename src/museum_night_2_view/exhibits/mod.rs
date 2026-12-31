@@ -2,12 +2,12 @@
 //! picture, with the middle of its foot at the origin; what hangs on a wall has its middle
 //! there instead.
 
-pub mod clocks;
-pub mod egypt;
-pub mod entrance;
-pub mod fossils;
-pub mod gems;
-pub mod jungle;
+pub mod attic;
+pub mod bugs;
+pub mod gifts;
+pub mod ice;
 pub mod kit;
-pub mod ocean;
-pub mod space;
+pub mod music;
+pub mod tea;
+pub mod toys;
+pub mod trains;

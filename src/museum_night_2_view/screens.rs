@@ -7,11 +7,11 @@ use super::armour::{Sleeper, teddy};
 use super::brush::{Brush, CREAM, DARK, GOLD};
 use super::building::wall;
 use super::dinosaurs::{Kit, Stand};
-use super::exhibits::{clocks, egypt, entrance, gems, kit, ocean, space};
+use super::exhibits::{attic, gifts, music, tea, toys};
 use super::goose::Goose;
 use super::halls::{ALL, Paper};
 use super::kid::{Doing, Kid, beam};
-use crate::museum_night::{DINOSAURS, HALLS, World};
+use crate::museum_night::{HALLS, World};
 use crate::shared::carved::museum_night;
 use crate::shared::ink::{Ink, Print, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
@@ -25,25 +25,31 @@ const SKY: Color = hex(0x7cc8ff);
 pub struct Stages {
     title: Print,
     /// Drawn facing right, as they all are, and shown the other way round.
-    rex: Kit,
+    tall: Kit,
     parade: Print,
     cabinet: Print,
     bedtime: Print,
     skull: Kit,
 }
 
-/// Where the great dinosaur of the title stands.
-const REX: Vec2 = vec2(908.0, 596.0);
+/// The one on the title and the icon, which is Parasaurolophus: nobody else has such a crest.
+const TITLE: usize = 4;
+
+/// Where it stands.
+const PLACE: Vec2 = vec2(908.0, 596.0);
 
 impl Stages {
     pub fn new() -> Self {
         Self {
             title: Print::new(1.5, house),
-            rex: Kit::new(8, Stand::new(8, REX, vec2(740.0, 440.0))),
+            tall: Kit::new(TITLE, Stand::new(TITLE, PLACE, vec2(740.0, 440.0))),
             parade: Print::new(1.5, parade),
             cabinet: Print::new(1.5, cabinet),
             bedtime: Print::new(1.5, bedtime),
-            skull: Kit::new(8, Stand::new(8, vec2(135.0, 930.0), vec2(1_800.0, 3_000.0))),
+            skull: Kit::new(
+                TITLE,
+                Stand::new(TITLE, vec2(150.0, 836.0), vec2(1_580.0, 3_000.0)),
+            ),
         }
     }
 }
@@ -64,7 +70,7 @@ fn house(ink: &mut Ink) {
     // The room behind the name, and the one behind the menu.
     wall(
         ink,
-        &(560.0, hex(0x6a1c78), Paper::Diamonds),
+        &(560.0, hex(0x6a1c78), Paper::Checks),
         -20.0,
         -10.0,
         296.0,
@@ -78,7 +84,7 @@ fn house(ink: &mut Ink) {
     );
     // The great hall, with a round window.
     let hall = hex(0x3a2a9c);
-    wall(ink, &(1_120.0, hall, Paper::Dots), 560.0, -10.0, 620.0);
+    wall(ink, &(1_120.0, hall, Paper::Checks), 560.0, -10.0, 620.0);
     let moon = vec2(850.0, 190.0);
     ink.circle(moon, 172.0, GOLD);
     ink.circle(moon, 160.0, hex(0x101050));
@@ -93,23 +99,25 @@ fn house(ink: &mut Ink) {
     }
     // Rooms like shelves at the right.
     let rooms: [(Color, Paper, f32, f32); 4] = [
-        (hex(0xa01c50), Paper::Dots, -10.0, 146.0),
-        (hex(0x0c7850), Paper::Leaves, 146.0, 302.0),
-        (hex(0xb8641c), Paper::Zigzag, 302.0, 458.0),
-        (hex(0x1c50b8), Paper::Waves, 458.0, 620.0),
+        (hex(0xa01c50), Paper::Stripes, -10.0, 146.0),
+        (hex(0x0c7850), Paper::Stripes, 146.0, 302.0),
+        (hex(0xb8641c), Paper::Checks, 302.0, 458.0),
+        (hex(0x1c50b8), Paper::Stripes, 458.0, 620.0),
     ];
     for (colour, paper, top, foot) in rooms {
         wall(ink, &(1_300.0, colour, paper), 1_120.0, top, foot);
     }
-    space::alien(&mut Brush::new(ink, vec2(1_170.0, 146.0), 1.0));
-    space::rocket(&mut Brush::new(ink, vec2(1_240.0, 146.0), 0.92));
-    clocks::grandfather(&mut Brush::new(ink, vec2(1_162.0, 302.0), 1.0));
-    gems::crystals(&mut Brush::new(ink, vec2(1_230.0, 302.0), 0.92));
-    egypt::mummy(&mut Brush::new(ink, vec2(1_200.0, 458.0), 1.05));
-    ocean::squid(&mut Brush::new(ink, vec2(1_190.0, 596.0), 0.95));
+    gifts::globe(&mut Brush::small(ink, vec2(1_162.0, 146.0), 1.0));
+    toys::kite(&mut Brush::small(ink, vec2(1_232.0, 74.0), 1.0));
+    toys::house(&mut Brush::small(ink, vec2(1_172.0, 302.0), 1.0));
+    toys::top(&mut Brush::small(ink, vec2(1_246.0, 302.0), 0.9));
+    // The tail comes through the third.
+    tea::teapot(&mut Brush::small(ink, vec2(1_190.0, 458.0), 0.8));
+    music::cello(&mut Brush::small(ink, vec2(1_156.0, 596.0), 1.0));
+    toys::blocks(&mut Brush::small(ink, vec2(1_232.0, 596.0), 1.0));
     ink.rect(1_120.0, -20.0, 180.0, 640.0, fade(hex(0x180c48), 0.24));
-    entrance::founder(&mut Brush::new(ink, vec2(494.0, 420.0), 1.0));
-    kit::palm(&mut Brush::new(ink, vec2(494.0, 596.0), 1.2));
+    tea::menu(&mut Brush::small(ink, vec2(494.0, 420.0), 1.0));
+    attic::lamp(&mut Brush::small(ink, vec2(494.0, 596.0), 1.2));
     for y in [146.0, 302.0, 458.0] {
         board(ink, 1_114.0, 1_300.0, y);
     }
@@ -122,19 +130,19 @@ fn house(ink: &mut Ink) {
 }
 
 fn mirrored(at: Vec2) -> Vec2 {
-    vec2(2.0 * REX.x - at.x, at.y)
+    vec2(2.0 * PLACE.x - at.x, at.y)
 }
 
 pub fn title(ink: &mut Ink, letters: &Lettering, stages: &Stages, time: f32) {
     ink.print(&stages.title);
     let nod = 0.012 * (time * 1.3).sin();
-    stages.rex.show(ink, |which| {
+    stages.tall.show(ink, |which| {
         let head = which == 0;
         Some(move |at: Vec2| {
             let at = mirrored(at);
             // Its head turns a little, as if it had heard something.
             if head {
-                let neck = vec2(690.0, 290.0);
+                let neck = vec2(641.0, 338.0);
                 neck + Vec2::from_angle(nod * 3.0).rotate(at - neck)
             } else {
                 at
@@ -182,7 +190,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, stages: &Stages, time: f32) {
         let style = Style::new(25.0, CREAM)
             .weight(0.2)
             .spread(0.05)
-            .light()
+            .lightest()
             .centred();
         letters.write(ink, "HONK!", spot(0.0, -7.0), &style);
     }
@@ -196,7 +204,8 @@ pub fn title(ink: &mut Ink, letters: &Lettering, stages: &Stages, time: f32) {
     let style = Style::new(14.0, CREAM)
         .weight(0.19)
         .spread(0.05)
-        .narrow(0.92);
+        .narrow(0.92)
+        .lightest();
     letters.write(
         ink,
         "THE DINOSAURS HAVE COME TO BITS.",
@@ -469,7 +478,7 @@ pub fn lost(ink: &mut Ink, letters: &Lettering, stages: &Stages, world: &World, 
     }
     let built = world.hall - 1;
     let halls = match built {
-        0 => format!("{} IS STILL IN BITS", DINOSAURS[0].name),
+        0 => format!("{} IS STILL IN BITS", world.dinosaur().name),
         1 => "ONE DINOSAUR BUILT".to_owned(),
         built => format!("{built} DINOSAURS BUILT"),
     };
@@ -488,7 +497,7 @@ pub fn lost(ink: &mut Ink, letters: &Lettering, stages: &Stages, world: &World, 
     );
 }
 
-/// The player, very close, and somebody behind who only looks hungry.
+/// The player, very close, and somebody behind who has not noticed yet.
 pub fn icon(ink: &mut Ink, stages: &Stages) {
     let (corner, size) = (vec2(280.0, 0.0), 720.0);
     ink.rect(corner.x, corner.y, size, size, hex(0x54208c));
@@ -500,11 +509,9 @@ pub fn icon(ink: &mut Ink, stages: &Stages) {
     ] {
         ink.circle(sun, radius, colour);
     }
-    // It looks this way.
-    let turned = |at: Vec2| vec2(1_576.0 - at.x, at.y - 44.0);
     stages
         .skull
-        .show(ink, |which| (which == 0).then_some(turned));
+        .show(ink, |which| (which == 0).then_some(|at| at));
     let feet = vec2(574.0, 1_136.0);
     Kid::new(Doing::Gazing, 1.0, 1.0).draw(ink, feet, 860.0, true);
 }
