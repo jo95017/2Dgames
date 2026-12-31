@@ -10,13 +10,13 @@ use super::super::scenery::{disc, ground, leaf, sky};
 use crate::shared::ink::{hex, mix};
 use crate::shared::random::hash;
 
-const CHINA: Color = hex(0xf4f0ff);
-const CRUST: Color = hex(0xe09030);
-const LEAF: Color = hex(0x28a050);
-const TOMATO: Color = hex(0xe8302c);
+pub const CHINA: Color = hex(0xf4f0ff);
+pub const CRUST: Color = hex(0xe09030);
+pub const LEAF: Color = hex(0x28a050);
+pub const TOMATO: Color = hex(0xe8302c);
 
 /// A wall with a pool of light on it, and a table.
-fn table(a: &mut Art, wall: Color, light: Color, cloth: Color) {
+pub fn table(a: &mut Art, wall: Color, light: Color, cloth: Color) {
     sky(a, wall);
     disc(a, wall, (0., 112.), 56., light);
     a.flat(&[(-90., -5.), (90., -5.), (90., 46.), (-90., 46.)], cloth);
@@ -27,12 +27,12 @@ fn table(a: &mut Art, wall: Color, light: Color, cloth: Color) {
     a.flat(&[(-10., -5.), (90., -5.), (90., 30.)], dark);
 }
 
-fn shadow(a: &mut Art, at: (f32, f32), radii: (f32, f32)) {
+pub fn shadow(a: &mut Art, at: (f32, f32), radii: (f32, f32)) {
     a.dot(at, radii, Color { a: 0.45, ..INK });
 }
 
 /// A round bowl with something in it, seen a little from above. The rim is 68 up.
-fn bowl(a: &mut Art, china: Color, band: Color, food: Color) {
+pub fn bowl(a: &mut Art, china: Color, band: Color, food: Color) {
     shadow(a, (6., 18.), (62., 11.));
     a.whole(
         &[
@@ -64,14 +64,14 @@ fn bowl(a: &mut Art, china: Color, band: Color, food: Color) {
 }
 
 /// A wide plate, with its middle at 40 up.
-fn plate(a: &mut Art, china: Color, rim: Color) {
+pub fn plate(a: &mut Art, china: Color, rim: Color) {
     shadow(a, (5., 30.), (80., 17.));
     a.ball((0., 38.), (80., 20.), rim);
     a.dot((0., 41.), (76., 18.), china);
     a.dot((0., 40.), (54., 11.5), shaded(china, 0.3));
 }
 
-fn steam(a: &mut Art, at: &[(f32, f32)]) {
+pub fn steam(a: &mut Art, at: &[(f32, f32)]) {
     for &(x, y) in at {
         a.stripe(
             &[
@@ -86,7 +86,7 @@ fn steam(a: &mut Art, at: &[(f32, f32)]) {
 }
 
 /// So many small things strewn in an oval, the same each time.
-fn strewn(
+pub fn strewn(
     a: &mut Art,
     count: usize,
     at: (f32, f32),
@@ -104,7 +104,7 @@ fn strewn(
     }
 }
 
-fn herbs(a: &mut Art, at: &[(f32, f32)], size: f32) {
+pub fn herbs(a: &mut Art, at: &[(f32, f32)], size: f32) {
     for (k, &(x, y)) in at.iter().enumerate() {
         let turn = k as f32 * 2.1;
         for side in [0.0, 1.9] {
@@ -295,54 +295,6 @@ pub fn noodles(a: &mut Art) {
         a.limb(&[(-20., tip - 4., 4.), (82., tip + 24., 6.)], hex(0xb83c20));
     }
     herbs(a, &[(-34., 66.), (38., 64.)], 10.);
-}
-
-fn wheat(a: &mut Art, at: (f32, f32), lean: f32) {
-    a.turned(at, lean, |a| {
-        a.line(&[(0., -40.), (0., 50.)], 2.4, hex(0xffc040));
-        for k in 0..5 {
-            let y = 46. + 11. * k as f32;
-            a.spot((-5., y), (3.6, 7.5), 0.5, hex(0xffc040));
-            a.spot((5., y), (3.6, 7.5), -0.5, hex(0xe89828));
-        }
-        a.spot((0., 100.), (3.6, 8.), 0., hex(0xffc040));
-    });
-}
-
-pub fn bread(a: &mut Art) {
-    table(a, hex(0x2c2c94), hex(0xffd070), hex(0x0c7060));
-    wheat(a, (66., 46.), -0.3);
-    wheat(a, (78., 40.), 0.);
-    shadow(a, (6., 22.), (74., 12.));
-    a.blob(
-        &[
-            (-74., 40.),
-            (-66., 76.),
-            (-36., 96.),
-            (4., 102.),
-            (44., 92.),
-            (72., 68.),
-            (74., 38.),
-            (50., 22.),
-            (-52., 22.),
-        ],
-        CRUST,
-    );
-    for (x, lean) in [(-42., -0.35), (-10., -0.3), (22., -0.3), (50., -0.4)] {
-        a.turned((x, 74.), lean, |a| {
-            a.mark(
-                &[
-                    (0., 26.),
-                    (0., 26.),
-                    (8., 2.),
-                    (2., -26.),
-                    (2., -26.),
-                    (-8., 0.),
-                ],
-                hex(0xffe0a0),
-            );
-        });
-    }
 }
 
 /// Long loaves in a basket.

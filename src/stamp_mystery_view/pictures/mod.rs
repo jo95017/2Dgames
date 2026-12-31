@@ -3,14 +3,20 @@
 //! A picture runs from -85 to 85 across and from 0 to 184 up. To add one, write a function in
 //! the file of its group and name it in [`drawing`].
 
+mod beasts;
+mod birds;
 mod creatures;
+mod dishes;
 mod famous;
 mod food;
+mod monuments;
 mod places;
 mod sights;
 
 use macroquad::math::Vec2;
 
+use self::beasts::{Horned, Muzzle};
+use self::birds::Plumage;
 use super::kit::Art;
 use super::scenery as s;
 use crate::creature_detective_view::pictures::kit::{Eye, Gaze, Sketch, Temper, draw_eye};
@@ -31,6 +37,82 @@ pub enum Drawing {
 
 use Drawing::{Animal, Poster};
 
+fn saker_falcon(a: &mut Art) {
+    let paint = Plumage {
+        head: hex(0xf4e4c8),
+        breast: hex(0xfff0d8),
+        back: hex(0x9c6848),
+        marks: Some(hex(0x7c4838)),
+        belly: hex(0xfff0d8),
+    };
+    birds::hunter(a, hex(0xe86c38), hex(0xffd870), &paint);
+}
+
+fn fish_eagle(a: &mut Art) {
+    let paint = Plumage {
+        head: hex(0xfffaf0),
+        breast: hex(0xfffaf0),
+        back: hex(0x3c2c3c),
+        marks: None,
+        belly: hex(0xa84428),
+    };
+    birds::hunter(a, hex(0x1488a0), hex(0xffe490), &paint);
+}
+
+fn mandrill(a: &mut Art) {
+    let paint = Muzzle {
+        fur: hex(0x7c6c3c),
+        skin: hex(0x4c3c58),
+        ridge: hex(0x4c98f0),
+        nose: hex(0xf02c38),
+        beard: hex(0xf8b838),
+    };
+    beasts::muzzle(a, hex(0x0c7858), &paint);
+}
+
+fn drill(a: &mut Art) {
+    let paint = Muzzle {
+        fur: hex(0x8c7450),
+        skin: hex(0x2c2438),
+        ridge: hex(0x443c54),
+        nose: hex(0x342c44),
+        beard: hex(0xf0e8d8),
+    };
+    beasts::muzzle(a, hex(0x186ca0), &paint);
+}
+
+fn oryx(a: &mut Art) {
+    let paint = Horned {
+        coat: hex(0xfff8ec),
+        face: hex(0xfff8ec),
+        stripe: hex(0x4c2c34),
+        horn: [
+            (-8., 106., 9.),
+            (3., 129., 8.),
+            (14., 152., 6.),
+            (24., 176., 2.),
+        ],
+        mane: None,
+    };
+    beasts::horned(a, hex(0xf07838), hex(0xc84848), &paint);
+}
+
+fn giant_sable(a: &mut Art) {
+    let paint = Horned {
+        coat: hex(0x3c2830),
+        face: hex(0xfff0dc),
+        stripe: hex(0x3c2830),
+        horn: [
+            (-8., 104., 13.),
+            (4., 154., 12.),
+            (44., 170., 9.),
+            (78., 134., 2.),
+        ],
+        mane: Some(hex(0x24182c)),
+    };
+    beasts::horned(a, hex(0x18887c), hex(0x0c5454), &paint);
+}
+
 /// Where a clue is about one kind of a kind, and there is a truer picture of it.
 fn special(code: &str, kind: &str) -> Option<Drawing> {
     Some(match (code, kind) {
@@ -46,7 +128,8 @@ fn special(code: &str, kind: &str) -> Option<Drawing> {
             Poster(|a| creatures::parrot(a, [hex(0xf8e088), hex(0xc87838), hex(0x2c70c8)]))
         }
         ("GR", "temple") => Poster(places::column_temple),
-        ("GT" | "MX", "pyramid") => Poster(places::stepped_pyramid),
+        ("GT", "pyramid") => Poster(monuments::jungle_pyramid),
+        ("MX", "pyramid") => Poster(places::stepped_pyramid),
         ("AE", "tower") => Poster(places::skyscraper),
         ("MY", "tower") => Poster(sights::twin_towers),
         ("CA", "tower") => Poster(sights::needle),
@@ -90,18 +173,53 @@ fn special(code: &str, kind: &str) -> Option<Drawing> {
         ("ST", "rocks") => Poster(famous::needle),
         ("MU", "bird") => Poster(famous::dodo),
         ("US", "bird") => Poster(famous::eagle),
+        ("AE", "bird") => Poster(saker_falcon),
+        ("AG", "bird") => Poster(birds::puffed_frigatebird),
+        ("CL", "bird") => Poster(birds::condor),
+        ("CU", "bird") => Poster(birds::bee_hummingbird),
+        ("DO", "bird") => Poster(birds::palmchat),
+        ("GT", "bird") => Poster(birds::quetzal),
+        ("GY", "bird") => Poster(birds::hoatzin),
+        ("KI", "bird") => Poster(|a| birds::flying_frigatebird(a, true)),
+        ("NR", "bird") => Poster(|a| birds::flying_frigatebird(a, false)),
+        ("LV", "bird") => Poster(birds::wagtail),
+        ("PG", "bird") => Poster(birds::bird_of_paradise),
+        ("SD", "bird") => Poster(birds::secretarybird),
+        ("SS", "bird") => Poster(fish_eagle),
+        ("TT", "bird") => Poster(birds::scarlet_ibis),
+        ("ZW", "bird") => Poster(birds::stone_bird),
+        ("GA", "monkey") => Poster(mandrill),
+        ("GQ", "monkey") => Poster(drill),
+        ("PH", "monkey") => Poster(beasts::tarsier),
+        ("AO", "antelope") => Poster(giant_sable),
+        ("TZ", "antelope") => Poster(beasts::wildebeest),
+        ("LS", "horse") => Poster(|a| creatures::horse(a, [hex(0x7c4838), hex(0x2c1830)], false)),
+        ("MN", "horse") => Poster(|a| creatures::horse(a, [hex(0xd8a868), hex(0x3c2430)], true)),
+        ("TM", "horse") => Poster(|a| creatures::horse(a, [hex(0xffc838), hex(0xfff0c0)], false)),
+        ("AT", "cake") => Poster(dishes::chocolate_cake),
+        ("NL", "cake") => Poster(dishes::stroopwafels),
+        ("PT", "cake") => Poster(dishes::custard_tarts),
+        ("UY", "bread") => Poster(dishes::steak_sandwich),
+        ("GE", "flatbread") => Poster(dishes::cheese_boat),
+        ("MC", "flatbread") => Poster(dishes::green_fritters),
+        ("MX", "flatbread") => Poster(dishes::tacos),
+        ("TG", "porridge") => Poster(dishes::pounded_yam),
         ("FR", "bread") => Poster(food::baguettes),
         ("DK", "bread") => Poster(food::open_sandwiches),
-        ("CO", "bread") => Poster(food::flatbread),
         ("MT", "temple") => Poster(places::stones),
-        ("KR" | "TH", "palace") => Poster(places::temple),
-        ("IR" | "LB" | "LY", "ruins") => Poster(places::ruins),
-        ("HN", "ruins") => Poster(places::stepped_pyramid),
+        ("KR", "palace") => Poster(monuments::palace_gate),
+        ("TH", "palace") => Poster(monuments::green_buddha),
+        ("HN", "ruins") => Poster(monuments::altar_of_kings),
+        ("IR", "ruins") => Poster(monuments::persepolis),
+        ("LB", "ruins") => Poster(monuments::giant_columns),
+        ("LY", "ruins") => Poster(monuments::seaside_city),
         ("IQ", "ruins") => Poster(famous::ziggurat),
         ("PE", "ruins") => Poster(sights::terraces),
         ("JO", "ruins") => Poster(sights::carved_cliff),
         ("TN", "ruins") => Poster(sights::arena),
-        ("YE" | "MA" | "TG", "town") => Poster(sights::mud_town),
+        ("YE", "town") => Poster(sights::mud_town),
+        ("MA", "town") => Poster(monuments::great_square),
+        ("TG", "town") => Poster(monuments::tower_houses),
         ("BJ", "town") => Poster(sights::stilt_town),
         ("NZ", "town") => Poster(sights::hill_holes),
         ("RU", "church") => Poster(sights::onion_domes),
@@ -125,9 +243,9 @@ pub fn is_special(clue: Clue, country: usize) -> bool {
 /// None for a kind that nobody has drawn.
 pub fn drawing(kind: &str) -> Option<Drawing> {
     Some(match kind {
-        "antelope" => Animal("impala", s::savannah),
+        "antelope" => Poster(oryx),
         "bat" => Animal("common pipistrelle", s::night),
-        "bird" => Poster(creatures::bird),
+        "bird" => Poster(birds::golden_falcon),
         "camel" => Poster(creatures::camel),
         "capybara" => Animal("capybara", s::river),
         "cat" => Poster(creatures::cat),
@@ -145,7 +263,7 @@ pub fn drawing(kind: &str) -> Option<Drawing> {
         "gorilla" => Animal("western gorilla", s::jungle),
         "hamster" => Poster(creatures::hamster),
         "hippopotamus" => Animal("hippopotamus", s::river),
-        "horse" => Poster(creatures::horse),
+        "horse" => Poster(|a| creatures::horse(a, [hex(0xb85030), hex(0x3c1834)], false)),
         "jellyfish" => Animal("moon jellyfish", s::dark_water),
         "kangaroo" => Animal("red kangaroo", s::outback),
         "kiwi" => Animal("North Island brown kiwi", s::moonlight),
@@ -169,7 +287,7 @@ pub fn drawing(kind: &str) -> Option<Drawing> {
         "toucan" => Animal("toco toucan", s::jungle),
 
         "beans" => Poster(food::beans),
-        "bread" => Poster(food::bread),
+        "bread" => Poster(food::flatbread),
         "cake" => Poster(food::cake),
         "cheese" => Poster(food::cheese),
         "chicken" => Poster(food::chicken),

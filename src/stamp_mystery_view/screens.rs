@@ -392,7 +392,7 @@ fn posters(ink: &mut Ink, letters: &Lettering, props: &Props, page: usize) {
 }
 
 /// Pages of the sheet that show pictures.
-const POSTERS: usize = 7;
+const POSTERS: usize = 9;
 /// And those that show letters.
 const LETTER_PAGES: usize = 10;
 
