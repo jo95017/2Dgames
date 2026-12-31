@@ -31,6 +31,8 @@ const CHEER: f32 = 1.1;
 /// Seconds of waiting before they all look at a bone.
 const HINT: f32 = 2.4;
 const SQUASH: f32 = 0.16;
+/// How far off a snore is heard.
+const EARSHOT: f32 = 330.0;
 
 /// Seconds of each dinosaur on the sheet of them all.
 const SHOWN: f32 = 8.0;
@@ -114,6 +116,12 @@ impl MuseumNight {
     fn step(&mut self, input: &Input, audio: &mut Audio) {
         let before = self.world.keeper.clone();
         let page = self.page_age();
+        let awake: Vec<bool> = self
+            .world
+            .armours
+            .iter()
+            .map(|it| it.snoring <= 0.0)
+            .collect();
         self.world.step(input, STEP);
         self.time += STEP;
         self.since_landing += STEP;
@@ -123,6 +131,13 @@ impl MuseumNight {
             self.count += 1;
             sound::react(&event, &self.world, self.count, audio);
             self.show(event);
+        }
+        for (it, awake) in self.world.armours.iter().zip(awake) {
+            // Only those near her are heard.
+            if awake && it.snoring > 0.0 && it.at.distance(self.world.keeper.at) < EARSHOT {
+                self.count += 1;
+                sound::snore(it.at, self.count, audio);
+            }
         }
         if self.is_on_page() {
             let now = self.page_age();
@@ -290,6 +305,10 @@ impl MuseumNight {
         for lift in &world.lifts {
             hall::lift(ink, lift);
         }
+        for it in &world.armours {
+            sleepers::armour(ink, letters, it, 1.0, self.time);
+        }
+        // In front of the armour, so that none is ever hidden.
         for (k, bone) in world
             .bones
             .iter()
@@ -299,9 +318,6 @@ impl MuseumNight {
             let bob = 2.4 * (self.time * 2.6 + k as f32 * 1.1).sin();
             let print = &props.pickups[world.hall - 1][k];
             print.show(ink, bone.at + vec2(0.0, bob - 2.0), 1.0);
-        }
-        for it in &world.armours {
-            sleepers::armour(ink, letters, it, 1.0, self.time);
         }
         self.effects.draw(ink);
         self.draw_her(ink);
