@@ -5,8 +5,9 @@ use std::collections::VecDeque;
 
 use macroquad::math::{Vec2, vec2};
 
+use super::badge::{Badge, plate, signing_in};
 use super::cards;
-use super::desk::{self, KNOW, burst, button, fit, hand, inside, note, strip};
+use super::desk::{self, KNOW, burst, button, fit, hand, inside, note};
 use super::detective::{Droop, Feel, droop, wren};
 use super::mysteries::{Mystery, mystery_of};
 use super::newspaper::{self, HIDDEN, LOWERED};
@@ -44,15 +45,22 @@ const READING: f32 = 3.4;
 /// Half the width and height that it hides meanwhile.
 const NOTE: Vec2 = vec2(265.0, 115.0);
 
-/// Where the YES or NO lands, and half its width and height.
-const BURST: Vec2 = vec2(510.0, 262.0);
+/// How far down the YES or NO lands, and half its width and height.
+const BURST: f32 = 262.0;
 const BURST_SIZE: Vec2 = vec2(280.0, 168.0);
+
+/// The middle of what is beside the detective when the questions are below him, and the size
+/// of the plate with the player's name there.
+const BESIDE: f32 = 1_146.0;
+const PLATE: Vec2 = vec2(228.0, 28.0);
 
 /// Everything that is drawn once and kept.
 pub struct Props {
     pub album: Album,
-    /// The office, for each skill. Its board and desk differ in size.
-    rooms: [OnceCell<Print>; 5],
+    pub badge: Badge,
+    /// The office, for each skill, and then as it is in a swapped case. Its board and desk
+    /// differ in size.
+    rooms: [OnceCell<Print>; 10],
     pub nights: OnceCell<Print>,
     /// The paper that a culprit hides behind.
     paper: OnceCell<Print>,
@@ -116,14 +124,11 @@ pub struct CreatureDetective {
     rising: usize,
 }
 
-const YES: (Vec2, Vec2) = (vec2(270.0, 602.0), vec2(220.0, 62.0));
-const NO: (Vec2, Vec2) = (vec2(530.0, 602.0), vec2(220.0, 62.0));
-
 impl CreatureDetective {
     /// A game that begins at a later case, for tests and pictures.
     pub fn at_case(level: u8, seed: u64, number: usize) -> Self {
         let world = World::at_case(level, seed, number);
-        let wall = Wall::new(&world.skill);
+        let wall = Wall::new(&world.skill, world.is_swapped());
         Self {
             flips: deal(world.wall.len()),
             spot: first_spot(&world),
@@ -180,7 +185,7 @@ impl CreatureDetective {
 
     pub fn question_at(&self, question: usize) -> Option<Vec2> {
         let place = self.world.offered.iter().position(|&q| q == question)?;
-        let (corner, size) = strip(&self.wall, place);
+        let (corner, size) = self.wall.strip(place);
         Some(corner + size / 2.0)
     }
 
@@ -217,7 +222,8 @@ impl CreatureDetective {
 
     fn reply_button(&self, k: usize) -> (Vec2, Vec2) {
         if self.suspect().is_some() {
-            return [YES, NO, NO][k];
+            let left = self.wall.centre() + [-240.0, 20.0, 20.0][k];
+            return (vec2(left, 602.0), vec2(220.0, 62.0));
         }
         let size = vec2([250.0, 250.0, 290.0][k], 64.0);
         (
@@ -253,8 +259,7 @@ impl CreatureDetective {
                 if inside(at, KNOW) {
                     return Some(Spot::Know);
                 }
-                let asked =
-                    (0..self.world.offered.len()).find(|&k| inside(at, strip(&self.wall, k)));
+                let asked = (0..self.world.offered.len()).find(|&k| inside(at, self.wall.strip(k)));
                 asked.map(Spot::Question).or(card)
             }
             Phase::Choosing | Phase::Quizzing | Phase::Showing => card,
@@ -295,6 +300,7 @@ impl CreatureDetective {
                         self.walls += 1;
                         self.opened = 0.0;
                     }
+                    self.wall = Wall::new(&self.world.skill, self.world.is_swapped());
                     self.flips = deal(self.world.wall.len());
                     self.spot = first_spot(&self.world);
                     self.guessing = false;
@@ -372,7 +378,7 @@ impl CreatureDetective {
         let chosen = match self.spot {
             _ if self.by_mouse => self.pointer,
             Spot::Card(card) => self.wall.middle(card),
-            Spot::Question(place) => strip(&self.wall, place).0 + vec2(200.0, 0.0),
+            Spot::Question(place) => self.wall.strip(place).0 + vec2(200.0, 0.0),
             Spot::Know => Self::know_at(),
             Spot::Reply(k) => self.reply_button(k).0,
         };
@@ -384,7 +390,7 @@ impl CreatureDetective {
         if self.opened < READING {
             // Whatever is behind the large note cannot be meant.
             self.opened = READING;
-            if matches!(press, Press::Click(at) if (at - BURST).abs().cmplt(NOTE).all()) {
+            if matches!(press, Press::Click(at) if (at - self.burst()).abs().cmplt(NOTE).all()) {
                 return input;
             }
         }
@@ -524,39 +530,43 @@ impl CreatureDetective {
             return;
         }
         let asking = self.world.phase == Phase::Asking;
-        let (rows, offered) = (self.wall.rows, self.world.offered.len());
+        let offered = self.world.offered.len();
         self.spot = match self.spot {
             Spot::Card(card) => match (self.wall.next(card, way), way) {
                 (Some(card), _) => Spot::Card(card),
                 (None, Way::Down) if replies > 0 => Spot::Reply(0),
-                (None, Way::Down) if asking => {
-                    let right = self.wall.middle(card).x > 600.0;
-                    Spot::Question(if right { rows } else { 0 })
+                (None, Way::Right) if asking => {
+                    // The question at the same height, or the nearest.
+                    let down = self.wall.middle(card).y - self.wall.strip(0).0.y;
+                    let place = (down / self.wall.pitch).max(0.0) as usize;
+                    Spot::Question(place.min(offered - 1))
                 }
-                (None, Way::Up | Way::Right) if asking => Spot::Know,
+                (None, Way::Up) if asking => Spot::Know,
                 _ => Spot::Card(card),
             },
             Spot::Know => match way {
-                Way::Down | Way::Left => Spot::Card(self.wall.nearest(1_000.0, false)),
+                Way::Down => Spot::Question(0),
+                Way::Left => Spot::Card(self.wall.nearest(1_000.0, false)),
                 _ => Spot::Know,
             },
             Spot::Question(place) => {
-                let (column, row) = (place / rows, place % rows);
+                let y = self.wall.strip(place).0.y;
                 match way {
-                    Way::Up if row == 0 => {
-                        let x = strip(&self.wall, place).0.x + 200.0;
-                        Spot::Card(self.wall.nearest(x, true))
-                    }
+                    Way::Up if place == 0 => Spot::Know,
                     Way::Up => Spot::Question(place - 1),
-                    Way::Down if row + 1 < rows && place + 1 < offered => Spot::Question(place + 1),
-                    Way::Left if column == 1 => Spot::Question(place - rows),
-                    Way::Right if column == 0 => Spot::Question((place + rows).min(offered - 1)),
-                    _ => Spot::Question(place),
+                    Way::Down => Spot::Question((place + 1).min(offered - 1)),
+                    Way::Left => Spot::Card(self.wall.last_beside(y)),
+                    Way::Right => Spot::Question(place),
                 }
             }
             // The question that this answered is gone.
             Spot::Reply(_) => Spot::Card(0),
         };
+    }
+
+    /// Where a YES or a NO lands, and the large note is read.
+    fn burst(&self) -> Vec2 {
+        vec2(self.wall.centre(), BURST)
     }
 
     /// The animal to show large beside the wall.
@@ -589,7 +599,7 @@ impl CreatureDetective {
     /// Whether the whole of a portrait is behind a large YES or NO.
     fn covered(&self, card: usize) -> bool {
         let landed = matches!(self.moment, Some((Moment::Answer { .. }, age)) if (0.13..0.84).contains(&age));
-        let far = (self.wall.middle(card) - BURST).abs() + self.wall.art / 2.0 + 14.0;
+        let far = (self.wall.middle(card) - self.burst()).abs() + self.wall.art / 2.0 + 14.0;
         landed && (far / (BURST_SIZE * 0.72)).length() < 1.0
     }
 
@@ -639,7 +649,11 @@ impl CreatureDetective {
         let lines = named.map_or(Vec::new(), |name| letters.lines(name, &style, wide - 42.0));
         // Down far enough to see the portrait, with his eyes just under its name.
         let eyes = desk - 183.0 * size;
-        let sunk = self.ducked * (252.0 + 33.0 * lines.len() as f32 - eyes).max(0.0);
+        let sunk = if self.wall.beside {
+            0.0
+        } else {
+            self.ducked * (252.0 + 33.0 * lines.len() as f32 - eyes).max(0.0)
+        };
         let dog = Droop {
             feel,
             hat: !world.is_swapped(),
@@ -648,7 +662,18 @@ impl CreatureDetective {
         };
         // He sinks behind the desk, which is drawn after him.
         droop(ink, vec2(middle, desk + sunk), size, &dog);
-        let at = vec2(middle, 138.0);
+        // Beside the wall there is room for both of them, and for the player's own plate.
+        let beside = self.wall.beside;
+        let held = if beside {
+            (room - 88.0).min(HELD)
+        } else {
+            HELD
+        };
+        let at = if beside {
+            vec2(BESIDE, TOP + 12.0 + held / 2.0)
+        } else {
+            vec2(middle, 138.0)
+        };
         if let Some(card) = self.held() {
             let animal = world.wall[card].animal;
             let drop = vec2(0.0, -230.0 * stand);
@@ -657,7 +682,7 @@ impl CreatureDetective {
                 &props.album,
                 animal,
                 at + drop,
-                HELD,
+                held,
                 0.02,
                 &gaze(Temper::Keen, self.pointer_or(vec2(500.0, 700.0)), self.time),
             );
@@ -666,8 +691,8 @@ impl CreatureDetective {
                     ink,
                     letters,
                     line,
-                    at + drop + vec2(0.0, 104.0 + 33.0 * k as f32),
-                    20.0,
+                    at + drop + vec2(0.0, held / 2.0 + 20.0 + 33.0 * k as f32),
+                    if beside { 17.0 } else { 20.0 },
                     GOLD,
                     NIGHT,
                 );
@@ -675,8 +700,8 @@ impl CreatureDetective {
         }
         wren(
             ink,
-            vec2(middle - 92.0, desk - 4.0),
-            0.95,
+            vec2(middle - 92.0 * size.min(1.0), desk - 4.0),
+            0.95 * if beside { (size * 1.3).min(1.0) } else { 1.0 },
             feel,
             self.watched,
             self.time,
@@ -696,8 +721,8 @@ impl CreatureDetective {
         }
         let landing = 1.0 + 0.7 * (1.0 - self.opened / 0.16).max(0.0);
         let size = (2.5 + (1.0 - 2.5) * away) * landing;
-        let small = vec2(self.wall.aside(), 100.0 - 130.0 * lift);
-        let middle = BURST + (small - BURST) * away;
+        let small = vec2(BESIDE, 104.0 - 134.0 * lift);
+        let middle = self.burst() + (small - self.burst()) * away;
         let style = hand(17.0 * size, NIGHT).weight(0.19).lightest().centred();
         let lines = letters.lines(self.mystery().question, &style, 190.0 * size);
         let tall = 31.0 + 21.0 * lines.len() as f32;
@@ -733,7 +758,7 @@ impl CreatureDetective {
     }
 
     /// The detective's side of a swapped case, on the desk.
-    fn draw_interview(&self, ink: &mut Ink, letters: &Lettering) {
+    fn draw_interview(&self, ink: &mut Ink, letters: &Lettering, badge: &Badge) {
         let world = &self.world;
         let desk = self.wall.desk();
         let corner = vec2(40.0, desk + 22.0);
@@ -799,27 +824,8 @@ impl CreatureDetective {
         }
         office::lamp(ink, vec2(968.0, desk + 192.0), 0.86);
         // Whose desk is it now?
-        let plate = vec2(1_034.0, desk + 122.0);
-        ink.convex(
-            &[
-                plate,
-                plate + vec2(224.0, 0.0),
-                plate + vec2(236.0, 46.0),
-                plate + vec2(-12.0, 46.0),
-            ],
-            GOLD,
-        );
-        ink.convex(
-            &[
-                plate + vec2(-12.0, 46.0),
-                plate + vec2(236.0, 46.0),
-                plate + vec2(236.0, 54.0),
-                plate + vec2(-12.0, 54.0),
-            ],
-            mix(GOLD, DARK, 0.5),
-        );
-        let style = hand(19.0, NIGHT).weight(0.2).centred();
-        letters.write(ink, "DETECTIVE: YOU", plate + vec2(112.0, 14.0), &style);
+        let at = vec2(1_146.0, desk + 176.0);
+        plate(ink, letters, badge, at, vec2(236.0, 54.0));
         if let Some(&(question, yes)) = world.asked.last() {
             let said = format!(
                 "YOU SAID {}:  {}",
@@ -847,21 +853,26 @@ impl CreatureDetective {
             return;
         };
         let world = &self.world;
+        let centre = self.wall.centre();
         let animal = world.wall[card].animal;
         let (dark, desk) = (hex(0x0c0830), self.wall.desk());
         let wide = self.wall.edge() + 26.0;
-        ink.rect(-20.0, 46.0, wide, desk - 46.0, fade(dark, 0.8));
-        ink.rect(-20.0, desk, 1_340.0, 400.0, fade(dark, 0.8));
+        if self.wall.beside {
+            ink.rect(-20.0, 46.0, wide, 700.0, fade(dark, 0.8));
+        } else {
+            ink.rect(-20.0, 46.0, wide, desk - 46.0, fade(dark, 0.8));
+            ink.rect(-20.0, desk, 1_340.0, 400.0, fade(dark, 0.8));
+        }
         // The lamp swings a little.
         let sway = 26.0 * (self.time * 1.7).sin();
-        let top = vec2(510.0 + sway * 0.4, 44.0);
+        let top = vec2(centre + sway * 0.4, 44.0);
         for (wide, strong) in [(330.0, 0.12), (250.0, 0.16)] {
             ink.convex(
                 &[
                     top - vec2(26.0, 0.0),
                     top + vec2(26.0, 0.0),
-                    vec2(510.0 + sway + wide, 596.0),
-                    vec2(510.0 + sway - wide, 596.0),
+                    vec2(centre + sway + wide, 596.0),
+                    vec2(centre + sway - wide, 596.0),
                 ],
                 fade(hex(0xffe890), strong),
             );
@@ -896,10 +907,10 @@ impl CreatureDetective {
             ink,
             &props.album,
             animal,
-            vec2(510.0, 274.0),
+            vec2(centre, 274.0),
             348.0,
             tilt,
-            &gaze(temper, vec2(510.0, 900.0), self.time),
+            &gaze(temper, vec2(centre, 900.0), self.time),
         );
 
         let name = world.name(animal);
@@ -911,18 +922,37 @@ impl CreatureDetective {
         };
         let style = Style::new(36.0, colour).weight(0.2).narrow(0.92).centred();
         let wide = letters.width(&words, &style);
-        let style = style.narrow(0.92 * (960.0 / wide).min(1.0));
-        raised(ink, letters, &words, vec2(510.0, 496.0), &style, DARK);
+        let style = style.narrow(0.92 * ((self.wall.edge() - 40.0) / wide).min(1.0));
+        raised(ink, letters, &words, vec2(centre, 496.0), &style, DARK);
         if protest.is_some() {
             let laugh = match self.world.phase {
                 Phase::Missed => "and that was the last question",
                 _ => "It cost a question. Nobody is cross. Well, one of us",
             };
-            letters.write(ink, laugh, vec2(510.0, 556.0), &hand(20.0, CREAM).centred());
+            letters.write(
+                ink,
+                laugh,
+                vec2(centre, 556.0),
+                &hand(20.0, CREAM).centred(),
+            );
             return;
         }
-        button(ink, letters, YES, "YES", JADE, self.spot == Spot::Reply(0));
-        button(ink, letters, NO, "NO", RUBY, self.spot == Spot::Reply(1));
+        button(
+            ink,
+            letters,
+            self.reply_button(0),
+            "YES",
+            JADE,
+            self.spot == Spot::Reply(0),
+        );
+        button(
+            ink,
+            letters,
+            self.reply_button(1),
+            "NO",
+            RUBY,
+            self.spot == Spot::Reply(1),
+        );
     }
 
     /// YES or NO, larger than anything else in the room.
@@ -933,7 +963,7 @@ impl CreatureDetective {
         let landing = 1.0 + 1.3 * (1.0 - age / 0.13).max(0.0);
         let leaving = ((ANSWER - age) / 0.14).min(1.0);
         let size = landing * leaving.max(0.02);
-        let at = BURST;
+        let at = self.burst();
         let (word, colour) = if yes { ("YES!", JADE) } else { ("NO!", RUBY) };
         burst(ink, at, BURST_SIZE * size, colour, 0.06 * (age * 3.0).sin());
         let style = Style::new(112.0 * size, CREAM).weight(0.22).centred();
@@ -1001,14 +1031,16 @@ impl Act for CreatureDetective {
     };
     const MOUSE: bool = true;
     const SHEET: Option<&'static str> = Some("cards");
+    const EXTRA: Option<&'static str> = Some("YOUR NAME");
 
     type Props = Props;
 
-    fn props(_testing: bool) -> Props {
-        let mut sizes = Wall::sizes().to_vec();
+    fn props(testing: bool) -> Props {
+        let mut sizes = Wall::sizes();
         sizes.extend([HELD, LARGE]);
         Props {
             album: Album::new(&sizes),
+            badge: Badge::load(testing, Self::FOLDER),
             rooms: Default::default(),
             nights: OnceCell::new(),
             paper: OnceCell::new(),
@@ -1093,8 +1125,8 @@ impl Act for CreatureDetective {
     }
 
     fn draw_scene(&self, ink: &mut Ink, letters: &Lettering, props: &Props) {
-        let level = usize::from(self.world.skill.level - 1);
-        ink.print(props.rooms[level].get_or_init(|| Print::new(1.5, |ink| room(ink, &self.wall))));
+        let which = usize::from(self.world.skill.level - 1) + 5 * usize::from(!self.wall.beside);
+        ink.print(props.rooms[which].get_or_init(|| Print::new(1.5, |ink| room(ink, &self.wall))));
         if self.paged() || matches!(self.world.phase, Phase::Won | Phase::Lost) {
             ink.rect(-20.0, -20.0, 1_320.0, 760.0, fade(hex(0x100a3c), 0.82));
             return;
@@ -1109,6 +1141,7 @@ impl Act for CreatureDetective {
             Page {
                 world,
                 album: &props.album,
+                badge: &props.badge,
                 points: self.points,
                 age: self.page_time,
                 mystery: self.mystery(),
@@ -1119,14 +1152,19 @@ impl Act for CreatureDetective {
             .draw(ink, letters);
             return;
         }
-        office::desk(ink, self.wall.desk());
+        let left = if self.wall.beside {
+            self.wall.edge() + 6.0
+        } else {
+            -20.0
+        };
+        office::desk(ink, left, self.wall.desk());
         // Whatever lies on the desk is put away while a suspect is looked at.
         let busy =
             self.suspect().is_some() || matches!(self.moment, Some((Moment::Protest { .. }, _)));
         if world.is_swapped() {
             brim(ink);
             if !busy {
-                self.draw_interview(ink, letters);
+                self.draw_interview(ink, letters, &props.badge);
             }
         } else {
             ink.rect(-4.0, -4.0, 1_290.0, 48.0, NIGHT);
@@ -1136,6 +1174,13 @@ impl Act for CreatureDetective {
                 _ => None,
             };
             let live = world.questions_left > 0;
+            plate(
+                ink,
+                letters,
+                &props.badge,
+                vec2(BESIDE, self.wall.desk() + 2.0),
+                PLATE,
+            );
             if !busy {
                 desk::questions(ink, letters, world, &self.wall, chosen, live, self.time);
                 self.advise(ink, letters);
@@ -1159,6 +1204,19 @@ impl Act for CreatureDetective {
 
     fn draw_icon(ink: &mut Ink, _letters: &Lettering, _props: &Props) {
         screens::icon(ink);
+    }
+
+    /// A new detective says who they are before the first case.
+    fn asks_first(props: &Props) -> bool {
+        props.badge.name().is_none()
+    }
+
+    fn update_extra(props: &mut Props, keys: &Keys, audio: &mut Audio) -> bool {
+        props.badge.write(keys, audio)
+    }
+
+    fn draw_extra(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
+        signing_in(ink, letters, props, time);
     }
 
     fn draw_sheet(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
@@ -1244,7 +1302,7 @@ impl CreatureDetective {
             ink,
             letters,
             words,
-            vec2(510.0, self.wall.desk() - 2.0 + bob),
+            vec2(self.wall.centre(), 696.0 + bob),
             19.0,
             GOLD,
             NIGHT,

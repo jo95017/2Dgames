@@ -21,7 +21,7 @@ const GLOW: Color = hex(0xffd890);
 pub const FLIP: f32 = 0.42;
 pub const RIPPLE: f32 = 0.055;
 
-/// How much of the picture each skill's portraits take up: across, down, and the side of
+/// In a swapped case: how much of the picture each skill's portraits take up: across, down, and the side of
 /// the picture itself.
 const GRIDS: [(usize, usize, f32); 5] = [
     (6, 2, 165.0),
@@ -31,13 +31,22 @@ const GRIDS: [(usize, usize, f32); 5] = [
     (10, 4, 84.0),
 ];
 
+/// The same where the questions stand beside the wall.
+const TALL: [(usize, usize, f32); 5] = [
+    (4, 3, 165.0),
+    (4, 4, 121.0),
+    (6, 4, 100.0),
+    (7, 5, 98.0),
+    (7, 6, 90.0),
+];
+
 /// The heights of the row of a question and of its letters.
 const ROWS: [(f32, f32); 5] = [
-    (43.0, 22.0),
-    (37.0, 20.0),
-    (33.0, 20.0),
-    (28.0, 17.5),
-    (26.5, 17.0),
+    (45.0, 22.0),
+    (40.0, 20.0),
+    (34.0, 19.0),
+    (29.0, 17.5),
+    (26.0, 17.0),
 ];
 
 pub const LEFT: f32 = 6.0;
@@ -45,10 +54,18 @@ pub const TOP: f32 = 48.0;
 /// How wide the board is. Where there are few portraits, their size is limited by its width,
 /// and the detective moves over.
 const WIDE: [f32; 5] = [1_048.0, 1_048.0, 1_006.0, 1_006.0, 1_006.0];
+/// The same where the questions stand beside it, and where they begin.
+const NARROW: f32 = 784.0;
+const LIST: f32 = 804.0;
+/// And how high it is above that desk.
+const HIGH: [f32; 5] = [450.0, 437.0, 424.0, 398.0, 383.5];
 /// The room at the two sides of its rows.
 const SIDES: [f32; 5] = [10.0, 10.0, 26.0, 26.0, 26.0];
 
 pub struct Wall {
+    /// Whether the questions stand in one column beside it. In a swapped case the desk goes
+    /// right across below it, with the detective's question and the answers.
+    pub beside: bool,
     pub corner: Vec2,
     pub size: Vec2,
     across: usize,
@@ -66,15 +83,19 @@ pub struct Wall {
 }
 
 impl Wall {
-    pub fn new(skill: &Skill) -> Self {
+    pub fn new(skill: &Skill, swapped: bool) -> Self {
         let level = usize::from(skill.level - 1);
-        let (across, down, art) = GRIDS[level];
+        let (across, down, art) = if swapped { GRIDS[level] } else { TALL[level] };
         let (pitch, letters) = ROWS[level];
-        let rows = skill.offered.div_ceil(2);
+        let rows = skill.offered;
         let corner = vec2(LEFT, TOP);
-        let foot = 720.0 - 36.0 - rows as f32 * pitch;
-        let size = vec2(WIDE[level], foot - TOP - 14.0);
+        let size = if swapped {
+            vec2(WIDE[level], HIGH[level])
+        } else {
+            vec2(NARROW, 712.0 - TOP)
+        };
         Self {
+            beside: !swapped,
             corner,
             size,
             across,
@@ -89,8 +110,20 @@ impl Wall {
         }
     }
 
-    pub fn sizes() -> [f32; 5] {
-        GRIDS.map(|(.., art)| art)
+    pub fn sizes() -> Vec<f32> {
+        let mut sizes: Vec<f32> = GRIDS.iter().chain(&TALL).map(|(.., art)| *art).collect();
+        sizes.sort_by(f32::total_cmp);
+        sizes.dedup();
+        sizes
+    }
+
+    /// The middle of the board, where whatever is large is shown.
+    pub fn centre(&self) -> f32 {
+        if self.beside {
+            self.corner.x + self.size.x / 2.0
+        } else {
+            510.0
+        }
     }
 
     /// The board's right edge, and the middle of what is left beside it, for the detective.
@@ -99,12 +132,28 @@ impl Wall {
     }
 
     pub fn aside(&self) -> f32 {
-        (self.edge() + 4.0 + 1_280.0) / 2.0
+        if self.beside {
+            916.0
+        } else {
+            (self.edge() + 4.0 + 1_280.0) / 2.0
+        }
+    }
+
+    /// A question's strip of paper.
+    pub fn strip(&self, place: usize) -> (Vec2, Vec2) {
+        (
+            vec2(LIST, self.desk() + 24.0 + self.pitch * place as f32),
+            vec2(1_270.0 - LIST, self.pitch - 4.0),
+        )
     }
 
     /// Where the desk begins.
     pub fn desk(&self) -> f32 {
-        self.corner.y + self.size.y + 14.0
+        if self.beside {
+            720.0 - 30.0 - self.rows as f32 * self.pitch
+        } else {
+            self.corner.y + self.size.y + 14.0
+        }
     }
 
     /// The middle of a portrait's picture.
@@ -153,6 +202,12 @@ impl Wall {
             0
         };
         row * self.across + column.min(self.across - 1)
+    }
+
+    /// The last portrait of the row that is nearest to a height.
+    pub fn last_beside(&self, y: f32) -> usize {
+        let row = ((y - self.corner.y - 20.0) / self.cell.y).max(0.0) as usize;
+        ((row + 1) * self.across).min(self.count) - 1
     }
 
     /// Red thread from pin to pin, along each row, between those who are still suspected.
