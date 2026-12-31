@@ -191,7 +191,7 @@ const THIRD: [Dinosaur; HALLS] = [
     Dinosaur {
         name: "Therizinosaurus",
         fact: "Its claws were more than half a metre long, the longest known of any land \
-               animal. It ate plants.",
+               animal. It probably ate plants.",
         article: "Therizinosaurus",
         revision: 1_391_337_181,
     },
