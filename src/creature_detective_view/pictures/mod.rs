@@ -2,13 +2,21 @@
 //! in the table at the top of that file, with a colour for the paper behind it. See [`kit`]
 //! for what to draw with.
 
+mod amphibians;
 mod birds;
+mod burrowers;
+mod coils;
 mod fish;
+mod garden_birds;
+mod hunters;
 pub mod kit;
+mod lizards;
 mod mammals;
 mod reptiles;
 mod small;
 mod stranger;
+mod walkers;
+mod water_birds;
 
 use std::cell::OnceCell;
 
@@ -40,6 +48,14 @@ const GROUPS: &[&[Picture]] = &[
     reptiles::PICTURES,
     fish::PICTURES,
     small::PICTURES,
+    burrowers::PICTURES,
+    garden_birds::PICTURES,
+    hunters::PICTURES,
+    water_birds::PICTURES,
+    walkers::PICTURES,
+    lizards::PICTURES,
+    coils::PICTURES,
+    amphibians::PICTURES,
 ];
 
 /// Every animal that has a portrait.
