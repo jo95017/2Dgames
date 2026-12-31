@@ -333,7 +333,7 @@ impl Effects {
     }
 }
 
-/// A flying piece with a light side and a dark one.
+/// A flying piece with a light side and a dark one. It has no edge, since it cannot hurt.
 fn chunk(ink: &mut Ink, at: Vec2, size: f32, colour: Color) {
     let turn = Vec2::from_angle((at.x + at.y) * 0.035);
     let corners = [
@@ -343,7 +343,6 @@ fn chunk(ink: &mut Ink, at: Vec2, size: f32, colour: Color) {
         vec2(-0.3, 0.62),
     ]
     .map(|corner| at + turn.rotate(corner) * size);
-    ink.stroke(&corners, 3.0, SOOT, true);
     ink.convex(&corners, colour);
     ink.convex(
         &[corners[0], corners[2], corners[3]],

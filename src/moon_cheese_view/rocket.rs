@@ -25,7 +25,7 @@ const FIN: [(f32, f32); 5] = [
     (13.0, -22.0),
     (7.0, -20.0),
 ];
-const HULL: [(f32, f32); 12] = [
+const HULL: [(f32, f32); 11] = [
     (0.0, 40.0),
     (5.0, 31.0),
     (10.0, 17.0),
@@ -37,7 +37,6 @@ const HULL: [(f32, f32); 12] = [
     (-11.5, 2.0),
     (-10.0, 17.0),
     (-5.0, 31.0),
-    (0.0, 40.0),
 ];
 
 /// The rocket with its nose up, about 60 long. `flame` runs from 0 to 1, and `pose` is the
@@ -63,20 +62,30 @@ pub fn rocket(pen: &mut Pen, pose: &Pose, flame: f32) {
             );
         }
     }
-    hull(pen, 4.4);
-    pen.dot(vec2(0.0, 0.0), vec2(11.0, 11.0), SOOT);
     let hang = pen.place.angle;
     let sits = -hang + 0.4 * hang.sin();
+    // A pale edge round it all, as only friends have.
+    outline(pen, WHITE, 9.0);
+    pen.within(Vec2::ZERO, sits, Vec2::splat(0.34), |pen| {
+        silhouette(pen, 9.0, WHITE);
+    });
+    hull(pen, 2.6);
+    pen.dot(vec2(0.0, 0.0), vec2(11.0, 11.0), SOOT);
     // Silk streams aft, whichever way up its owner is.
     pen.within(vec2(-4.0, -5.0), 1.15, Vec2::splat(0.36), |pen| {
         captain::scarf(pen, Vec2::ZERO, 92.0, 15.0, pose.time);
     });
     pen.within(vec2(0.0, 0.0), sits, Vec2::splat(0.34), |pen| {
-        pen.dot(vec2(-25.0, 25.0), Vec2::splat(23.0), SOOT);
-        pen.dot(vec2(27.0, 25.0), Vec2::splat(23.0), SOOT);
-        pen.dot(vec2(1.0, 1.0), vec2(35.0, 32.0), SOOT);
+        silhouette(pen, 0.0, SOOT);
         captain::head(pen, pose);
     });
+}
+
+/// The shape of his head and ears, a little larger than they are.
+fn silhouette(pen: &mut Pen, more: f32, colour: Color) {
+    pen.dot(vec2(-25.0, 25.0), Vec2::splat(22.5 + more), colour);
+    pen.dot(vec2(27.0, 25.0), Vec2::splat(22.5 + more), colour);
+    pen.dot(vec2(1.0, 1.0), vec2(34.0, 31.0) + more, colour);
 }
 
 /// Fins, nozzle, body and nose.
@@ -91,7 +100,7 @@ fn hull(pen: &mut Pen, edge: f32) {
         &[(-5.5, -19.0), (5.5, -19.0), (7.5, -25.0), (-7.5, -25.0)],
         GOLD,
     );
-    let hull: Vec<Vec2> = HULL[..11].iter().map(|&(x, y)| vec2(x, y)).collect();
+    let hull: Vec<Vec2> = HULL.iter().map(|&(x, y)| vec2(x, y)).collect();
     pen.bold(&hull, ENAMEL);
     pen.cut(
         &[
@@ -112,21 +121,25 @@ fn hull(pen: &mut Pen, edge: f32) {
 }
 
 fn outline(pen: &mut Pen, colour: Color, wide: f32) {
-    pen.line(&HULL, wide, colour);
-    for side in [-1.0, 1.0] {
-        let mut fin = FIN.map(|(x, y)| (x * side, y)).to_vec();
-        fin.push(fin[0]);
-        pen.line(&fin, wide, colour);
+    let left = FIN.map(|(x, y)| (-x, y));
+    for shape in [&HULL[..], &FIN, &left] {
+        let points: Vec<Vec2> = shape
+            .iter()
+            .map(|&(x, y)| pen.place.apply(vec2(x, y)))
+            .collect();
+        let wide = wide * pen.place.scale.y;
+        pen.ink.stroke(&points, wide, colour, true);
     }
 }
 
 /// A small one, for counting those that are left.
 pub fn badge(pen: &mut Pen) {
-    outline(pen, SOOT, 5.0);
+    outline(pen, WHITE, 8.0);
+    outline(pen, SOOT, 2.6);
     for side in [-1.0, 1.0] {
         pen.plain(&FIN.map(|(x, y)| (x * side, y)), TEAL);
     }
-    pen.plain(&HULL[..11], ENAMEL);
+    pen.plain(&HULL, ENAMEL);
     pen.plain(
         &[
             (0.0, 40.0),
@@ -185,9 +198,9 @@ pub fn cracker(ink: &mut Ink, at: Vec2, velocity: Vec2, time: f32) {
             at + way * long * 0.5 - side * wide,
         ]
     };
-    ink.convex(&bar(CRACKER + 7.0, CRACKER + 0.6), SOOT);
-    ink.convex(&bar(CRACKER + 4.6, CRACKER - 1.6), WHITE);
-    ink.line(at - side * 3.4, at + side * 3.4, 3.0, RED);
+    ink.convex(&bar(CRACKER + 7.0, CRACKER + 0.6), WHITE);
+    ink.convex(&bar(CRACKER + 4.6, CRACKER - 1.6), RED);
+    ink.line(at - side * 3.4, at + side * 3.4, 3.0, GOLD);
     spark(ink, at - way * 10.0, 7.0, time * 20.0, WHITE);
 }
 

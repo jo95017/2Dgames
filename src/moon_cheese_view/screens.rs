@@ -262,7 +262,7 @@ pub fn icon(ink: &mut Ink) {
         ink.crescent(&hole, -lamp.way, 0.45, f32::MAX, land.mark);
         ink.crescent(&hole, -lamp.way, 0.3, 5.0, tones.rim);
     }
-    let mut pen = brush(ink, lamp, vec2(650.0, 372.0), 9.4);
+    let mut pen = brush(ink, lamp, vec2(640.0, 392.0), 8.4);
     pen.place.angle = -0.42;
     let keen = pose(Mood::Glad, vec2(0.5, 0.4), 1.13, captain::REST);
     rocket(&mut pen, &keen, 1.0);

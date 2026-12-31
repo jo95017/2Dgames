@@ -1,5 +1,6 @@
 //! What is behind the lumps: a low sun in rings of sky, a huge planet, and ruins of cheese
-//! along the bottom. Each is printed once. All of it is darker than anything in play.
+//! along the bottom. Each is printed once. Every world's own colours are dark
+//! enough for a lump to stand out from the brightest of them.
 
 use std::f32::consts::TAU;
 
@@ -76,14 +77,14 @@ impl Far<'_> {
                 continue;
             }
             let size = 0.8 + 1.5 * hash(7, k).powi(2);
-            let paint = mix(sky[2], WHITE, 0.35 + 0.35 * hash(8, k));
+            let paint = mix(sky[2], self.land.disc, 0.4 + 0.5 * hash(8, k));
             let star = |r: f32| [vec2(0., -r), vec2(r, 0.), vec2(0., r), vec2(-r, 0.)];
             self.ink.convex(&star(size * 1.3).map(|p| at + p), paint);
         }
         let disc = round(sun, Vec2::splat(62.0), 32);
-        self.ink.convex(&disc, mix(sky[0], self.land.glow, 0.45));
+        self.ink.convex(&disc, mix(sky[0], self.land.disc, 0.5));
         let core = round(sun, Vec2::splat(46.0), 32);
-        self.ink.convex(&core, mix(sky[0], self.land.glow, 0.8));
+        self.ink.convex(&core, self.land.disc);
     }
 
     /// A round thing of the planet's stuff, or of what is inside it.
@@ -93,7 +94,7 @@ impl Far<'_> {
         self.ink.crescent(points, -way, 0.55, f32::MAX, paint[2]);
         self.ink.crescent(points, -way, 0.26, f32::MAX, paint[3]);
         self.ink.crescent(points, way, 0.2, f32::MAX, paint[0]);
-        let rim = mix(paint[0], self.land.glow, 0.3);
+        let rim = mix(paint[0], self.land.glow, 0.04);
         self.ink.crescent(points, way, 0.3, 4.0, rim);
     }
 
@@ -249,10 +250,10 @@ impl Far<'_> {
             self.ink.stroke(
                 &[slice[1], slice[0], slice[2]],
                 radius * 0.02,
-                mix(flesh[0], self.land.glow, 0.4),
+                mix(flesh[0], self.land.glow, 0.04),
                 false,
             );
-            let band = mix(self.land.planet[0], self.land.glow, 0.25);
+            let band = mix(self.land.planet[0], self.land.glow, 0.04);
             let label: Vec<Vec2> = (0..=10)
                 .map(|k| {
                     let t = k as f32 / 10.0;
@@ -283,7 +284,7 @@ impl Far<'_> {
             .disc_above(foot + off, Vec2::splat(size * 0.88), low, ground);
         self.ink
             .rect(foot.x - 2.0, foot.y - size * 1.4, 4.0, size * 0.5, lit);
-        let glow = mix(self.land.sky[1], self.land.glow, 0.5);
+        let glow = mix(self.land.disc, self.land.core[0], 0.5);
         for k in -1..=1 {
             let x = foot.x + k as f32 * size * 0.32 - 4.0;
             self.ink.rect(x, foot.y - size * 0.5, 8.0, 12.0, glow);
@@ -373,7 +374,7 @@ impl Far<'_> {
             self.lamp.way,
             0.3,
             4.0,
-            mix(bright, self.land.glow, 0.4),
+            mix(bright, self.land.glow, 0.05),
         );
         // The gap shows the inside, which is runny.
         let (a, b) = (edge(0.45), edge(1.2));
@@ -414,8 +415,8 @@ impl Far<'_> {
         let foot = HEIGHT + 20.0;
         let share = 0.34;
         let deep = (foot - top) * share;
-        let white = mix(self.land.ground[layer], self.land.rind, 0.5);
-        let dim = mix(self.land.ground[layer], self.land.rind, 0.26);
+        let white = mix(self.land.ground[layer], self.land.rind, 0.16);
+        let dim = mix(self.land.ground[layer], self.land.rind, 0.08);
         let left_lit = self.lamp.way.x < 0.0;
         let tip = vec2(x, top);
         let low = |t: f32, drip: f32| {
@@ -491,7 +492,7 @@ impl Far<'_> {
                 [vec2(split, y), block[1], block[2], vec2(split + 8.0, foot)]
             };
             self.ink.convex(&face, lit);
-            let edge = mix(lit, self.land.glow, 0.3);
+            let edge = mix(lit, self.land.glow, 0.06);
             self.ink
                 .rect(block[0].x, y, block[1].x - block[0].x, 4.0, edge);
         }
@@ -508,7 +509,7 @@ impl Far<'_> {
             self.ink.stroke(&ring, 7.0, line, true);
         }
         // Rings of smoke, blown by nobody knows whom.
-        let smoke = mix(self.land.sky[2], WHITE, 0.2);
+        let smoke = mix(self.land.sky[2], WHITE, 0.08);
         for (x, y, reach, tilt) in [
             (790.0, 170.0, 120.0, 0.3),
             (960.0, 100.0, 70.0, 0.4),
@@ -562,7 +563,7 @@ impl Far<'_> {
         for k in 0..4 {
             let up = k as f32;
             let at = vec2(x - 14.0 * up * self.lamp.way.x, top - 26.0 - 24.0 * up);
-            let puff = mix(self.land.sky[3], WHITE, 0.2);
+            let puff = mix(self.land.sky[3], WHITE, 0.1);
             self.ink
                 .ellipse(at, vec2(13.0 + 6.0 * up, 11.0 + 3.0 * up), fade(puff, 0.75));
         }
@@ -594,7 +595,7 @@ impl Far<'_> {
                 .ellipse(at, vec2(3.0 + 7.0 * hash(83, k), 4.0), dark);
         }
         let end = self.oblique(from, along, radius);
-        self.ink.convex(&end, mix(bright, self.land.glow, 0.3));
+        self.ink.convex(&end, mix(bright, self.land.glow, 0.06));
         let face = self.oblique(from, along, radius * 0.9);
         self.solid(&face, self.land.core);
         self.globe(vec2(420.0, 130.0), 34.0, self.land.planet);
@@ -700,7 +701,7 @@ impl Far<'_> {
         self.ink.stroke(
             &rim,
             4.0,
-            mix(self.land.core[0], self.land.glow, 0.25),
+            mix(self.land.core[0], self.land.glow, 0.06),
             false,
         );
     }
@@ -737,6 +738,7 @@ const SUNSET: Land = Land {
         hex(0x22185e),
     ],
     sun: vec2(850.0, 190.0),
+    disc: hex(0xffeba6),
     glow: hex(0xfff4c0),
     ground: [hex(0x6c2880), hex(0x40206c), hex(0x1c1040)],
     planet: LANDS[0].planet,
@@ -761,7 +763,8 @@ pub fn title() -> Print {
         far.sky();
         let small = vec2(1_176.0, 74.0);
         far.ring(small, 96.0, -0.3, false, hex(0xf07090));
-        far.globe(small, 46.0, LANDS[1].planet);
+        let red = [0xc43040, 0xa01c3c, 0x6c1440, 0x34123c].map(hex);
+        far.globe(small, 46.0, red);
         far.ring(small, 96.0, -0.3, true, hex(0xf07090));
         far.moon(vec2(930.0, 880.0), 480.0);
     })
@@ -828,6 +831,38 @@ impl Far<'_> {
                 .crescent(&hole, vec2(0.3, 0.95), 0.5, f32::MAX, mark.base);
             self.ink
                 .crescent(&hole, vec2(0.3, 0.95), 0.3, 2.6, tones.rim);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::cheese;
+    use super::*;
+
+    /// How much light a colour gives out, from 0 for black to 1 for white. A screen's numbers
+    /// are not in step with its light, so the sRGB curve is undone first.
+    fn light_of(colour: Color) -> f32 {
+        let part = |part: f32| match part {
+            part if part <= 0.040_45 => part / 12.92,
+            _ => ((part + 0.055) / 1.055).powf(2.4),
+        };
+        0.2126 * part(colour.r) + 0.7152 * part(colour.g) + 0.0722 * part(colour.b)
+    }
+
+    /// The contrast that web accessibility rules (WCAG 2.1, 1.4.11) ask of a shape that has to
+    /// be made out from what is next to it.
+    const CONTRAST: f32 = 3.0;
+
+    /// The face is most of a lump. The rind round it is in light and shade, and has a dark edge.
+    #[test]
+    fn every_lump_is_much_lighter_than_the_brightest_thing_in_its_sky() {
+        for (land, sky) in LANDS.iter().zip(all()) {
+            let brightest = sky.colours().map(light_of).fold(0.0, f32::max);
+            let face = light_of(cheese::face(&land.lamp().tones(land.flesh)));
+            let contrast = (face + 0.05) / (brightest + 0.05);
+            println!("{}: {contrast:.2}", land.name);
+            assert!(contrast >= CONTRAST, "{}: {contrast}", land.name);
         }
     }
 }

@@ -128,7 +128,7 @@ impl Cut {
         let flesh = lamp.tones(land.flesh);
         let rind = lamp.tones(land.rind);
 
-        // A dark line keeps it apart from any sky.
+        // Whatever can hurt has a dark edge, and whatever is a friend has a pale one.
         ink.stroke(&rim, 6.5, SOOT, true);
         let spots: Vec<(f32, f32)> = rim.iter().map(|at| (at.x, at.y)).collect();
         let flat = Place::new(Vec2::ZERO).scaled(1.0, -1.0);
@@ -145,7 +145,7 @@ impl Cut {
         }
 
         let small = self.size == Size::Small;
-        ink.convex(&solid.face, mix(flesh.base, flesh.light, 0.35));
+        ink.convex(&solid.face, face(&flesh));
         if land.kind == Kind::Golden {
             self.gem(ink, &solid.face, &flesh, lamp);
         } else {
@@ -310,6 +310,11 @@ impl Cut {
         ink.convex(&table, tones.light);
         ink.facet(&table, lamp.way, 0.45, f32::MAX, tones.rim);
     }
+}
+
+/// The colour of most of the flat side of a lump.
+pub fn face(flesh: &Tones) -> Color {
+    mix(flesh.base, flesh.light, 0.35)
 }
 
 fn plane(tones: &Tones, facing: f32) -> Color {
