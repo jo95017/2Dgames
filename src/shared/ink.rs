@@ -275,6 +275,9 @@ pub struct Ink {
     mesh: Mesh,
     /// Width of the soft edge, in canvas units: one pixel of the canvas texture.
     feather: f32,
+    /// Leaves the soft edges off, which halves the corners. For small markings inside a shape
+    /// that has a soft edge of its own, in a drawing of which there are many.
+    pub hard: bool,
     scratch: Vec<Vec2>,
     batches: usize,
     corners: usize,
@@ -298,6 +301,7 @@ impl Ink {
                 texture: None,
             },
             feather: 1.0 / render_scale,
+            hard: false,
             scratch: Vec::new(),
             batches: 0,
             corners: 0,
@@ -359,6 +363,10 @@ impl Ink {
         let area: f32 = (0..count)
             .map(|i| points[i].perp_dot(points[(i + 1) % count]))
             .sum();
+        if self.hard {
+            self.fill_hard(points, triangles, paint);
+            return;
+        }
         let outward = if area > 0.0 { -1.0 } else { 1.0 };
         let base = self.begin(count * 2);
 
@@ -394,6 +402,27 @@ impl Ink {
         }
     }
 
+    fn fill_hard(
+        &mut self,
+        points: &[Vec2],
+        triangles: Option<&[u16]>,
+        paint: impl Fn(Vec2) -> Color,
+    ) {
+        let base = self.begin(points.len());
+        for &at in points {
+            self.corner(at, paint(at));
+        }
+        let indices = &mut self.mesh.indices;
+        match triangles {
+            Some(triangles) => indices.extend(triangles.iter().map(|i| base + i)),
+            None => {
+                for i in 1..points.len() as u16 - 1 {
+                    indices.extend([base, base + i, base + i + 1]);
+                }
+            }
+        }
+    }
+
     /// Shows a drawing that was made before.
     pub fn print(&mut self, print: &Print) {
         let base = self.begin(print.vertices.len());
@@ -410,6 +439,21 @@ impl Ink {
             .vertices
             .extend(print.vertices.iter().map(|vertex| Vertex {
                 position: (vertex.position * scale) + at.extend(0.0),
+                ..*vertex
+            }));
+        self.mesh
+            .indices
+            .extend(print.indices.iter().map(|index| base + index));
+    }
+
+    /// Shows a drawing that was made before, with each of its corners moved to where `place`
+    /// says. It can be turned, squeezed or tipped over.
+    pub fn print_by(&mut self, print: &Print, place: impl Fn(Vec2) -> Vec2) {
+        let base = self.begin(print.vertices.len());
+        self.mesh
+            .vertices
+            .extend(print.vertices.iter().map(|vertex| Vertex {
+                position: place(vertex.position.truncate()).extend(0.0),
                 ..*vertex
             }));
         self.mesh
@@ -465,7 +509,7 @@ impl Ink {
             .collect();
 
         let painted = |i: usize| sides[i % count].1 > 0.0;
-        let row = if soft { 4 } else { 3 };
+        let row = if soft { 4 } else { 3 } - usize::from(self.hard);
         let mut fresh = true;
         for i in 0..=count {
             if !painted(i) && !painted(i + 1) && !painted(i + count - 1) {
@@ -480,7 +524,9 @@ impl Ink {
             }
             self.corner(at - side, colour);
             self.corner(at - way * deep, colour);
-            self.corner(at - way * (deep + self.feather), fade(colour, 0.0));
+            if !self.hard {
+                self.corner(at - way * (deep + self.feather), fade(colour, 0.0));
+            }
             let row = row as u16;
             if !fresh && base >= row && (painted(i) || painted(i + count - 1)) {
                 for k in 0..row - 1 {
@@ -580,7 +626,8 @@ impl Ink {
             return;
         }
 
-        let base = self.begin(count * 4);
+        let row: u16 = if self.hard { 2 } else { 4 };
+        let base = self.begin(count * usize::from(row));
         for i in 0..count {
             let before = if i > 0 || closed {
                 points[(i + count - 1) % count]
@@ -601,6 +648,11 @@ impl Ink {
             let colour = fade(colour, (width / self.feather).min(1.0));
             let clear = fade(colour, 0.0);
 
+            if self.hard {
+                self.corner(points[i] + side * half, colour);
+                self.corner(points[i] - side * half, colour);
+                continue;
+            }
             self.corner(points[i] + side * (core + self.feather), clear);
             self.corner(points[i] + side * core, colour);
             self.corner(points[i] - side * core, colour);
@@ -609,8 +661,8 @@ impl Ink {
 
         let links = if closed { count } else { count - 1 };
         for i in 0..links as u16 {
-            let (a, b) = (base + i * 4, base + (i + 1) % count as u16 * 4);
-            for k in 0..3 {
+            let (a, b) = (base + i * row, base + (i + 1) % count as u16 * row);
+            for k in 0..row - 1 {
                 self.quad(a + k, b + k, b + k + 1, a + k + 1);
             }
         }

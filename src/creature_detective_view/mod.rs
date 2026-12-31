@@ -1,0 +1,15 @@
+//! What Creature Detective looks like: a detective agency on a night with a very large moon.
+//! A rumpled dog and a sharp wren question the portraits on their wall, and the portraits
+//! look back.
+
+mod cards;
+mod desk;
+mod detective;
+mod game;
+mod office;
+mod page;
+pub mod pictures;
+mod screens;
+mod wall;
+
+pub use game::{CreatureDetective, Props, Spot};
