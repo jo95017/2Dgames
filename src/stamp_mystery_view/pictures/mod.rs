@@ -6,6 +6,7 @@
 mod beasts;
 mod birds;
 mod creatures;
+mod dishes;
 mod famous;
 mod food;
 mod places;
@@ -193,9 +194,16 @@ fn special(code: &str, kind: &str) -> Option<Drawing> {
         ("LS", "horse") => Poster(|a| creatures::horse(a, [hex(0x7c4838), hex(0x2c1830)], false)),
         ("MN", "horse") => Poster(|a| creatures::horse(a, [hex(0xd8a868), hex(0x3c2430)], true)),
         ("TM", "horse") => Poster(|a| creatures::horse(a, [hex(0xffc838), hex(0xfff0c0)], false)),
+        ("AT", "cake") => Poster(dishes::chocolate_cake),
+        ("NL", "cake") => Poster(dishes::stroopwafels),
+        ("PT", "cake") => Poster(dishes::custard_tarts),
+        ("UY", "bread") => Poster(dishes::steak_sandwich),
+        ("GE", "flatbread") => Poster(dishes::cheese_boat),
+        ("MC", "flatbread") => Poster(dishes::green_fritters),
+        ("MX", "flatbread") => Poster(dishes::tacos),
+        ("TG", "porridge") => Poster(dishes::pounded_yam),
         ("FR", "bread") => Poster(food::baguettes),
         ("DK", "bread") => Poster(food::open_sandwiches),
-        ("CO", "bread") => Poster(food::flatbread),
         ("MT", "temple") => Poster(places::stones),
         ("KR" | "TH", "palace") => Poster(places::temple),
         ("IR" | "LB" | "LY", "ruins") => Poster(places::ruins),
@@ -272,7 +280,7 @@ pub fn drawing(kind: &str) -> Option<Drawing> {
         "toucan" => Animal("toco toucan", s::jungle),
 
         "beans" => Poster(food::beans),
-        "bread" => Poster(food::bread),
+        "bread" => Poster(food::flatbread),
         "cake" => Poster(food::cake),
         "cheese" => Poster(food::cheese),
         "chicken" => Poster(food::chicken),
