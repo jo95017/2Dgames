@@ -27,7 +27,7 @@ pub fn block(a: &mut Art, x: (f32, f32), y: (f32, f32), colour: Color) {
 }
 
 /// A pointed roof on a block, with its dark side.
-fn roof(a: &mut Art, x: (f32, f32), foot: f32, top: f32, colour: Color) {
+pub fn roof(a: &mut Art, x: (f32, f32), foot: f32, top: f32, colour: Color) {
     let (middle, ridge) = ((x.0 + x.1) / 2.0, x.0 + (x.1 - x.0) * 0.64);
     a.flat(&[(x.0, foot), (x.1, foot), (middle, top)], colour);
     a.flat(
@@ -108,7 +108,7 @@ pub fn dome(a: &mut Art, at: (f32, f32), wide: f32, tall: f32, colour: Color) {
     });
 }
 
-fn cloud(a: &mut Art, at: (f32, f32), size: f32) {
+pub fn cloud(a: &mut Art, at: (f32, f32), size: f32) {
     a.within(at, 0., Vec2::splat(size), |a| {
         a.mark(
             &[
@@ -999,20 +999,21 @@ pub fn pyramid(a: &mut Art) {
 }
 
 /// With a stair up the middle.
+/// Chichen Itza: broad, in nine steps.
 pub fn stepped_pyramid(a: &mut Art) {
     let green = hex(0x18987c);
     sky(a, green);
     disc(a, green, (-36., 134.), 30., hex(0xfff098));
     ground(a, &[70., 84., 72., 80., 74.], hex(0x0c6858));
     let stone = hex(0xf0c088);
-    for k in 0..5 {
-        let (half, y) = (74. - 12. * k as f32, 26. + 19. * k as f32);
+    for k in 0..9 {
+        let (half, y) = (84. - 6.8 * k as f32, 24. + 10.8 * k as f32);
         a.flat(
             &[
                 (-half, y),
                 (half, y),
-                (half - 5., y + 19.),
-                (5. - half, y + 19.),
+                (half - 5., y + 10.8),
+                (5. - half, y + 10.8),
             ],
             stone,
         );
@@ -1020,17 +1021,17 @@ pub fn stepped_pyramid(a: &mut Art) {
             &[
                 (half * 0.4, y),
                 (half, y),
-                (half - 5., y + 19.),
-                (half * 0.4, y + 19.),
+                (half - 5., y + 10.8),
+                (half * 0.4, y + 10.8),
             ],
             shaded(stone, 0.6),
         );
         a.flat(
             &[
-                (5. - half, y + 17.),
-                (half - 5., y + 17.),
-                (half - 5., y + 19.),
-                (5. - half, y + 19.),
+                (5. - half, y + 9.4),
+                (half - 5., y + 9.4),
+                (half - 5., y + 10.8),
+                (5. - half, y + 10.8),
             ],
             hex(0xfff0c8),
         );
@@ -1040,18 +1041,21 @@ pub fn stepped_pyramid(a: &mut Art) {
         &[(-21., 143.), (21., 143.), (15., 154.), (-15., 154.)],
         hex(0xd85c48),
     );
-    arch(a, 0., 121., 10., 16., hex(0x4c1c48));
-    a.flat(
-        &[(-15., 26.), (15., 26.), (9., 121.), (-9., 121.)],
-        hex(0xd89460),
-    );
-    for k in 0..12 {
-        let y = 32. + 7.4 * k as f32;
-        a.line(
-            &[(-14. + 0.4 * k as f32, y), (14. - 0.4 * k as f32, y)],
-            2.,
-            hex(0x8c4850),
+    arch(a, -6., 121., 10., 16., hex(0x4c1c48));
+    // It is seen from a corner, with a flight of stairs up each side.
+    for (foot, top, colour) in [
+        ((-40., -10.), (-14., -1.), hex(0xd89460)),
+        ((50., 70.), (18., 25.), hex(0x8c5468)),
+    ] {
+        a.flat(
+            &[(foot.0, 24.), (foot.1, 24.), (top.1, 121.), (top.0, 121.)],
+            colour,
         );
+        for k in 0..14 {
+            let up = (k as f32 + 0.6) / 14.;
+            let at = |foot: f32, top: f32| (foot + (top - foot) * up, 24. + 97. * up);
+            a.line(&[at(foot.0, top.0), at(foot.1, top.1)], 2., hex(0x743c50));
+        }
     }
     ground(a, &[24., 28., 24., 28., 24.], hex(0x0c5454));
     leaf(a, (-90., 0.), (-46., 44.), 26., hex(0x28a868));
@@ -1311,44 +1315,6 @@ pub fn rocks(a: &mut Art) {
     }
     ground(a, &[22., 26., 22., 28., 24.], hex(0xf09040));
     ground(a, &[6., 10., 6., 12., 8.], hex(0x9c3050));
-}
-
-pub fn ruins(a: &mut Art) {
-    let plum = hex(0x7c2c90);
-    sky(a, plum);
-    disc(a, plum, (18., 118.), 44., hex(0xffb050));
-    ground(a, &[44., 54., 46., 52., 46.], hex(0xb03c70));
-    let stone = hex(0xffe0b0);
-    block(a, (-80., 80.), (24., 34.), stone);
-    for (x, top) in [
-        (-64., 118.),
-        (-34., 118.),
-        (-4., 92.),
-        (28., 60.),
-        (62., 106.),
-    ] {
-        block(a, (x - 8., x + 8.), (34., top), stone);
-        a.line(&[(x - 3., 36.), (x - 3., top - 2.)], 1.6, hex(0xc89070));
-        block(a, (x - 11., x + 11.), (34., 39.), stone);
-    }
-    // Two still carry their beam. The others have lost their heads.
-    block(a, (-76., -22.), (118., 130.), stone);
-    for (x, top) in [(-4., 92.), (28., 60.), (62., 106.)] {
-        a.flat(
-            &[
-                (x - 8., top - 1.),
-                (x + 8., top - 1.),
-                (x + 4., top + 8.),
-                (x - 3., top + 3.),
-            ],
-            stone,
-        );
-    }
-    ground(a, &[20., 26., 22., 26., 22.], hex(0x5c1c5c));
-    a.turned((30., 18.), 0.16, |a| {
-        block(a, (-24., 20.), (-7., 7.), stone)
-    });
-    a.cut(&[(-44., 6.), (-22., 4.), (-24., 18.), (-40., 20.)], stone);
 }
 
 pub fn ship(a: &mut Art) {

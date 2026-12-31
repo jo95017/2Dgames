@@ -9,6 +9,7 @@ mod creatures;
 mod dishes;
 mod famous;
 mod food;
+mod monuments;
 mod places;
 mod sights;
 
@@ -127,7 +128,8 @@ fn special(code: &str, kind: &str) -> Option<Drawing> {
             Poster(|a| creatures::parrot(a, [hex(0xf8e088), hex(0xc87838), hex(0x2c70c8)]))
         }
         ("GR", "temple") => Poster(places::column_temple),
-        ("GT" | "MX", "pyramid") => Poster(places::stepped_pyramid),
+        ("GT", "pyramid") => Poster(monuments::jungle_pyramid),
+        ("MX", "pyramid") => Poster(places::stepped_pyramid),
         ("AE", "tower") => Poster(places::skyscraper),
         ("MY", "tower") => Poster(sights::twin_towers),
         ("CA", "tower") => Poster(sights::needle),
@@ -205,14 +207,19 @@ fn special(code: &str, kind: &str) -> Option<Drawing> {
         ("FR", "bread") => Poster(food::baguettes),
         ("DK", "bread") => Poster(food::open_sandwiches),
         ("MT", "temple") => Poster(places::stones),
-        ("KR" | "TH", "palace") => Poster(places::temple),
-        ("IR" | "LB" | "LY", "ruins") => Poster(places::ruins),
-        ("HN", "ruins") => Poster(places::stepped_pyramid),
+        ("KR", "palace") => Poster(monuments::palace_gate),
+        ("TH", "palace") => Poster(monuments::green_buddha),
+        ("HN", "ruins") => Poster(monuments::altar_of_kings),
+        ("IR", "ruins") => Poster(monuments::persepolis),
+        ("LB", "ruins") => Poster(monuments::giant_columns),
+        ("LY", "ruins") => Poster(monuments::seaside_city),
         ("IQ", "ruins") => Poster(famous::ziggurat),
         ("PE", "ruins") => Poster(sights::terraces),
         ("JO", "ruins") => Poster(sights::carved_cliff),
         ("TN", "ruins") => Poster(sights::arena),
-        ("YE" | "MA" | "TG", "town") => Poster(sights::mud_town),
+        ("YE", "town") => Poster(sights::mud_town),
+        ("MA", "town") => Poster(monuments::great_square),
+        ("TG", "town") => Poster(monuments::tower_houses),
         ("BJ", "town") => Poster(sights::stilt_town),
         ("NZ", "town") => Poster(sights::hill_holes),
         ("RU", "church") => Poster(sights::onion_domes),
