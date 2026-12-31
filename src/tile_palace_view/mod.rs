@@ -4,7 +4,6 @@
 
 mod cast;
 mod effects;
-mod face;
 mod game;
 mod gauges;
 mod mole;

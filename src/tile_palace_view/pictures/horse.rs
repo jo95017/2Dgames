@@ -4,9 +4,9 @@ use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
 use super::things::{block, cloud, flag, flower, hill, rings, star};
+use crate::shared::face::{Mood, Pose};
 use crate::shared::ink::{hex, mix};
 use crate::shared::model::{Pen, curve, limb};
-use crate::tile_palace_view::face::{Mood, Pose};
 use crate::tile_palace_view::palette::{
     AMBER, CORAL, DARK_WOOD, EMERALD, EYE, GILT, GOLD, GRASS, LINEN, MINT, Nest, PAPER, PINK, ROSE,
     RUBY, SAPPHIRE, SKY, SOOT, STEEL, TEAL, VIOLET, WHITE, WOOD,

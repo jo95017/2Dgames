@@ -92,3 +92,5 @@
 - Tile Palace: slide the tiles to mend six of a vain queen's pictures, which then come to life.
   Not released yet.
 - Pictures made with `--capture` on a Mac no longer bring their window to the front.
+- Moon Cheese: a mouse in a rocket drifts through eight worlds of cheese, breaking up the lumps
+  and scooping up the crumbs. Not released yet.

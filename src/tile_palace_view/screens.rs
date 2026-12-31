@@ -4,7 +4,6 @@ use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
 use super::Props;
-use super::face::{Mood, Pose};
 use super::mole::{self, Kit, bucket, mole};
 use super::palette::{
     AMBER, CORAL, GOLD, MINT, NIGHT, Nest, PAPER, RUBY, SAPPHIRE, SKY, SOOT, TEAL, VIOLET, WARM,
@@ -14,6 +13,7 @@ use super::pictures::{SIDE, rings, star};
 use super::queen::{self, Holds, head, queen, ruff};
 use super::room;
 use super::wall::{self, Look, Tiles, Wall, frame, plaque, tile, tray};
+use crate::shared::face::{Mood, Pose};
 use crate::shared::ink::{Ink, Print, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::poster::{chip, panel, pressed, raised};

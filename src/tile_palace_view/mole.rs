@@ -2,11 +2,11 @@
 
 use macroquad::math::{Vec2, vec2};
 
-use super::face::{Mood, Pose, eye, mouth};
 use super::palette::{
     AMBER, BLUSH, CORAL, GILT, GOLD, LINEN, MAUVE, MOUTH, Nest, PAPER, PINK, PLASTER, SKY, SOOT,
     STEEL, TEAL, VELVET, WHITE, WOOD,
 };
+use crate::shared::face::{Mood, Pose, eye, mouth};
 use crate::shared::ink::{fade, mix};
 use crate::shared::model::{Pen, curve, joint, limb};
 

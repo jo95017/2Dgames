@@ -2,13 +2,13 @@
 
 use macroquad::math::{Vec2, vec2};
 
-use super::face::{Mood, Pose};
 use super::mole::{self, Kit, bucket, mole};
 use super::palette::{
     AMBER, EMERALD, Nest, PLASTER, RUBY, SAPPHIRE, SOOT, TEAL, VIOLET, WARM, WHITE, WINE, pen,
 };
 use super::queen::{self, Holds, queen};
 use super::wall::Wall;
+use crate::shared::face::{Mood, Pose};
 use crate::shared::ink::{Ink, fade};
 use crate::shared::model::{Pen, limb};
 use crate::tile_palace::{Phase, WALLS, World};
