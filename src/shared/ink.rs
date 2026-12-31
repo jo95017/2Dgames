@@ -113,6 +113,53 @@ impl Print {
         }
     }
 
+    /// How many corners it adds to a frame.
+    pub fn corners(&self) -> usize {
+        self.vertices.len()
+    }
+
+    /// Leaves out whatever is painted over in the square from the origin to `side`, which is
+    /// all that will be shown. It is looked at in steps of half a unit.
+    pub fn without_hidden(&self, side: f32) -> Self {
+        let wide = (side * 2.0) as usize;
+        let mut covered = vec![false; wide * wide];
+        let mut seen: Vec<[u16; 3]> = Vec::new();
+        // From the front to the back.
+        for triangle in self.indices.as_chunks::<3>().0.iter().rev() {
+            let corners = triangle.map(|i| self.vertices[usize::from(i)]);
+            let solid = corners.iter().all(|vertex| vertex.color[3] == 255);
+            let [a, b, c] = corners.map(|vertex| vertex.position.truncate() * 2.0);
+            let last = wide as f32 - 1.0;
+            let (mut looked, mut shows) = (false, false);
+            let rows = a.y.min(b.y).min(c.y).max(0.0)..=a.y.max(b.y).max(c.y).min(last);
+            for y in rows.start().ceil() as usize..(rows.end() + 1.0).max(0.0) as usize {
+                let (mut left, mut right) = (f32::INFINITY, f32::NEG_INFINITY);
+                for (from, to) in [(a, b), (b, c), (c, a)] {
+                    let t = (y as f32 - from.y) / (to.y - from.y);
+                    if (0.0..=1.0).contains(&t) {
+                        let x = from.x + (to.x - from.x) * t;
+                        (left, right) = (left.min(x), right.max(x));
+                    }
+                }
+                let first = left.max(0.0).ceil() as usize;
+                let past = (right.min(last) + 1.0).max(0.0) as usize;
+                let row = &mut covered[y * wide..][..wide];
+                for place in row.get_mut(first..past).unwrap_or_default() {
+                    looked = true;
+                    shows |= !*place;
+                    *place |= solid;
+                }
+            }
+            if shows || !looked {
+                seen.push(*triangle);
+            }
+        }
+        Self {
+            vertices: self.vertices.clone(),
+            indices: seen.into_iter().rev().flatten().collect(),
+        }
+    }
+
     /// Cuts out the part inside a rectangle. In the piece, the rectangle's top left corner is
     /// at the origin, for [`Ink::print_at`].
     pub fn piece(&self, corner: Vec2, size: Vec2) -> Self {
@@ -120,27 +167,13 @@ impl Print {
             vertices: Vec::new(),
             indices: Vec::new(),
         };
-        let mut kept: HashMap<u16, u16> = HashMap::new();
-        for triangle in self.indices.as_chunks::<3>().0 {
-            let corners = triangle.map(|i| self.vertices[usize::from(i)]);
-            let inside = |vertex: &Vertex| {
-                let at = vertex.position.truncate() - corner;
-                at.cmpge(Vec2::ZERO).all() && at.cmple(size).all()
-            };
-            if corners.iter().all(inside) {
-                for &i in triangle {
-                    let next = piece.vertices.len() as u16;
-                    let index = *kept.entry(i).or_insert(next);
-                    if index == next {
-                        piece
-                            .vertices
-                            .push(moved(self.vertices[usize::from(i)], corner));
-                    }
-                    piece.indices.push(index);
-                }
-                continue;
-            }
-            let mut outline: Vec<Vertex> = corners.map(|vertex| moved(vertex, corner)).to_vec();
+        // Triangles that met along an edge still share its corners once they are cut.
+        let mut kept: HashMap<([i32; 2], [u8; 4]), u16> = HashMap::new();
+        for polygon in self.polygons() {
+            let mut outline: Vec<Vertex> = polygon
+                .iter()
+                .map(|&i| moved(self.vertices[usize::from(i)], corner))
+                .collect();
             for (axis, sign, limit) in [
                 (0, 1.0, 0.0),
                 (0, -1.0, -size.x),
@@ -149,15 +182,55 @@ impl Print {
             ] {
                 outline = trim(&outline, |at| at[axis] * sign - limit);
             }
-            let base = piece.vertices.len() as u16;
-            for i in 1..(outline.len() as u16).saturating_sub(1) {
-                piece.indices.extend([base, base + i, base + i + 1]);
-            }
-            if outline.len() > 2 {
-                piece.vertices.extend(outline);
+            let mut indices: Vec<u16> = outline
+                .iter()
+                .map(|vertex| {
+                    let at = vertex.position.truncate();
+                    let place = (at * 64.0).round().as_ivec2().to_array();
+                    let next = piece.vertices.len() as u16;
+                    let shade = vertex.color.map(|part| part / 8);
+                    let index = *kept.entry((place, shade)).or_insert(next);
+                    if index == next {
+                        piece.vertices.push(*vertex);
+                    }
+                    index
+                })
+                .collect();
+            indices.dedup();
+            for i in 1..indices.len().saturating_sub(1) {
+                piece
+                    .indices
+                    .extend([indices[0], indices[i], indices[i + 1]]);
             }
         }
         piece
+    }
+}
+
+impl Print {
+    /// The triangles, with those that were cut from one polygon of a single colour put together
+    /// again. A polygon with no hollows can be cut whole, and gains fewer corners.
+    fn polygons(&self) -> Vec<Vec<u16>> {
+        let at = |i: u16| self.vertices[usize::from(i)].position.truncate();
+        let colour = |i: u16| self.vertices[usize::from(i)].color;
+        let turn = |a: u16, b: u16, c: u16| (at(b) - at(a)).perp_dot(at(c) - at(b));
+        let mut polygons: Vec<Vec<u16>> = Vec::new();
+        for &[a, b, c] in self.indices.as_chunks::<3>().0 {
+            if let Some(last) = polygons.last_mut() {
+                let (before, end) = (last[last.len() - 2], last[last.len() - 1]);
+                let way = turn(last[0], last[1], last[2]);
+                let bulges = [turn(before, b, c), turn(b, c, a), turn(c, a, last[1])]
+                    .iter()
+                    .all(|bend| bend * way > 0.0);
+                let flat = last.iter().all(|&i| colour(i) == colour(c));
+                if last[0] == a && end == b && flat && bulges {
+                    last.push(c);
+                    continue;
+                }
+            }
+            polygons.push(vec![a, b, c]);
+        }
+        polygons
     }
 }
 
@@ -341,6 +414,23 @@ impl Ink {
     /// hard edge. The paint goes a `share` of the way across, but no deeper than `most`. A
     /// round shape gets a crescent, and looks round.
     pub fn crescent(&mut self, points: &[Vec2], way: Vec2, share: f32, most: f32, colour: Color) {
+        self.paint_side(points, way, (share, most), colour, true);
+    }
+
+    /// The same with a quarter fewer corners, for a polygon that is already painted: its own
+    /// soft edge stands for the crescent's.
+    pub fn facet(&mut self, points: &[Vec2], way: Vec2, share: f32, most: f32, colour: Color) {
+        self.paint_side(points, way, (share, most), colour, false);
+    }
+
+    fn paint_side(
+        &mut self,
+        points: &[Vec2],
+        way: Vec2,
+        (share, most): (f32, f32),
+        colour: Color,
+        soft: bool,
+    ) {
         let count = points.len();
         if count < 3 {
             return;
@@ -368,22 +458,27 @@ impl Ink {
             .collect();
 
         let painted = |i: usize| sides[i % count].1 > 0.0;
+        let row = if soft { 4 } else { 3 };
         let mut fresh = true;
         for i in 0..=count {
             if !painted(i) && !painted(i + 1) && !painted(i + count - 1) {
                 fresh = true;
                 continue;
             }
-            let base = self.begin(4);
+            let base = self.begin(row);
             let (side, deep) = sides[i % count];
             let at = points[i % count];
-            self.corner(at + side, fade(colour, 0.0));
+            if soft {
+                self.corner(at + side, fade(colour, 0.0));
+            }
             self.corner(at - side, colour);
             self.corner(at - way * deep, colour);
             self.corner(at - way * (deep + self.feather), fade(colour, 0.0));
-            if !fresh && base >= 4 && (painted(i) || painted(i + count - 1)) {
-                for k in 0..3 {
-                    self.quad(base - 4 + k, base + k, base + 1 + k, base - 3 + k);
+            let row = row as u16;
+            if !fresh && base >= row && (painted(i) || painted(i + count - 1)) {
+                for k in 0..row - 1 {
+                    let before = base - row + k;
+                    self.quad(before, base + k, base + 1 + k, before + 1);
                 }
             }
             fresh = false;
@@ -684,6 +779,51 @@ mod tests {
             print.indices.as_chunks::<3>().0.iter().map(area).sum(),
             print.vertices.iter().all(inside),
         )
+    }
+
+    #[test]
+    fn what_is_painted_over_is_left_out() {
+        let red = hex(0xff0000);
+        let whole = Print::new(1.0, |ink| {
+            ink.rect(20.0, 20.0, 10.0, 10.0, red);
+            ink.rect(70.0, 20.0, 40.0, 40.0, red);
+            ink.rect(10.0, 10.0, 80.0, 80.0, hex(0x0000ff));
+            ink.rect(40.0, 40.0, 10.0, 10.0, fade(red, 0.5));
+        });
+        let all = whole.indices.len() / 4;
+        let left = whole.without_hidden(100.0);
+        assert!(left.indices.len() < whole.indices.len() - all / 2);
+        // The first is hidden, the second shows at one side, and nothing covers the rest.
+        let shown = |k: usize| {
+            let corners = k as u16 * 8..(k as u16 + 1) * 8;
+            left.indices.iter().any(|i| corners.contains(i))
+        };
+        assert_eq!([0, 1, 2, 3].map(shown), [false, true, true, true]);
+    }
+
+    #[test]
+    fn a_polygon_is_cut_whole() {
+        let whole = Print::new(1.0, |ink| {
+            let round: Vec<Vec2> = (0..40)
+                .map(|k| 50.0 + Vec2::from_angle(k as f32 / 40.0 * std::f32::consts::TAU) * 40.0)
+                .collect();
+            ink.convex(&round, hex(0xff0000));
+        });
+        // Nothing of its edge is in the middle, so four corners are enough.
+        assert_eq!(
+            whole.piece(vec2(40.0, 40.0), Vec2::splat(20.0)).corners(),
+            4
+        );
+    }
+
+    #[test]
+    fn a_crescent_on_a_painted_polygon_needs_fewer_corners() {
+        let square = [vec2(0., 0.), vec2(9., 0.), vec2(9., 9.), vec2(0., 9.)];
+        let (way, red) = (vec2(0.0, -1.0), hex(0xff0000));
+        let soft = Print::new(1.0, |ink| ink.crescent(&square, way, 0.5, 4.0, red));
+        let bare = Print::new(1.0, |ink| ink.facet(&square, way, 0.5, 4.0, red));
+        assert_eq!(bare.corners() * 4, soft.corners() * 3);
+        assert_eq!(bare.indices.len() * 3, soft.indices.len() * 2);
     }
 
     #[test]
