@@ -12,6 +12,7 @@ mod museum_night;
 mod playground_tag;
 mod river_hop;
 mod robot_orders;
+mod stamp_mystery;
 mod storm_petrel;
 mod tile_palace;
 mod word_rocket;
