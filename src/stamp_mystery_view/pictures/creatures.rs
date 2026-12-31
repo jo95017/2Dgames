@@ -4,7 +4,7 @@
 use macroquad::math::Vec2;
 use macroquad::prelude::Color;
 
-use super::super::kit::{Art, INK, WHITE};
+use super::super::kit::{Art, INK, WHITE, shaded};
 use super::super::scenery::{disc, ground, leaf, sky, specks};
 use crate::shared::ink::{hex, mix};
 
@@ -137,12 +137,13 @@ pub fn camel(a: &mut Art) {
     ground(a, &[14., 18., 14., 17., 14.], hex(0xb84440));
 }
 
-pub fn horse(a: &mut Art) {
+/// `coat`, `mane`. A wild one has a stiff mane like a brush, and dark legs.
+pub fn horse(a: &mut Art, [coat, mane]: [Color; 2], wild: bool) {
     let green = hex(0x18886c);
     sky(a, green);
     disc(a, green, (34., 126.), 40., hex(0xffe488));
     ground(a, &[50., 62., 54., 66., 56.], hex(0x0c6060));
-    let (coat, mane) = (hex(0xb85030), hex(0x3c1834));
+    let far = if wild { mane } else { shaded(coat, 0.8) };
     a.limb(&[(44., 90., 12.), (72., 78., 17.), (78., 40., 5.)], mane);
     for (x, lean) in [(-16., -26.), (42., 18.)] {
         a.limb(
@@ -151,7 +152,7 @@ pub fn horse(a: &mut Art) {
                 (x + lean, 48., 11.),
                 (x + lean * 0.6, 20., 8.),
             ],
-            hex(0x7c2c34),
+            far,
         );
     }
     a.blob(
@@ -185,18 +186,40 @@ pub fn horse(a: &mut Art) {
         &[(-20., 84., 38.), (-42., 116., 27.), (-48., 142., 22.)],
         coat,
     );
-    a.blob(
-        &[
-            (-34., 158.),
-            (-24., 146.),
-            (-14., 124.),
-            (-2., 104.),
-            (-14., 100.),
-            (-30., 120.),
-            (-40., 146.),
-        ],
-        mane,
-    );
+    if wild {
+        let teeth = [
+            (-42., 160.),
+            (-28., 168.),
+            (-28., 159.),
+            (-20., 156.),
+            (-20., 146.),
+            (-12., 142.),
+            (-12., 132.),
+            (-3., 127.),
+            (-3., 118.),
+            (7., 112.),
+            (2., 98.),
+            (-20., 104.),
+            (-38., 144.),
+        ];
+        a.cut(&teeth, mane);
+        for (x, y) in [(-28., 40.), (39., 40.)] {
+            a.stripe(&[(x + 5., y, 11.), (x + 3., y - 22., 9.)], mane);
+        }
+    } else {
+        a.blob(
+            &[
+                (-34., 158.),
+                (-24., 146.),
+                (-14., 124.),
+                (-2., 104.),
+                (-14., 100.),
+                (-30., 120.),
+                (-40., 146.),
+            ],
+            mane,
+        );
+    }
     a.limb(
         &[(-46., 144., 23.), (-64., 126., 17.), (-74., 110., 14.)],
         coat,
@@ -208,7 +231,7 @@ pub fn horse(a: &mut Art) {
     ground(a, &[14., 17., 14., 18., 14.], hex(0x0c4450));
 }
 
-/// A generic monkey on a branch.
+/// A green monkey on a branch: a black face, with pale whiskers all round it.
 pub fn monkey(a: &mut Art) {
     let violet = hex(0x5c2ca0);
     sky(a, violet);
@@ -220,7 +243,7 @@ pub fn monkey(a: &mut Art) {
     ] {
         leaf(a, from, to, 34., hex(0x146c68));
     }
-    let (fur, face) = (hex(0x9c5838), hex(0xffd0a0));
+    let (fur, face, pale) = (hex(0xa89840), hex(0x3c2c40), hex(0xfff0c0));
     a.limb(
         &[
             (30., 50., 8.),
@@ -239,40 +262,43 @@ pub fn monkey(a: &mut Art) {
         &[(0., 104.), (26., 96.), (34., 62.), (26., 40.), (0., 36.)],
         fur,
     );
-    a.whole(&[(0., 90.), (15., 84.), (20., 60.), (0., 44.)], face);
+    a.whole(&[(0., 90.), (15., 84.), (20., 60.), (0., 44.)], pale);
     a.both(|a| {
         a.limb(&[(20., 56., 18.), (42., 58., 15.), (36., 38., 11.)], fur);
         a.ball((32., 36.), (12., 7.), face);
         a.limb(&[(22., 92., 14.), (40., 74., 12.), (20., 56., 10.)], fur);
-        a.ball((36., 132.), (13., 14.), fur);
-        a.dot((37., 131.), (8., 9.), face);
+        a.ball((34., 130.), (8., 10.), face);
+        for (x, y) in [(38., 148.), (42., 134.), (38., 118.), (28., 106.)] {
+            leaf(a, (10., 130.), (x, y), 17., pale);
+        }
     });
     a.whole(
         &[
-            (0., 164.),
-            (25., 156.),
-            (33., 132.),
-            (22., 108.),
-            (0., 102.),
+            (0., 166.),
+            (22., 160.),
+            (31., 142.),
+            (18., 136.),
+            (0., 138.),
         ],
         fur,
     );
+    a.line(&[(-24., 146.), (0., 149.), (24., 146.)], 6., pale);
     a.whole(
         &[
-            (0., 142.),
-            (12., 150.),
-            (24., 142.),
-            (22., 124.),
-            (14., 108.),
-            (0., 104.),
+            (0., 145.),
+            (15., 146.),
+            (22., 134.),
+            (17., 116.),
+            (9., 104.),
+            (0., 101.),
         ],
         face,
     );
     a.both(|a| {
-        a.eye((10., 136.), 6.4, WHITE, (-0.2, -0.1));
-        a.dot((3., 122.), (1.8, 1.8), INK);
+        a.eye((10., 136.), 6.4, hex(0xe8a048), (-0.2, -0.1));
+        a.dot((3., 122.), (1.8, 1.8), hex(0x9c8088));
     });
-    a.line(&[(-11., 116.), (0., 111.), (11., 116.)], 2.6, INK);
+    a.line(&[(-11., 116.), (0., 111.), (11., 116.)], 2.6, hex(0xc09098));
 }
 
 pub fn dog(a: &mut Art) {
