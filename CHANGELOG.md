@@ -100,4 +100,6 @@
 - Creature Detective asks for the player's first name, and calls them Detective Mia, say.
 - Museum Night I, II and III: gather the bones of 24 dinosaurs in 24 halls, across three games
   with the same rules and different looks. Not released yet.
+- The Stamp Mystery: work out which of 193 countries each letter is for, from clues, flags and
+  maps, and collect their stamps in an album. Not released yet.
 - Playground Tag and Creature Detective have Quit in their title menus, as the other games do.

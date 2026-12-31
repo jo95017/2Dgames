@@ -24,6 +24,7 @@ Pi 5. They are native programs, not browser games.
 | **Museum Night I**: a night watchman gathers the bones of eight dinosaurs before opening time | Built, not released |
 | **Museum Night II**: a sleepover in a doll's house museum, with eight more halls and dinosaurs | Built, not released |
 | **Museum Night III**: everything is awake, in the last eight halls and with the last eight dinosaurs | Built, not released |
+| **The Stamp Mystery**: work out which of 193 countries a letter is for, and fill a stamp album | Built, not released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
@@ -75,7 +76,7 @@ cargo run --release --bin storm-petrel -- --help
 Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`,
 `brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard`, `castle-cannon`,
 `legion-bridge`, `river-hop`, `robot-orders`, `tile-palace`, `moon-cheese`,
-`creature-detective`, `museum-night-1`, `museum-night-2` or `museum-night-3`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
+`creature-detective`, `museum-night-1`, `museum-night-2`, `museum-night-3` or `stamp-mystery`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
 player of 6 or 7. P or Esc pauses, M mutes and F11 fills the screen, except where a game
 below says otherwise.
 
@@ -400,6 +401,34 @@ a small skeleton in a museum where everything has woken up.
 - **The facts** come from Wikipedia. The article and the revision read are in
   `src/museum_night/dinosaurs.rs`. The halls are drawn as letters in `src/museum_night/plans.rs`.
 
+### The Stamp Mystery
+
+The rain has washed the countries off eight letters. A robin postmaster lays out clues, one stamp at
+a time, and you say which country each letter is for.
+
+| Key | Action |
+|---|---|
+| Arrows | Move round the countries, or round the map |
+| Enter | Answer, or open a part of the map |
+| C | Next clue |
+| B | Back to the world, on a map |
+| Mouse | Point and click, for everything |
+
+- **Clues:** a food or an animal, a famous place, the neighbours, the capital, the flag, and last the
+  shape on the map. Answer whenever you like: the fewer clues, the more points.
+- **Wrong answers** use up an ink pad, and show the next clue. The game ends when none of the three
+  is left.
+- **Map letters:** letters 3 and 6 name a country, and you find it on the map.
+- **The album:** each country you get right puts its stamp in your album, which is kept between
+  games. Choose ALBUM on the menu to look through it. There are 193 to collect.
+- **Skills:** 4 countries to choose from at skill 1, all well known, and 16 at skill 5, with
+  neighbours and flags that look alike.
+- **The countries** are the members of the United Nations except Israel, with Vatican City. Places
+  that are left out are plain grey on the map.
+- **The facts** come from Wikipedia. The article and the revision read are beside each clue in
+  `src/stamp_mystery/facts/clues.tsv`. The tables there can be changed by hand, but if a country is
+  added or taken away the map and flags must be made again.
+
 ### Checking pictures and speed
 
 To check a picture without watching the window, save frames at chosen game times:
@@ -459,6 +488,13 @@ is original: a brass march for the mission, whose broad second tune is also the 
 
 Every other game has a sound script of its own, such as `tools/clean_plate_audio.py`, which
 works the same way. They share the instruments in `tools/synth.py`.
+
+The map and the flags of The Stamp Mystery are cut into shapes by `tools/stamp_mystery_map.py` and
+`tools/stamp_mystery_flags.py`, from [Natural Earth](https://www.naturalearthdata.com) and
+[country-flags](https://github.com/hampusborgos/country-flags), both in the public domain. The
+letters of its title are cut by `tools/stamp_mystery_title.py` from
+[Caveat Brush](https://github.com/google/fonts/tree/main/ofl/caveatbrush), a font by Google under the
+SIL Open Font License. Each script says how to run it.
 
 ## Licence
 

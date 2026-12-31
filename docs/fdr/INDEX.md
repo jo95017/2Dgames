@@ -17,3 +17,4 @@
 | [FDR-013](FDR-013-moon-cheese.md) | Moon Cheese | Active | 2026-12-31 |
 | [FDR-014](FDR-014-creature-detective.md) | Creature Detective | Active | 2026-12-31 |
 | [FDR-015](FDR-015-museum-night.md) | Museum Night I, II and III | Active | 2026-12-31 |
+| [FDR-016](FDR-016-stamp-mystery.md) | The Stamp Mystery | Active | 2026-12-31 |
