@@ -1,5 +1,8 @@
 //! Museum Night's screens, worked with the keys. No window is needed.
 
+use std::collections::BTreeSet;
+use std::path::Path;
+
 use macroquad::math::{Vec2, vec2};
 use retro2d::museum_night::{Footing, Goose, HALLS, Phase, World};
 use retro2d::museum_night_1_view::{MuseumNight, Props};
@@ -305,4 +308,22 @@ fn whatever_bumps_the_guard_can_be_drawn_until_the_guard_is_back() {
         assert_eq!(game.world().torches, torches - u32::from(bumped));
         assert_eq!(game.world().phase, Phase::Playing);
     }
+}
+
+#[test]
+fn every_sound_that_the_code_names_has_its_file_and_no_file_is_left_over() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let code = std::fs::read_to_string(root.join("src/museum_night_1_view/sound.rs")).unwrap();
+    // Whatever is in quotation marks there is the name of a sound.
+    let mut names: BTreeSet<String> = code.split('"').skip(1).step_by(2).map(Into::into).collect();
+    assert_eq!(names.len(), 18, "{names:?}");
+    let shell = ["music_title", "music_play", "jingle_win", "jingle_lose"];
+    names.extend(shell.map(Into::into));
+    names.extend(["ui_move", "ui_select"].map(Into::into));
+    let files: BTreeSet<String> = std::fs::read_dir(root.join("assets/museum-night-1/audio"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .map(|path| path.file_stem().unwrap().to_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(names, files);
 }
