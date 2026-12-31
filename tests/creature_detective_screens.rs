@@ -1,9 +1,11 @@
 //! Creature Detective's screens, worked with the keys and the mouse. No window is needed.
 
+use std::path::Path;
+
 use macroquad::math::Vec2;
 use retro2d::creature_detective::{Phase, Reply, facts};
 use retro2d::creature_detective_view::pictures::{HELD, LARGE, Portrait, pictures};
-use retro2d::creature_detective_view::{CreatureDetective, Props, Spot};
+use retro2d::creature_detective_view::{CreatureDetective, MYSTERIES, Props, Spot, mystery_of};
 use retro2d::shared::arcade::{Act, Shell};
 use retro2d::shared::audio::Audio;
 use retro2d::shared::ink::Print;
@@ -37,7 +39,7 @@ fn wait(game: &mut CreatureDetective, seconds: f32) {
 /// A game in which the player can ask, or in a swapped case has the secret.
 fn ready(skill: u8, number: usize) -> CreatureDetective {
     let mut game = CreatureDetective::at_case(skill, 1, number);
-    wait(&mut game, 2.1);
+    wait(&mut game, 3.5);
     game
 }
 
@@ -361,6 +363,88 @@ fn every_portrait_drawn_or_not_is_light_enough() {
                 about.species
             );
         }
+    }
+}
+
+#[test]
+fn no_mystery_comes_twice_in_a_game_or_names_an_animal() {
+    for seed in 0..MYSTERIES.len() as u64 {
+        // Eight cases, and two more walls for the glasses that can be spent.
+        let asked: Vec<&str> = (0..10).map(|k| mystery_of(seed, k).question).collect();
+        for (k, question) in asked.iter().enumerate() {
+            assert!(!asked[..k].contains(question), "{question}");
+        }
+    }
+    let words = |text: &str| -> Vec<String> {
+        text.to_lowercase()
+            .split(|c: char| !c.is_alphabetic())
+            .map(str::to_owned)
+            .collect()
+    };
+    for mystery in &MYSTERIES {
+        let said = words(&format!("{} {}", mystery.question, mystery.excuse));
+        for animal in facts::animals() {
+            let last = words(animal.everyday).pop().unwrap();
+            assert!(!said.contains(&last), "{}: {last}", mystery.question);
+        }
+    }
+}
+
+#[test]
+fn a_click_on_the_large_note_only_puts_it_away() {
+    let mut game = CreatureDetective::at_case(1, 1, 1);
+    wait(&mut game, 1.6);
+    let card = click(Vec2::new(510.0, 250.0));
+    frame(&card, 1, &mut game);
+    assert_eq!(game.suspect(), None);
+    frame(&card, 1, &mut game);
+    assert!(game.suspect().is_some());
+    // A question is not behind it, and is asked at once.
+    let mut game = CreatureDetective::at_case(1, 1, 1);
+    wait(&mut game, 1.6);
+    let question = game.world().offered[2];
+    frame(&click(game.question_at(question).unwrap()), 1, &mut game);
+    assert_eq!(game.world().asked.len(), 1);
+}
+
+#[test]
+fn a_culprit_behind_the_paper_is_seen_before_the_next_case_opens() {
+    for skill in [1, 3, 5] {
+        let mut game = ready(skill, 1);
+        while game.world().phase != Phase::Missed {
+            let card = wrong_card(&game);
+            frame(&g(), 1, &mut game);
+            frame(&click(game.card_at(card)), 1, &mut game);
+            frame(&enter(), 1, &mut game);
+            // The end of its protest.
+            frame(&enter(), 1, &mut game);
+            wait(&mut game, 0.1);
+        }
+        wait(&mut game, 0.7);
+        frame(&enter(), 1, &mut game);
+        frame(&enter(), 1, &mut game);
+        assert_eq!(game.world().phase, Phase::Missed, "the paper comes down");
+        wait(&mut game, 0.6);
+        frame(&enter(), 1, &mut game);
+        assert_eq!(game.world().phase, Phase::Arriving, "skill {skill}");
+    }
+}
+
+#[test]
+fn every_sound_that_the_code_names_has_its_file() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let code = std::fs::read_to_string(root.join("src/creature_detective_view/sound.rs")).unwrap();
+    let mut names: Vec<&str> = code
+        .lines()
+        .filter(|line| line.contains("=> (\""))
+        .filter_map(|line| line.split('"').nth(1))
+        .collect();
+    assert_eq!(names.len(), 18, "{names:?}");
+    names.extend(["music_title", "music_play", "jingle_win", "jingle_lose"]);
+    names.extend(["ui_move", "ui_select"]);
+    for name in names {
+        let file = root.join(format!("assets/creature-detective/audio/{name}.ogg"));
+        assert!(file.is_file(), "{name}");
     }
 }
 

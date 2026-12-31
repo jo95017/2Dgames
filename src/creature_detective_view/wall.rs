@@ -15,6 +15,8 @@ use crate::shared::keys::Way;
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::random::hash;
 
+const GLOW: Color = hex(0xffd890);
+
 /// Seconds for one portrait to turn over, and from one to the next.
 pub const FLIP: f32 = 0.42;
 pub const RIPPLE: f32 = 0.055;
@@ -22,8 +24,8 @@ pub const RIPPLE: f32 = 0.055;
 /// How much of the picture each skill's portraits take up: across, down, and the side of
 /// the picture itself.
 const GRIDS: [(usize, usize, f32); 5] = [
-    (6, 2, 150.0),
-    (8, 2, 112.0),
+    (6, 2, 165.0),
+    (8, 2, 121.0),
     (8, 3, 98.0),
     (8, 4, 86.0),
     (10, 4, 84.0),
@@ -40,13 +42,18 @@ const ROWS: [(f32, f32); 5] = [
 
 pub const LEFT: f32 = 6.0;
 pub const TOP: f32 = 48.0;
-pub const WIDE: f32 = 1_006.0;
+/// How wide the board is. Where there are few portraits, their size is limited by its width,
+/// and the detective moves over.
+const WIDE: [f32; 5] = [1_048.0, 1_048.0, 1_006.0, 1_006.0, 1_006.0];
+/// The room at the two sides of its rows.
+const SIDES: [f32; 5] = [10.0, 10.0, 26.0, 26.0, 26.0];
 
 pub struct Wall {
     pub corner: Vec2,
     pub size: Vec2,
     across: usize,
     count: usize,
+    side: f32,
     cell: Vec2,
     /// The side of a picture.
     pub art: f32,
@@ -66,13 +73,14 @@ impl Wall {
         let rows = skill.offered.div_ceil(2);
         let corner = vec2(LEFT, TOP);
         let foot = 720.0 - 36.0 - rows as f32 * pitch;
-        let size = vec2(WIDE, foot - TOP - 14.0);
+        let size = vec2(WIDE[level], foot - TOP - 14.0);
         Self {
             corner,
             size,
             across,
             count: skill.animals,
-            cell: (size - vec2(26.0, 30.0)) / vec2(across as f32, down as f32),
+            side: SIDES[level] / 2.0,
+            cell: (size - vec2(SIDES[level], 30.0)) / vec2(across as f32, down as f32),
             art,
             label: [27.0, 22.0, 26.0, 0.0, 0.0][level],
             rows,
@@ -83,6 +91,15 @@ impl Wall {
 
     pub fn sizes() -> [f32; 5] {
         GRIDS.map(|(.., art)| art)
+    }
+
+    /// The board's right edge, and the middle of what is left beside it, for the detective.
+    pub fn edge(&self) -> f32 {
+        self.corner.x + self.size.x
+    }
+
+    pub fn aside(&self) -> f32 {
+        (self.edge() + 4.0 + 1_280.0) / 2.0
     }
 
     /// Where the desk begins.
@@ -100,7 +117,7 @@ impl Wall {
             0.0
         };
         self.corner
-            + vec2(13.0, 20.0)
+            + vec2(self.side, 20.0)
             + place * self.cell
             + vec2(
                 self.cell.x / 2.0,
@@ -109,7 +126,7 @@ impl Wall {
     }
 
     pub fn under(&self, at: Vec2) -> Option<usize> {
-        let off = (at - self.corner - vec2(13.0, 20.0)) / self.cell;
+        let off = (at - self.corner - vec2(self.side, 20.0)) / self.cell;
         let inside = off.x >= 0.0 && off.y >= 0.0 && off.x < self.across as f32;
         let card = off.y as usize * self.across + off.x.max(0.0) as usize;
         (inside && card < self.count).then_some(card)
@@ -129,7 +146,7 @@ impl Wall {
 
     /// The portrait in the bottom row, or in the top one, that is nearest to a place across.
     pub fn nearest(&self, x: f32, bottom: bool) -> usize {
-        let column = ((x - self.corner.x - 13.0) / self.cell.x).max(0.0) as usize;
+        let column = ((x - self.corner.x - self.side) / self.cell.x).max(0.0) as usize;
         let row = if bottom {
             self.count / self.across - 1
         } else {
@@ -220,6 +237,12 @@ pub fn hang(ink: &mut Ink, letters: &Lettering, wall: &Wall, card: usize, hung: 
     ink.hard = true;
     ink.convex(&shadow, fade(DARK, 0.45));
     ink.hard = false;
+    if !down {
+        // Lamplight comes back off a face, and not off a back.
+        ink.hard = true;
+        ink.convex(&square(edge + 7.0, edge + label + 7.0), fade(GLOW, 0.2));
+        ink.hard = false;
+    }
     if hung.chosen > 0.01 {
         ink.convex(
             &square(edge + 5.0, edge + label + 5.0),
@@ -251,6 +274,7 @@ pub fn hang(ink: &mut Ink, letters: &Lettering, wall: &Wall, card: usize, hung: 
     let round = |r: f32| -> [Vec2; 7] {
         std::array::from_fn(|k| pin + Vec2::from_angle(k as f32 / 7.0 * std::f32::consts::TAU) * r)
     };
+    ink.hard = wall.across > 6;
     ink.convex(&round(5.0), head);
     ink.hard = true;
     ink.convex(

@@ -6,10 +6,14 @@ mod cards;
 mod desk;
 mod detective;
 mod game;
+mod mysteries;
+mod newspaper;
 mod office;
 mod page;
 pub mod pictures;
 mod screens;
+mod sound;
 mod wall;
 
 pub use game::{CreatureDetective, Props, Spot};
+pub use mysteries::{MYSTERIES, mystery_of};
