@@ -138,26 +138,28 @@ fn whatever_leaves_one_edge_comes_back_at_the_other() {
         (vec2(300.0, HEIGHT - 3.0), vec2(0.0, 300.0)),
     ];
     for (at, velocity) in edges {
+        // They cross the edge abreast, too far apart to meet.
+        let aside = velocity.perp().normalize().abs();
         let mut world = quiet(5);
         world.lumps[0].at = vec2(900.0, 560.0);
         let mut drifting = world.lumps[0].clone();
         drifting.at = at;
         drifting.velocity = velocity;
         world.lumps.push(drifting);
-        world.rocket.at = at + vec2(150.0, 150.0) * velocity.perp().signum().abs();
+        world.rocket.at = at + aside * 150.0;
         world.rocket.velocity = velocity;
         world.crackers = vec![Cracker {
-            at: at + vec2(200.0, 200.0) * velocity.perp().signum().abs(),
+            at: at + aside * 200.0,
             velocity,
             left: 1.0,
         }];
         world.crumbs = vec![Crumb {
-            at: at + vec2(260.0, 260.0) * velocity.perp().signum().abs(),
+            at: at + aside * 260.0,
             velocity,
             left: 5.0,
         }];
         world.wools = vec![Wool {
-            at: at + vec2(320.0, 320.0) * velocity.perp().signum().abs(),
+            at: at + aside * 320.0,
             velocity,
             left: 5.0,
         }];
