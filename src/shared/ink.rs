@@ -118,6 +118,13 @@ impl Print {
         self.vertices.len()
     }
 
+    /// The colour at every corner, as if nothing could be seen through.
+    pub fn colours(&self) -> impl Iterator<Item = Color> {
+        self.vertices
+            .iter()
+            .map(|vertex| Color::from_rgba(vertex.color[0], vertex.color[1], vertex.color[2], 255))
+    }
+
     /// Leaves out whatever is painted over in the square from the origin to `side`, which is
     /// all that will be shown. It is looked at in steps of half a unit.
     pub fn without_hidden(&self, side: f32) -> Self {
