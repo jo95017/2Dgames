@@ -390,6 +390,18 @@ impl Sketch<'_> {
         }
     }
 
+    /// The same, but only a plain stripe in a small portrait. For the legs of an animal that
+    /// has much else to show.
+    pub fn leg(&mut self, from: P, to: P, start: f32, end: f32, colour: Color) {
+        if self.is_small() {
+            let tones = self.tones(colour);
+            let colour = mix(tones.base, tones.shade, 0.3);
+            self.taper(&[from, to], start * 2.0, end * 2.0, colour);
+        } else {
+            self.limb(from, to, start, end, colour);
+        }
+    }
+
     /// Points of fur, spines or feathers that stand out round an ellipse, from one angle to
     /// another. `inner` and `outer` are half its width and height; each point is as wide as
     /// `broad` shares of the way to the next. Each is lit for the way that it leans.
@@ -639,4 +651,19 @@ fn orb(pen: &mut Pen, at: Vec2, radii: Vec2, colour: Color) {
 /// A soft shadow under something that stands.
 pub fn shadow(p: &mut Sketch, at: P, wide: f32) {
     p.dot(at, wide, wide * 0.13, fade(DARK, 0.4));
+}
+
+/// Whatever something stands on, across the whole picture, with its top at `y`.
+pub fn ground(p: &mut Sketch, y: f32, colour: Color) {
+    p.coat(
+        &[
+            (-112.0, y - 4.0),
+            (-40.0, y + 2.0),
+            (40.0, y - 2.0),
+            (112.0, y + 3.0),
+            (112.0, -112.0),
+            (-112.0, -112.0),
+        ],
+        colour,
+    );
 }
