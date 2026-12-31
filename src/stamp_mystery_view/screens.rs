@@ -23,9 +23,10 @@ use crate::stamp_mystery::{Album, LETTERS, World, map};
 
 /// The country whose clue has this picture, with nothing truer drawn for it.
 fn shows(clue: Clue, kind: &str) -> usize {
-    (0..facts::countries().len())
-        .find(|&country| facts::picture(clue, country) == Some(kind))
-        .unwrap_or(0)
+    let has = |&country: &usize| {
+        facts::picture(clue, country) == Some(kind) && !pictures::is_special(clue, country)
+    };
+    (0..facts::countries().len()).find(has).unwrap_or(0)
 }
 
 fn scene(ink: &mut Ink, dark: Color, light: Color, from: Vec2, turn: f32) {
@@ -413,7 +414,7 @@ fn posters(ink: &mut Ink, letters: &Lettering, props: &Props, page: usize) {
 }
 
 /// Pages of the sheet that show pictures.
-const POSTERS: usize = 6;
+const POSTERS: usize = 7;
 /// And those that show letters.
 const LETTER_PAGES: usize = 9;
 

@@ -90,7 +90,7 @@ pub fn water(a: &mut Art, top: f32, colour: Color) {
     }
 }
 
-fn dome(a: &mut Art, at: (f32, f32), wide: f32, tall: f32, colour: Color) {
+pub fn dome(a: &mut Art, at: (f32, f32), wide: f32, tall: f32, colour: Color) {
     let (x, y) = at;
     a.within((x, y), 0., Vec2::ONE, |a| {
         a.whole(
@@ -125,7 +125,7 @@ fn cloud(a: &mut Art, at: (f32, f32), size: f32) {
     });
 }
 
-fn pine(a: &mut Art, x: f32, foot: f32, tall: f32, colour: Color) {
+pub fn pine(a: &mut Art, x: f32, foot: f32, tall: f32, colour: Color) {
     for k in 0..3 {
         let share = k as f32 / 3.0;
         let (low, wide) = (
@@ -1450,60 +1450,6 @@ pub fn signpost(a: &mut Art) {
     }
 }
 
-pub fn statue(a: &mut Art) {
-    let teal = hex(0x0c8494);
-    sky(a, teal);
-    disc(a, teal, (0., 122.), 50., hex(0xffc860));
-    ground(a, &[40., 48., 42., 50., 42.], hex(0x5c3090));
-    let (stone, bronze) = (hex(0xf0c0a0), hex(0x38b890));
-    block(a, (-42., 42.), (12., 24.), stone);
-    block(a, (-28., 28.), (24., 62.), stone);
-    block(a, (-34., 34.), (60., 68.), stone);
-    a.flat(
-        &[(-15., 34.), (9., 34.), (9., 50.), (-15., 50.)],
-        hex(0xb07880),
-    );
-    // Somebody in a long cloak, who looks into the distance.
-    a.blob(
-        &[
-            (-24., 68.),
-            (-24., 68.),
-            (-19., 104.),
-            (-15., 126.),
-            (0., 134.),
-            (15., 126.),
-            (20., 100.),
-            (26., 68.),
-            (26., 68.),
-        ],
-        bronze,
-    );
-    a.line(&[(-4., 122.), (-9., 96.), (-10., 70.)], 3., hex(0x146c78));
-    a.line(&[(7., 118.), (9., 94.), (13., 70.)], 3., hex(0x146c78));
-    a.limb(
-        &[(13., 122., 12.), (28., 108., 10.), (12., 98., 9.)],
-        bronze,
-    );
-    a.limb(
-        &[(-13., 122., 12.), (-28., 136., 10.), (-38., 158., 8.)],
-        bronze,
-    );
-    a.ball((0., 145.), (11., 13.), bronze);
-    a.blob(
-        &[
-            (-13., 146.),
-            (-8., 159.),
-            (6., 160.),
-            (14., 148.),
-            (4., 152.),
-        ],
-        hex(0x20887c),
-    );
-    a.turned((13., 97.), 0.5, |a| {
-        a.limb(&[(-10., 0., 8.), (12., 0., 8.)], hex(0xffe0a0))
-    });
-}
-
 pub fn stones(a: &mut Art) {
     let violet = hex(0x5c30a8);
     sky(a, violet);
@@ -1669,30 +1615,6 @@ pub fn tomb(a: &mut Art) {
     }
 }
 
-/// An old one, of stone.
-pub fn tower(a: &mut Art) {
-    let blue = hex(0x3458c0);
-    sky(a, blue);
-    disc(a, blue, (34., 128.), 34., hex(0xffd880));
-    ground(a, &[44., 58., 48., 60., 50.], hex(0x187868));
-    let stone = hex(0xffe8c8);
-    block(a, (-32., 32.), (22., 36.), stone);
-    for k in 0..4 {
-        let y = 36. + 26. * k as f32;
-        block(a, (-23., 23.), (y, y + 23.), stone);
-        block(a, (-27., 27.), (y + 22., y + 26.), stone);
-        for x in [-14., 0., 14.] {
-            arch(a, x, y + 2., 9., 17., hex(0x7c4470));
-        }
-    }
-    block(a, (-17., 17.), (140., 158.), stone);
-    teeth(a, (-17., 17.), 158., 4, stone);
-    arch(a, 0., 142., 9., 13., hex(0x7c4470));
-    ground(a, &[14., 24., 20., 24., 14.], hex(0x0c4c50));
-    pine(a, -70., 14., 54., hex(0x0c4450));
-    pine(a, 72., 14., 46., hex(0x0c4450));
-}
-
 /// A new one, of glass.
 pub fn skyscraper(a: &mut Art) {
     let dusk = hex(0x3c2ca0);
@@ -1718,53 +1640,6 @@ pub fn skyscraper(a: &mut Art) {
     a.line(&[(0., 150.), (0., 180.)], 3., WHITE);
     a.dot((0., 180.), (3.4, 3.4), hex(0xff4858));
     ground(a, &[12., 15., 13., 15., 12.], hex(0x180c4c));
-}
-
-/// One of iron beams.
-pub fn iron_tower(a: &mut Art) {
-    let rose = hex(0xf0607c);
-    sky(a, rose);
-    disc(a, rose, (0., 108.), 54., hex(0xffdc88));
-    ground(a, &[36., 44., 38., 46., 38.], hex(0x7c2c78));
-    let iron = hex(0x5c2c4c);
-    for side in [-1., 1.] {
-        a.mark(
-            &[
-                (side * 44., 18.),
-                (side * 44., 18.),
-                (side * 26., 18.),
-                (side * 26., 18.),
-                (side * 13., 62.),
-                (side * 5., 110.),
-                (side * 1., 168.),
-                (side * 1., 168.),
-                (side * 4., 168.),
-                (side * 4., 168.),
-                (side * 10., 112.),
-                (side * 21., 66.),
-            ],
-            if side < 0. { hex(0xa84c50) } else { iron },
-        );
-    }
-    for (y, half) in [(52., 27.), (56., 25.), (92., 15.), (96., 14.), (152., 6.)] {
-        a.flat(
-            &[(-half, y), (half, y), (half, y + 4.), (-half, y + 4.)],
-            iron,
-        );
-    }
-    for k in 0..6 {
-        let y = 62. + 14. * k as f32;
-        let (low, high) = (17. - 2.2 * k as f32, 15. - 2.2 * k as f32);
-        a.line(&[(-low, y), (high, y + 13.)], 2., iron);
-        a.line(&[(low, y), (-high, y + 13.)], 2., iron);
-    }
-    a.line(
-        &[(-27., 20.), (-16., 40.), (0., 48.), (16., 40.), (27., 20.)],
-        3.4,
-        iron,
-    );
-    a.line(&[(0., 166.), (0., 182.)], 3., iron);
-    ground(a, &[16., 20., 18., 20., 16.], hex(0x186c60));
 }
 
 pub fn town(a: &mut Art) {
