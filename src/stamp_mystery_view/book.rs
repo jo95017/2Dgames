@@ -15,7 +15,6 @@ pub const PAPER: Color = hex(0xfff0d0);
 pub const SHADE: Color = hex(0xe8c898);
 pub const GOLD: Color = hex(0xffc030);
 pub const RED: Color = hex(0xd8203c);
-pub const GREEN: Color = hex(0x0c8c54);
 /// Words on paper.
 pub const WORDS: Color = hex(0x1c1040);
 

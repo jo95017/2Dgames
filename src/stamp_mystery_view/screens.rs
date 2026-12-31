@@ -416,7 +416,7 @@ fn posters(ink: &mut Ink, letters: &Lettering, props: &Props, page: usize) {
 /// Pages of the sheet that show pictures.
 const POSTERS: usize = 7;
 /// And those that show letters.
-const LETTER_PAGES: usize = 9;
+const LETTER_PAGES: usize = 10;
 
 /// The album with some of its stamps, and then with all.
 fn albums(ink: &mut Ink, letters: &Lettering, props: &Props, page: usize, time: f32) {
@@ -460,6 +460,7 @@ pub fn sheet(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
         6 => StampMystery::with_letter(5, 1, find("CD"), list(long), props),
         7 => StampMystery::with_letter(5, 3, find("AT"), Vec::new(), props),
         8 => StampMystery::with_letter(3, 2, find("PE"), list("PE FR JP EG AU IN CA IT ES"), props),
+        9 => StampMystery::with_letter(1, 2, find("JP"), list("JP FR IN BR"), props),
         k => {
             let k = k - LETTER_PAGES;
             let secret = [
@@ -468,19 +469,20 @@ pub fn sheet(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
             StampMystery::with_letter(5, 3, find(secret[k % secret.len()]), Vec::new(), props)
         }
     };
-    let shown = [1, 6, 3, 6, 5, 2, 1, 1, 1].get(page - POSTERS).copied();
+    let shown = [1, 6, 3, 6, 5, 2, 1, 1, 1, 1].get(page - POSTERS).copied();
     game.wait(time.fract());
     // The letter has arrived.
-    game.mistake(&[], 0.02);
+    game.answer(&[], 0.02);
     game.reveal(shown.unwrap_or(page % 4));
     match page - POSTERS {
-        // Wrong once, on both kinds of letter, and for the third time.
-        6 => game.mistake(&["VC"], time.fract()),
+        // Wrong once, on both kinds of letter, for the third time, and right.
+        6 => game.answer(&["VC"], time.fract()),
         7 => {
             game.look_at(map::best_chart(find("AT")));
-            game.mistake(&["HU"], time.fract());
+            game.answer(&["HU"], time.fract());
         }
-        8 => game.mistake(&["FR", "JP", "EG"], time.fract() * 3.0),
+        8 => game.answer(&["FR", "JP", "EG"], time.fract() * 3.0),
+        9 => game.answer(&["JP"], time.fract() * 4.0),
         k if k >= LETTER_PAGES => game.look_at(k - LETTER_PAGES),
         _ => {}
     }

@@ -1,9 +1,11 @@
 //! The Stamp Mystery as an [`Act`]: what the keys and the mouse do, and what moves.
 
+use std::f32::consts::{PI, TAU};
+
 use macroquad::math::{Rect, Vec2, vec2};
 use macroquad::prelude::Color;
 
-use super::book::{GOLD, GREEN, LEFT};
+use super::book::GOLD;
 use super::charts::{self, MAP};
 use super::country::THUMP;
 use super::play;
@@ -68,6 +70,40 @@ pub struct Stand {
     pub size: f32,
 }
 
+/// The postmaster's plane on the map.
+#[derive(Debug, Clone, Copy)]
+pub struct Flight {
+    pub at: Vec2,
+    pub goal: Vec2,
+    /// 0 to the right, and more clockwise.
+    pub heading: f32,
+}
+
+impl Flight {
+    /// It comes in from the lower left.
+    fn new() -> Self {
+        let at = vec2(MAP.x + 60.0, MAP.bottom() - 60.0);
+        Self {
+            at,
+            goal: at + vec2(90.0, -110.0),
+            heading: 0.0,
+        }
+    }
+
+    fn step(&mut self, dt: f32) {
+        let off = self.goal - self.at;
+        let far = off.length();
+        if far > 1.0 {
+            let pace = (far * 7.0).clamp(40.0, 1_600.0) * dt;
+            self.at += off / far * pace.min(far);
+        }
+        // Once there, it turns its nose to the right again.
+        let want = if far > 8.0 { off.y.atan2(off.x) } else { 0.0 };
+        let turn = (want - self.heading + PI).rem_euclid(TAU) - PI;
+        self.heading += turn * (dt * 11.0).min(1.0);
+    }
+}
+
 /// Whatever moves, which the rules know nothing of.
 #[derive(Debug, Clone)]
 pub struct Show {
@@ -87,6 +123,7 @@ pub struct Show {
     pub from: Stand,
     pub to: Stand,
     pub hop: f32,
+    pub flight: Flight,
     pub shake: f32,
 }
 
@@ -104,6 +141,7 @@ impl Show {
             from: stand,
             to: stand,
             hop: HOP,
+            flight: Flight::new(),
             shake: 0.0,
         }
     }
@@ -118,6 +156,7 @@ impl Show {
         ] {
             *clock += dt;
         }
+        self.flight.step(dt);
         self.shake = (self.shake - dt * 2.6).max(0.0);
         for pop in &mut self.pops {
             pop.age += dt;
@@ -230,6 +269,8 @@ impl StampMystery {
         self.chart = chart;
         self.spot = self.first();
         self.show.unfolded = 9.0;
+        self.steer();
+        self.show.flight.at = self.show.flight.goal;
     }
 
     /// Lets the letter arrive and some time go by, for tests and pictures.
@@ -240,7 +281,7 @@ impl StampMystery {
     }
 
     /// Answers with these countries, one after another, and lets some time go by, for pictures.
-    pub(super) fn mistake(&mut self, codes: &[&str], seconds: f32) {
+    pub(super) fn answer(&mut self, codes: &[&str], seconds: f32) {
         let mut audio = Audio::silent();
         for code in codes {
             self.pending.answer = facts::by_code(code);
@@ -359,9 +400,22 @@ impl StampMystery {
     fn choose(&mut self, spot: Spot, audio: &mut Audio) {
         if spot != self.spot {
             self.spot = spot;
+            self.steer();
             if spot != Spot::Nowhere {
                 cue(audio, Cue::Point);
             }
+        }
+    }
+
+    /// Sends the plane to whatever is chosen on the map.
+    fn steer(&mut self) {
+        let goal = match self.spot {
+            Spot::Pin(country) => charts::beside(self.chart, country),
+            Spot::Chart(chart) => Some(charts::beside_frame(chart)),
+            _ => None,
+        };
+        if let Some(goal) = goal {
+            self.show.flight.goal = goal;
         }
     }
 
@@ -373,6 +427,7 @@ impl StampMystery {
         } else {
             self.first()
         };
+        self.steer();
         cue(audio, if chart == 0 { Cue::Fold } else { Cue::Unfold });
     }
 
@@ -434,6 +489,7 @@ impl StampMystery {
         self.show = Show::new(play::stand(&self.world));
         self.show.clue = -0.75;
         self.show.unfolded = 0.0;
+        self.steer();
     }
 
     fn step(&mut self, audio: &mut Audio) {
@@ -454,7 +510,9 @@ impl StampMystery {
         for event in self.world.take_events() {
             self.react(event, audio);
         }
-        self.show.go(play::stand(&self.world));
+        if !self.is_map() {
+            self.show.go(play::stand(&self.world));
+        }
     }
 
     fn react(&mut self, event: Event, audio: &mut Audio) {
@@ -486,8 +544,6 @@ impl StampMystery {
                 cue(audio, Cue::Solved);
                 self.show.earned = (points, new);
                 self.kept.add(self.world.secret);
-                let at = vec2(LEFT.right() + 540.0, 88.0);
-                self.show.pop(format!("+{points}"), at, GREEN);
             }
             Event::Missed => cue(audio, Cue::Missed),
             Event::Won | Event::Lost => {}
