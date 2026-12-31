@@ -11,14 +11,15 @@ mod goose;
 mod halls;
 mod keeper;
 mod lift;
+mod plans;
 mod skill;
 mod world;
 
 pub use armour::{ARMOUR, Armour};
-pub use dinosaurs::{DINOSAURS, Dinosaur, PARTS, Part};
+pub use dinosaurs::{DINOSAURS, Dinosaur, PARTS, Part, dinosaurs};
 pub use events::{Bumper, Event};
 pub use goose::{GOOSE, Goose, HONKING};
-pub use halls::{CELL, Floor, HALLS, HEIGHT, Ladder, Layout, NAMES as HALL_NAMES, WIDTH};
+pub use halls::{CELL, Floor, HALLS, HEIGHT, Ladder, Layout, MUSEUMS, WIDTH, hall_names};
 pub use keeper::{Footing, KEEPER, Keeper};
 pub use lift::{LIFT, Lift};
 pub use skill::{NAMES, Skill};

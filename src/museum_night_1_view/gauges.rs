@@ -6,11 +6,11 @@ use macroquad::prelude::Color;
 use super::cabinet::{self, Exhibit};
 use super::effects::outlined;
 use super::kit::{BRASS, Brush, CREAM, DARK, GOLD, SCARLET};
-use crate::museum_night::{ARRIVING, HALL_NAMES, HALLS, NAMES, Phase, World};
+use crate::museum_night::{ARRIVING, HALLS, NAMES, Phase, World};
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 
-const STRIP: f32 = 56.0;
+pub const STRIP: f32 = 56.0;
 const QUIET: Color = hex(0xa8a4e8);
 /// The middle of the small skeleton.
 pub const TRAY: Vec2 = vec2(690.0, 27.0);
@@ -59,7 +59,7 @@ pub fn draw(ink: &mut Ink, letters: &Lettering, world: &World, exhibit: &Exhibit
     letters.write(ink, &hall, vec2(22.0, 9.0), &plain(12.0, QUIET));
     letters.write(
         ink,
-        HALL_NAMES[world.hall - 1],
+        world.hall_name(),
         vec2(22.0, 28.0),
         &plain(18.0, CREAM),
     );
@@ -145,7 +145,7 @@ pub fn banner(ink: &mut Ink, letters: &Lettering, world: &World) {
     for y in [at.y - half * 0.62, at.y + half * 0.62 - 3.0] {
         ink.rect(-24.0, y, 1_328.0, 3.0, GOLD);
     }
-    let name = HALL_NAMES[world.hall - 1];
+    let name = world.hall_name();
     outlined(
         ink,
         letters,

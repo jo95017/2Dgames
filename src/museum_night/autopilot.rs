@@ -8,7 +8,7 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, VecDeque};
 use std::sync::OnceLock;
 
-use super::halls::{HALLS, WIDTH};
+use super::halls::{HALLS, MUSEUMS, WIDTH};
 use super::keeper::Keeper;
 use super::world::{Input, Phase, World};
 use crate::shared::random::Random;
@@ -94,13 +94,14 @@ const NEVER: u32 = u32::MAX;
 
 /// The map of the hall that this world is in.
 fn map(world: &World) -> &'static Map {
-    static MAPS: [[OnceLock<Map>; HALLS]; 3] = [const { [const { OnceLock::new() }; HALLS] }; 3];
+    static MAPS: [[[OnceLock<Map>; HALLS]; MUSEUMS]; 3] =
+        [const { [const { [const { OnceLock::new() }; HALLS] }; MUSEUMS] }; 3];
     let kind = usize::from(world.skill.falls) + usize::from(world.skill.lifts);
-    MAPS[kind][world.hall - 1].get_or_init(|| survey(world))
+    MAPS[kind][world.museum - 1][world.hall - 1].get_or_init(|| survey(world))
 }
 
 fn survey(world: &World) -> Map {
-    let mut start = World::at_hall(world.skill.level, 1, world.hall);
+    let mut start = World::in_museum(world.museum, world.skill.level, 1, world.hall);
     start.open();
     let mut seen: HashMap<Place, usize> = HashMap::from([(place(&start), 0)]);
     // For each place, those it is reached from, with the steps it took.
@@ -360,4 +361,37 @@ fn crowded(world: &World) -> u32 {
         .map(|it| (it.at.x - at.x).abs())
         .fold(WIDTH, f32::min);
     if near < 55.0 { 40 } else { 0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Without a fall that hurts, and from wherever the player may have got to.
+    #[test]
+    fn every_bone_can_be_reached_from_everywhere_in_every_museum() {
+        std::thread::scope(|scope| {
+            for (museum, level) in (1..=MUSEUMS).flat_map(|it| [(it, 1), (it, 2), (it, 3)]) {
+                scope.spawn(move || {
+                    for hall in 1..=HALLS {
+                        let world = World::in_museum(museum, level, 1, hall);
+                        let map = map(&world);
+                        assert!(map.contains_key(&place(&world)));
+                        for bone in 0..7 {
+                            let lost = map.values().filter(|far| far[bone] == NEVER).count();
+                            assert_eq!(
+                                lost,
+                                0,
+                                "museum {museum}, skill {level}, {}: bone {} cannot be reached \
+                                 from {lost} of {} places",
+                                world.hall_name(),
+                                bone + 1,
+                                map.len(),
+                            );
+                        }
+                    }
+                });
+            }
+        });
+    }
 }

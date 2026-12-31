@@ -21,6 +21,9 @@ Pi 5. They are native programs, not browser games.
 | **Tile Palace**: slide the tiles to mend a vain queen's broken pictures, and see them come to life | Built, not released |
 | **Moon Cheese**: drift among huge lumps of cheese, break them up and scoop the crumbs | Built, not released |
 | **Creature Detective**: work out the secret animal from 155 by asking good questions | Built, not released |
+| **Museum Night I**: a night watchman gathers the bones of eight dinosaurs before opening time | Built, not released |
+| **Museum Night II**: a sleepover in a doll's house museum, with eight more halls and dinosaurs | Built, not released |
+| **Museum Night III**: everything is awake, in the last eight halls and with the last eight dinosaurs | Built, not released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
@@ -71,8 +74,8 @@ cargo run --release --bin storm-petrel -- --help
 
 Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`,
 `brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard`, `castle-cannon`,
-`legion-bridge`, `river-hop`, `robot-orders`, `tile-palace`, `moon-cheese` or
-`creature-detective`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
+`legion-bridge`, `river-hop`, `robot-orders`, `tile-palace`, `moon-cheese`,
+`creature-detective`, `museum-night-1`, `museum-night-2` or `museum-night-3`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
 player of 6 or 7. P or Esc pauses, M mutes and F11 fills the screen, except where a game
 below says otherwise.
 
@@ -373,6 +376,29 @@ one animal is left, through eight cases.
   `src/creature_detective/facts/answers.tsv`. Some answers are unclear, and such a question is not
   asked with that animal on the wall. To add an animal, add its lines to the tables there and draw
   its portrait in `src/creature_detective_view/pictures/`.
+
+### Museum Night I, II and III
+
+Dinosaurs are in bits all over the museum. Find the seven bones in each of eight halls and see the
+skeleton built, with its name and a fact. The three games play by the same rules, and each has
+halls, dinosaurs and a look of its own: a watchman on his rounds, a child at a sleepover, and Bonny,
+a small skeleton in a museum where everything has woken up.
+
+| Key | Action |
+|---|---|
+| Left and Right, or A and D | Walk |
+| Up and Down, or W and S | Climb ladders |
+| Space | Jump. It also goes on from a finished dinosaur |
+
+- **Floors:** jump up through one from below. Lifts, from skill 3, go up and down by themselves.
+- **Bumps:** sleepwalking suits of armour cost a torch, and you wake at the door. Bones already found
+  stay found. The game ends when no torch is left.
+- **Falls:** from skill 2, a fall of two storeys or more costs a torch as well.
+- **The goose:** from skill 4 a goose honks, then flies across at the height you were at. Move away.
+- **The clock:** at skill 5 each hall must be done in two and a half minutes.
+- **Points:** each bone and each hall, and more for a hall without losing a torch.
+- **The facts** come from Wikipedia. The article and the revision read are in
+  `src/museum_night/dinosaurs.rs`. The halls are drawn as letters in `src/museum_night/plans.rs`.
 
 ### Checking pictures and speed
 

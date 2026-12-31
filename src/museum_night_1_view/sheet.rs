@@ -154,7 +154,8 @@ fn moment(which: usize) -> MuseumNight {
                 steps = 9;
             }
             _ => {
-                world.keeper.at = door + vec2(300.0, 0.0);
+                // From the highest floor, up in front of the gauges.
+                world.keeper = Keeper::new(world.bones[0].at + vec2(0.0, 20.0));
                 keys.fire = true;
                 keys.across = 1.0;
                 steps = 20;

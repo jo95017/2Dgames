@@ -207,13 +207,22 @@ pub fn draw(ink: &mut Ink, letters: &Lettering, stage: &Print, exhibit: &Exhibit
     });
 
     let dinosaur = &DINOSAURS[world.hall - 1];
+    // A guard who reaches up to the words has them moved along.
+    let (x, tall) = if exhibit.high > FLOOR - 130.0 {
+        (
+            (exhibit.guard.x + exhibit.high * 0.43 + WIDTH - 100.0) / 2.0,
+            58.0,
+        )
+    } else {
+        (640.0, 66.0)
+    };
     if !whole {
         let says = "IT IS A...";
         outlined(
             ink,
             letters,
             says,
-            vec2(640.0, 82.0),
+            vec2(x, 82.0),
             34.0,
             fade(CREAM, ((age - 0.4) / 0.2).clamp(0.0, 1.0)),
         );
@@ -222,14 +231,8 @@ pub fn draw(ink: &mut Ink, letters: &Lettering, stage: &Print, exhibit: &Exhibit
     let grow = ((age - whole_at()) / 0.14).min(1.0);
     let settle = 1.0 + 0.3 * (1.0 - ((age - whole_at()) / 0.3).min(1.0));
     let name = dinosaur.name.to_uppercase();
-    outlined(
-        ink,
-        letters,
-        &name,
-        vec2(640.0, 84.0),
-        66.0 * grow * settle,
-        GOLD,
-    );
+    let at = vec2(x, 84.0);
+    outlined(ink, letters, &name, at, tall * grow * settle, GOLD);
 
     let shows = ((age - whole_at() - 0.15) / 0.2).clamp(0.0, 1.0);
     let ink_colour = fade(hex(0x2c1048), shows);

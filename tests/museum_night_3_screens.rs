@@ -376,6 +376,21 @@ fn whatever_bumps_her_she_is_drawn_and_wakes_at_the_door() {
     }
 }
 
+#[test]
+fn every_sound_that_the_code_names_has_its_file() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let code = std::fs::read_to_string(root.join("src/museum_night_3_view/sound.rs")).unwrap();
+    // The names are the only texts in that file.
+    let mut names: Vec<&str> = code.split('"').skip(1).step_by(2).collect();
+    assert!(names.len() > 25, "{names:?}");
+    names.extend(["music_title", "music_play", "jingle_win", "jingle_lose"]);
+    names.extend(["ui_move", "ui_select"]);
+    for name in names {
+        let file = root.join(format!("assets/museum-night-3/audio/{name}.ogg"));
+        assert!(file.is_file(), "{name}");
+    }
+}
+
 /// A person's game never makes the autopilot learn a hall, which would stop it for a moment.
 #[test]
 fn a_game_that_a_person_plays_is_quick_to_open() {

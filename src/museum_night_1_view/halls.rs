@@ -7,8 +7,8 @@ use macroquad::prelude::Color;
 
 use super::kit::{BRASS, CREAM, DARK, MOON, WARM, clip, smooth};
 use super::scenery::{
-    Floors, Night, SPARE, arch, brush, build, column, corners, moonbeam, night, sconce, sweep,
-    wall, window,
+    Floors, Night, SPARE, arch, board, brush, build, column, corners, moonbeam, night, sconce,
+    sweep, wall, window,
 };
 use crate::museum_night::{HEIGHT, Layout, WIDTH};
 use crate::shared::ink::{Ink, Print, fade, hex, mix};
@@ -101,6 +101,17 @@ pub fn print(render_scale: f32, hall: usize, layout: &Layout) -> Print {
         );
         build(ink, layout, &it.floors);
     })
+}
+
+/// Floors that stick out into a shaft are drawn again, in front of its lift.
+pub fn over_lifts(ink: &mut Ink, hall: usize, layout: &Layout) {
+    for floor in &layout.floors {
+        let mut shafts = layout.shafts.iter();
+        if floor.y < 670.0 && shafts.any(|it| floor.left < it.x + 38.0 && floor.right > it.x - 38.0)
+        {
+            board(ink, floor, &HALLS[hall - 1].floors);
+        }
+    }
 }
 
 const BLUE: [Color; 4] = [hex(0x141858), hex(0x1c2c80), hex(0x2844a8), hex(0x3c64cc)];

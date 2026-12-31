@@ -14,7 +14,7 @@ use super::paint::{
 use super::rooms::Watcher;
 use super::skeleton::{Gaze, HOME, Skeleton};
 use super::{sleepers, watchers};
-use crate::museum_night::{Armour, Bumper, HALL_NAMES, HALLS, PARTS, World};
+use crate::museum_night::{Armour, Bumper, HALLS, PARTS, World};
 use crate::shared::carved::museum_night;
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
@@ -342,7 +342,7 @@ pub fn lost(ink: &mut Ink, letters: &Lettering, all: &[Skeleton], lost: &Lost, a
     let found = world.bones.iter().filter(|bone| bone.found).count();
     let text = format!(
         "{}: {found} OF {} BONES. {} POINTS",
-        HALL_NAMES[world.hall - 1],
+        world.hall_name(),
         PARTS.len(),
         world.score
     );

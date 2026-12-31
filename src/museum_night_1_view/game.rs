@@ -26,6 +26,8 @@ use crate::shared::stage::STEP;
 
 /// Units of the picture for each unit of a figure, in play.
 const GUARD: f32 = 0.48;
+/// How far the top of the cap is over the feet, stretched by a jump.
+const CAP: f32 = 56.0;
 const ARMOUR: f32 = 0.47;
 const GOOSE: f32 = 0.5;
 /// How thick the dark edge of a figure is.
@@ -329,6 +331,11 @@ impl MuseumNight {
         guard.draw(ink, at, vec2(GUARD * facing, GUARD), EDGE);
     }
 
+    /// Whether a jump from the highest floor takes the cap in front of the gauges.
+    fn over_the_strip(&self) -> bool {
+        self.world.phase == Phase::Playing && self.world.keeper.at.y < gauges::STRIP + CAP
+    }
+
     fn draw_goose(&self, ink: &mut Ink) {
         let Some(it) = &self.world.goose else {
             return;
@@ -526,6 +533,9 @@ impl Act for MuseumNight {
         for lift in &world.lifts {
             scenery::lift(ink, lift);
         }
+        if world.skill.lifts {
+            halls::over_lifts(ink, world.hall, world.layout());
+        }
         for (which, bone) in world.bones.iter().enumerate() {
             if !bone.found {
                 exhibit.draw_bone(ink, which, bone.at, self.time);
@@ -542,7 +552,9 @@ impl Act for MuseumNight {
         }
         self.draw_goose(ink);
         self.effects.draw(ink);
-        self.draw_guard(ink);
+        if !self.over_the_strip() {
+            self.draw_guard(ink);
+        }
     }
 
     fn draw_front(&self, ink: &mut Ink, letters: &Lettering, props: &Props) {
@@ -554,6 +566,9 @@ impl Act for MuseumNight {
         // The strip does not shake, so that it can be read.
         let exhibit = &props.exhibits[world.hall - 1];
         gauges::draw(ink, letters, world, exhibit);
+        if self.over_the_strip() {
+            self.draw_guard(ink);
+        }
         gauges::banner(ink, letters, world);
         self.effects.draw_words(ink, letters);
         for bone in &self.loose {

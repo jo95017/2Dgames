@@ -14,10 +14,12 @@ use crate::museum_night::{PARTS, Part};
 use crate::shared::ink::{Ink, Print, fade, hex};
 
 /// The room that a great skeleton has, and where its floor is.
-const STAGE: Vec2 = vec2(1_080.0, 400.0);
+const STAGE: Vec2 = vec2(1_120.0, 400.0);
+/// The most room that the guard has, who towers over the smallest.
+const HEADROOM: f32 = 514.0;
 pub const FLOOR: f32 = 562.0;
-/// The guard is a metre and a third high in the cap, and this much of that wide.
-const GUARD: (f32, f32) = (1.33, 0.86);
+/// How many metres high the guard is, in the cap, and how much of that wide.
+const GUARD: (f32, f32) = (1.6, 0.86);
 
 /// The room that a small one has in the gauges.
 pub const SMALL: Vec2 = vec2(128.0, 44.0);
@@ -58,7 +60,7 @@ impl Exhibit {
         let tall = GUARD.0 * it.metre;
         let gap = 0.12 * it.metre + 20.0;
         let wide = right - left + gap + tall * GUARD.1;
-        let scale = (STAGE.x / wide).min(STAGE.y / top.max(tall));
+        let scale = (STAGE.x / wide).min(STAGE.y / top).min(HEADROOM / tall);
         let start = 640.0 - wide * scale / 2.0;
         let origin = vec2(start + (tall * GUARD.1 + gap - left) * scale, FLOOR);
 
@@ -97,7 +99,8 @@ impl Exhibit {
             great,
             scale,
             origin,
-            guard: vec2(start + tall * GUARD.1 / 2.0 * scale, FLOOR),
+            // Well clear of the curtain, where even the smallest is easy to find.
+            guard: vec2((start + tall * GUARD.1 / 2.0 * scale).max(150.0), FLOOR),
             high: tall * scale,
         }
     }

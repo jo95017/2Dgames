@@ -6,7 +6,7 @@ use macroquad::prelude::Color;
 use super::brush::{Brush, CREAM, DANGER, DARK, GOLD};
 use super::halls::ALL;
 use super::kid::beam;
-use crate::museum_night::{ARRIVING, HALL_NAMES, HALLS, NAMES, Phase, WIDTH, World};
+use crate::museum_night::{ARRIVING, HALLS, NAMES, Phase, WIDTH, World};
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::poster::raised;
@@ -84,7 +84,7 @@ pub fn draw(ink: &mut Ink, letters: &Lettering, world: &World, time: f32) {
     raised(
         ink,
         letters,
-        HALL_NAMES[world.hall - 1],
+        world.hall_name(),
         vec2(left, 23.0),
         &name,
         DARK,
@@ -171,7 +171,7 @@ pub fn banner(ink: &mut Ink, letters: &Lettering, world: &World) {
     raised(
         ink,
         letters,
-        HALL_NAMES[world.hall - 1],
+        world.hall_name(),
         vec2(640.0 - slide, y - 42.0),
         &style(46.0, CREAM),
         DARK,

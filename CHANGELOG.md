@@ -97,3 +97,6 @@
 - Creature Detective: find the secret animal from 155 by asking questions, or let the detective
   find yours. Not released yet.
 - Pictures made with `--capture` on a Mac no longer show a window at all.
+- Creature Detective asks for the player's first name, and calls them Detective Mia, say.
+- Museum Night I, II and III: gather the bones of 24 dinosaurs in 24 halls, across three games
+  with the same rules and different looks. Not released yet.
