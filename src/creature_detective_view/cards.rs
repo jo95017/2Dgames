@@ -9,7 +9,7 @@ use crate::shared::ink::{Ink, Place, hex};
 use crate::shared::lettering::{Lettering, Style};
 
 const ACROSS: usize = 7;
-const DOWN: usize = 4;
+const DOWN: usize = 3;
 /// Seconds for each page.
 const PAGE: f32 = 5.0;
 

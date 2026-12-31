@@ -1069,7 +1069,7 @@ red panda	mollusc	n	Red panda	1388526405
 red panda	cartilage	n	Red panda	1388526405
 red panda	gills	n	Red panda	1388526405
 red panda	honey	n	Red panda	1388526405
-red panda	red	y	Red panda	1388526405
+red panda	red	?	Red panda	1388526405
 red panda	webbed	n	Red panda	1388526405
 red panda	teeth	y	Red panda	1388526405
 red panda	always_water	n	Red panda	1388526405
@@ -2323,7 +2323,7 @@ red squirrel	mollusc	n	Red squirrel	1389833817
 red squirrel	cartilage	n	Red squirrel	1389833817
 red squirrel	gills	n	Red squirrel	1389833817
 red squirrel	honey	n	Red squirrel	1389833817
-red squirrel	red	y	Red squirrel	1389833817
+red squirrel	red	?	Red squirrel	1389833817
 red squirrel	webbed	n	Red squirrel	1389833817
 red squirrel	teeth	y	Red squirrel	1389833817
 red squirrel	always_water	n	Red squirrel	1389833817
@@ -4090,7 +4090,7 @@ European robin	mollusc	n	European robin	1391952717
 European robin	cartilage	n	European robin	1391952717
 European robin	gills	n	European robin	1391952717
 European robin	honey	n	European robin	1391952717
-European robin	red	y	European robin	1391952717
+European robin	red	?	European robin	1391952717
 European robin	webbed	n	European robin	1391952717
 European robin	teeth	n	Bird	1393401149
 European robin	always_water	n	European robin	1391952717
@@ -4660,7 +4660,7 @@ European herring gull	mollusc	n	European herring gull	1380665053
 European herring gull	cartilage	n	European herring gull	1380665053
 European herring gull	gills	n	European herring gull	1380665053
 European herring gull	honey	n	European herring gull	1380665053
-European herring gull	red	n	European herring gull	1380665053
+European herring gull	red	?	European herring gull	1380665053
 European herring gull	webbed	y	Webbed foot	1392935543
 European herring gull	teeth	n	Bird	1393401149
 European herring gull	always_water	n	European herring gull	1380665053
@@ -8365,7 +8365,7 @@ common starfish	mollusc	n	Common starfish	1379223320
 common starfish	cartilage	n	Common starfish	1379223320
 common starfish	gills	?	Starfish	1389818535
 common starfish	honey	n	Common starfish	1379223320
-common starfish	red	y	Common starfish	1379223320
+common starfish	red	?	Common starfish	1379223320
 common starfish	webbed	n	Common starfish	1379223320
 common starfish	teeth	n	Common starfish	1379223320
 common starfish	always_water	y	Starfish	1389818535

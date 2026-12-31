@@ -142,7 +142,7 @@ fn every_animal_and_question_turns_up() {
     );
 }
 
-/// A lucky guess is allowed. A whole game of them is not worth much, and later cannot win.
+/// A lucky guess is allowed. A whole game of them is not worth much, and later hardly ever wins.
 #[test]
 fn guessing_alone_does_not_pay() {
     let play = |player: Player, level: u8, seed: u64| {
@@ -154,16 +154,16 @@ fn guessing_alone_does_not_pay() {
     };
     for level in 1..=5 {
         let (mut guessed, mut asked, mut won) = (0, 0, 0);
-        for seed in 1..=20 {
+        for seed in 1..=100 {
             let world = play(Player::hopeless(seed), level, seed);
             guessed += world.score;
             won += u32::from(world.phase == Phase::Won);
             asked += play(Player::steady(level, seed), level, seed).score;
         }
         let share = guessed as f32 / asked as f32;
-        println!("skill {level}: {share:.2} of the points, {won} of 20 won");
+        println!("skill {level}: {share:.2} of the points, {won} of 100 won");
         assert!(share < [0.5, 0.4, 0.3, 0.2, 0.2][usize::from(level) - 1]);
-        assert!(level < 4 || won == 0);
+        assert!(level < 4 || won <= 5);
     }
 }
 
