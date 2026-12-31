@@ -1,5 +1,7 @@
 //! The Stamp Mystery's screens, worked with the keys and the mouse. No window is needed.
 
+use std::path::Path;
+
 use macroquad::math::{Vec2, vec2};
 use retro2d::shared::arcade::{Act, Shell};
 use retro2d::shared::audio::Audio;
@@ -741,5 +743,23 @@ fn nor_is_the_title_an_ending_the_icon_or_the_sheet() {
             let end = corners(|ink| shell.act().draw_end(ink, &letters, &props, age));
             assert!(end <= 36_000, "{screen}: {end}");
         }
+    }
+}
+
+#[test]
+fn every_sound_that_the_code_names_has_its_file() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let code = std::fs::read_to_string(root.join("src/stamp_mystery_view/sound.rs")).unwrap();
+    let mut names: Vec<&str> = code
+        .lines()
+        .filter(|line| line.contains("=> (\""))
+        .filter_map(|line| line.split('"').nth(1))
+        .collect();
+    assert_eq!(names.len(), 13, "{names:?}");
+    names.extend(["music_title", "music_play", "jingle_win", "jingle_lose"]);
+    names.extend(["ui_move", "ui_select"]);
+    for name in names {
+        let file = root.join(format!("assets/stamp-mystery/audio/{name}.ogg"));
+        assert!(file.is_file(), "{name}");
     }
 }
