@@ -6,7 +6,7 @@ use std::ops::RangeInclusive;
 
 use retro2d::{
     brick_bounce, castle_cannon, clean_plate, gem_drop, legion_bridge, moon_guard, river_hop,
-    robot_orders, storm_petrel, word_rocket,
+    robot_orders, storm_petrel, tile_palace, word_rocket,
 };
 
 const DT: f32 = 1.0 / 60.0;
@@ -532,5 +532,61 @@ mod robot {
             play(skill, seed, |world| player.decide(world))
         };
         does_not_pay("guessing", 2..=5, 0.3, guess, steady);
+    }
+}
+
+mod tiles {
+    use super::*;
+    use tile_palace::autopilot::Player;
+    use tile_palace::{Input, Phase, Way, World};
+
+    /// Gives up after ten minutes, as skills 1 and 2 let anyone go on for ever.
+    fn play(skill: u8, seed: u64, press: impl Fn(&World) -> Input) -> Game {
+        let mut world = World::new(skill, seed);
+        while !world.is_finished() && world.time < 600.0 {
+            let input = press(&world);
+            world.step(&input, DT);
+            world.take_events();
+        }
+        Game {
+            won: world.phase == Phase::Won,
+            score: world.score,
+        }
+    }
+
+    fn steady(skill: u8, seed: u64) -> Game {
+        let player = Player::steady(skill, seed);
+        play(skill, seed, |world| player.decide(world))
+    }
+
+    #[test]
+    fn sliding_the_tiles_round_and_round_does_not_pay() {
+        let ways = [Way::Up, Way::Left, Way::Down, Way::Right];
+        let stir = |skill, seed| {
+            play(skill, seed, |world| Input {
+                slide: Some(ways[(world.time * 8.0) as usize % 4]),
+                ..Input::default()
+            })
+        };
+        does_not_pay("stirring", 1..=5, 0.2, stir, steady);
+    }
+
+    /// Anyone may finish by hints alone, which is what they are for. It must not score well.
+    #[test]
+    fn doing_only_what_the_hints_say_scores_little_from_skill_3() {
+        for skill in 3..=5 {
+            let total = |play: &dyn Fn(u64) -> Game| -> u32 {
+                (1..=SEEDS).map(|seed| play(seed).score).sum()
+            };
+            let led = total(&|seed| {
+                play(skill, seed, |world| Input {
+                    click: world.hint,
+                    hint: world.hint.is_none(),
+                    ..Input::default()
+                })
+            });
+            let fair = total(&|seed| steady(skill, seed));
+            assert!(led * 2 < fair, "skill {skill}: {led} of {fair}");
+        }
     }
 }

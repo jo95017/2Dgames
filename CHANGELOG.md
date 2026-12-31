@@ -89,3 +89,6 @@
   bridge, in time with their feet, and the soldiers shout "sin, dex" (left, right).
 - River Hop: hop twenty-five kittens home across five busy farms and a river.
 - Robot Orders: write a list of orders that takes a robot to its charger, through ten rooms.
+- Tile Palace: slide the tiles to mend six of a vain queen's pictures, which then come to life.
+  Not released yet.
+- Pictures made with `--capture` on a Mac no longer bring their window to the front.

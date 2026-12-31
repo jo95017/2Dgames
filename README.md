@@ -18,6 +18,7 @@ Pi 5. They are native programs, not browser games.
 | **Legion Bridge**: answer sums to build six Roman bridges before the barbarians pinch the lunch | Released |
 | **River Hop**: hop kittens home across a busy farm and a river | Released |
 | **Robot Orders**: write a list of orders, press go, and see if the robot gets to its charger | Released |
+| **Tile Palace**: slide the tiles to mend a vain queen's broken pictures, and see them come to life | Built, not released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
@@ -68,7 +69,7 @@ cargo run --release --bin storm-petrel -- --help
 
 Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`,
 `brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard`, `castle-cannon`,
-`legion-bridge`, `river-hop` or `robot-orders`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
+`legion-bridge`, `river-hop`, `robot-orders` or `tile-palace`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
 player of 6 or 7. P or Esc pauses, M mutes and F11 fills the screen, except where a game
 below says otherwise.
 
@@ -298,6 +299,27 @@ off for its charger. From skill 2 it must collect every bolt on the way.
 - **Points:** fewer tries and a shorter list earn more. There is no clock.
 - **Skills:** skill 4 has too few spaces to manage without Repeat. Skill 5 adds a door with a
   switch, and a second list that the first can call.
+
+### Tile Palace
+
+The Queen's six pictures have been broken into tiles. Slide the tiles into the gap until each
+picture is whole, and it comes to life.
+
+| Key | Action |
+|---|---|
+| Arrows or W, A, S, D | Slide the tile beside the gap that way |
+| Mouse | Click a tile in line with the gap to slide it, and any between |
+| H | A hint: the mole points at a good tile to move |
+
+- **The picture to make** is always shown, small, at the side.
+- **Hints:** following them always mends the wall. They are free at skill 1 and cost a few points
+  after that, but never a trowel.
+- **Trowels:** from skill 3 each wall allows a generous number of moves, and at skill 5 there is a
+  clock as well. Running out costs one of three trowels and shuffles the wall again. The game ends
+  when they are gone.
+- **Points:** fewer moves earn more.
+- **Skills:** skills 1 and 2 have nine squares and numbers on the tiles, skill 3 has sixteen with
+  numbers, and skills 4 and 5 have sixteen with only the picture to go by.
 
 ### Checking pictures and speed
 

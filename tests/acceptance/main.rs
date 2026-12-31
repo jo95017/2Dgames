@@ -10,4 +10,5 @@ mod playground_tag;
 mod river_hop;
 mod robot_orders;
 mod storm_petrel;
+mod tile_palace;
 mod word_rocket;

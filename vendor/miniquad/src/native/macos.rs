@@ -1331,15 +1331,17 @@ where
 
     let app_delegate_class = define_app_delegate();
     let app_delegate_instance: ObjcId = msg_send![app_delegate_class, new];
-    (*app_delegate_instance).set_ivar("activated", false);
+    // One that counts as activated already is never brought to the front.
+    (*app_delegate_instance).set_ivar("activated", conf.platform.macos_background);
 
     let ns_app: ObjcId = msg_send![class!(NSApplication), sharedApplication];
     let () = msg_send![ns_app, setDelegate: app_delegate_instance];
-    let () = msg_send![
-        ns_app,
-        setActivationPolicy: NSApplicationActivationPolicy::NSApplicationActivationPolicyRegular
-            as i64
-    ];
+    let policy = if conf.platform.macos_background {
+        NSApplicationActivationPolicy::NSApplicationActivationPolicyAccessory
+    } else {
+        NSApplicationActivationPolicy::NSApplicationActivationPolicyRegular
+    };
+    let () = msg_send![ns_app, setActivationPolicy: policy as i64];
 
     if let Some(icon) = &conf.icon {
         set_icon(ns_app, icon);
@@ -1427,8 +1429,12 @@ where
         let () = msg_send![window, toggleFullScreen: nil];
     }
 
-    msg_send_![window, orderFront: nil];
-    let () = msg_send![window, makeKeyAndOrderFront: nil];
+    if conf.platform.macos_background {
+        let () = msg_send![window, orderBack: nil];
+    } else {
+        msg_send_![window, orderFront: nil];
+        let () = msg_send![window, makeKeyAndOrderFront: nil];
+    }
 
     let () = msg_send![ns_app, finishLaunching];
 
