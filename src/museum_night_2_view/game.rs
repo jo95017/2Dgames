@@ -297,14 +297,18 @@ impl MuseumNight {
         }
     }
 
-    fn draw_bones(&self, ink: &mut Ink, bits: &Bits) {
-        for (which, bone) in self.world.bones.iter().enumerate() {
-            if bone.found {
-                continue;
-            }
+    /// The bones still to be found: which, where it bobs to, and how far up that is.
+    fn bones(&self) -> impl Iterator<Item = (usize, Vec2, f32)> {
+        let bones = self.world.bones.iter().enumerate();
+        bones.filter(|(_, bone)| !bone.found).map(|(which, bone)| {
             let beat = (self.time * 3.0 + which as f32 * 1.3).sin();
-            let at = bone.at + vec2(0.0, 2.6 * beat - 2.0);
-            // A light of its own, that turns, and that nothing else has.
+            (which, bone.at + vec2(0.0, 2.6 * beat - 2.0), beat)
+        })
+    }
+
+    /// A light behind each bone, that turns, and that nothing else has.
+    fn draw_lights(&self, ink: &mut Ink) {
+        for (_, at, beat) in self.bones() {
             for turn in 0..2 {
                 let spokes: Vec<Vec2> = (0..12)
                     .map(|k| {
@@ -318,7 +322,6 @@ impl MuseumNight {
                     .collect();
                 super::brush::fill(ink, &spokes, fade(GOLD, 0.24));
             }
-            ink.print_at(&bits.tokens[which], at, 1.0);
         }
     }
 
@@ -516,9 +519,14 @@ impl Act for MuseumNight {
         for lift in &world.lifts {
             building::lift(ink, lift, self.time);
         }
-        self.draw_bones(ink, props.bits(world.hall));
+        self.draw_lights(ink);
         for it in &world.armours {
             self.draw_armour(ink, it);
+        }
+        // Armour walks past behind a bone, and hides no more than its light.
+        let bits = props.bits(world.hall);
+        for (which, at, _) in self.bones() {
+            ink.print_at(&bits.tokens[which], at, 1.0);
         }
         self.draw_goose(ink);
         self.draw_kid(ink);

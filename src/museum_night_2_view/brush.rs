@@ -162,7 +162,7 @@ impl<'a> Brush<'a> {
     pub fn outlined(&mut self, edges: &[(f32, Color)], draw: impl Fn(&mut Brush)) {
         for (k, &(grow, colour)) in edges.iter().enumerate() {
             // Only the outermost needs a soft edge of its own.
-            self.ink.hard = k > 0 && self.crisp;
+            self.ink.hard = k > 0;
             draw(&mut Brush {
                 ink: self.ink,
                 place: self.place,

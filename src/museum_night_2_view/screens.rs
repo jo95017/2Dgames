@@ -7,7 +7,7 @@ use super::armour::{Sleeper, teddy};
 use super::brush::{Brush, CREAM, DARK, GOLD};
 use super::building::wall;
 use super::dinosaurs::{Kit, Stand};
-use super::exhibits::{clocks, egypt, entrance, gems, kit, ocean, space};
+use super::exhibits::{clocks, entrance, gems, kit, ocean, space};
 use super::goose::Goose;
 use super::halls::{ALL, Paper};
 use super::kid::{Doing, Kid, beam};
@@ -64,7 +64,7 @@ fn house(ink: &mut Ink) {
     // The room behind the name, and the one behind the menu.
     wall(
         ink,
-        &(560.0, hex(0x6a1c78), Paper::Diamonds),
+        &(560.0, hex(0x6a1c78), Paper::Checks),
         -20.0,
         -10.0,
         296.0,
@@ -78,7 +78,7 @@ fn house(ink: &mut Ink) {
     );
     // The great hall, with a round window.
     let hall = hex(0x3a2a9c);
-    wall(ink, &(1_120.0, hall, Paper::Dots), 560.0, -10.0, 620.0);
+    wall(ink, &(1_120.0, hall, Paper::Checks), 560.0, -10.0, 620.0);
     let moon = vec2(850.0, 190.0);
     ink.circle(moon, 172.0, GOLD);
     ink.circle(moon, 160.0, hex(0x101050));
@@ -93,23 +93,23 @@ fn house(ink: &mut Ink) {
     }
     // Rooms like shelves at the right.
     let rooms: [(Color, Paper, f32, f32); 4] = [
-        (hex(0xa01c50), Paper::Dots, -10.0, 146.0),
-        (hex(0x0c7850), Paper::Leaves, 146.0, 302.0),
-        (hex(0xb8641c), Paper::Zigzag, 302.0, 458.0),
+        (hex(0xa01c50), Paper::Stripes, -10.0, 146.0),
+        (hex(0x0c7850), Paper::Stripes, 146.0, 302.0),
+        (hex(0xb8641c), Paper::Checks, 302.0, 458.0),
         (hex(0x1c50b8), Paper::Waves, 458.0, 620.0),
     ];
     for (colour, paper, top, foot) in rooms {
         wall(ink, &(1_300.0, colour, paper), 1_120.0, top, foot);
     }
-    space::alien(&mut Brush::new(ink, vec2(1_170.0, 146.0), 1.0));
-    space::rocket(&mut Brush::new(ink, vec2(1_240.0, 146.0), 0.92));
-    clocks::grandfather(&mut Brush::new(ink, vec2(1_162.0, 302.0), 1.0));
-    gems::crystals(&mut Brush::new(ink, vec2(1_230.0, 302.0), 0.92));
-    egypt::mummy(&mut Brush::new(ink, vec2(1_200.0, 458.0), 1.05));
-    ocean::squid(&mut Brush::new(ink, vec2(1_190.0, 596.0), 0.95));
+    space::alien(&mut Brush::small(ink, vec2(1_170.0, 146.0), 1.0));
+    space::rocket(&mut Brush::small(ink, vec2(1_240.0, 146.0), 0.92));
+    clocks::grandfather(&mut Brush::small(ink, vec2(1_162.0, 302.0), 1.0));
+    gems::crystals(&mut Brush::small(ink, vec2(1_230.0, 302.0), 0.92));
+    // The tail comes through the third.
+    ocean::squid(&mut Brush::small(ink, vec2(1_190.0, 596.0), 0.95));
     ink.rect(1_120.0, -20.0, 180.0, 640.0, fade(hex(0x180c48), 0.24));
-    entrance::founder(&mut Brush::new(ink, vec2(494.0, 420.0), 1.0));
-    kit::palm(&mut Brush::new(ink, vec2(494.0, 596.0), 1.2));
+    entrance::founder(&mut Brush::small(ink, vec2(494.0, 420.0), 1.0));
+    kit::palm(&mut Brush::small(ink, vec2(494.0, 596.0), 1.2));
     for y in [146.0, 302.0, 458.0] {
         board(ink, 1_114.0, 1_300.0, y);
     }
@@ -182,7 +182,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, stages: &Stages, time: f32) {
         let style = Style::new(25.0, CREAM)
             .weight(0.2)
             .spread(0.05)
-            .light()
+            .lightest()
             .centred();
         letters.write(ink, "HONK!", spot(0.0, -7.0), &style);
     }
@@ -196,7 +196,8 @@ pub fn title(ink: &mut Ink, letters: &Lettering, stages: &Stages, time: f32) {
     let style = Style::new(14.0, CREAM)
         .weight(0.19)
         .spread(0.05)
-        .narrow(0.92);
+        .narrow(0.92)
+        .lightest();
     letters.write(
         ink,
         "THE DINOSAURS HAVE COME TO BITS.",

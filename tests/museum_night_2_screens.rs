@@ -310,3 +310,18 @@ fn every_kind_of_bump_is_drawn() {
         assert_eq!(game.world().phase, Phase::Playing, "{by:?}");
     }
 }
+
+#[test]
+fn every_sound_that_the_code_names_has_its_file() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let code = std::fs::read_to_string(root.join("src/museum_night_2_view/sound.rs")).unwrap();
+    // Nothing but the names of sounds is in quotation marks there.
+    let mut names: Vec<&str> = code.split('"').skip(1).step_by(2).collect();
+    assert_eq!(names.len(), 19, "{names:?}");
+    names.extend(["music_title", "music_play", "jingle_win", "jingle_lose"]);
+    names.extend(["ui_move", "ui_select"]);
+    for name in names {
+        let file = root.join(format!("assets/museum-night-2/audio/{name}.ogg"));
+        assert!(file.is_file(), "{name}");
+    }
+}
