@@ -3,6 +3,7 @@
 pub mod arcade;
 pub mod audio;
 pub mod blackbox;
+pub mod carved;
 pub mod face;
 pub mod finish;
 pub mod icon;
