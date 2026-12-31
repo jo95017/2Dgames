@@ -5,7 +5,9 @@ use std::path::Path;
 use macroquad::math::Vec2;
 use retro2d::creature_detective::{Phase, Reply, facts};
 use retro2d::creature_detective_view::pictures::{HELD, LARGE, Portrait, pictures};
-use retro2d::creature_detective_view::{CreatureDetective, MYSTERIES, Props, Spot, mystery_of};
+use retro2d::creature_detective_view::{
+    Badge, CreatureDetective, MYSTERIES, Props, Spot, mystery_of,
+};
 use retro2d::shared::arcade::{Act, Shell};
 use retro2d::shared::audio::Audio;
 use retro2d::shared::ink::Print;
@@ -320,6 +322,99 @@ fn a_game_can_be_lost_at_every_skill() {
         let shell = on("lost", skill);
         assert_eq!(shell.act().world().phase, Phase::Lost, "skill {skill}");
     }
+}
+
+fn letter(letter: u8) -> Keys {
+    Keys {
+        letter: Some(letter),
+        fresh: true,
+        mute: letter == b'M',
+        ..Keys::default()
+    }
+}
+
+#[test]
+fn a_new_detective_types_a_name_before_the_first_case_and_is_not_asked_again() {
+    let mut shell = on("title", 1);
+    shell.answer(&enter(), 1);
+    assert_eq!(shell.showing(), "extra");
+    for key in *b"MIAX" {
+        shell.answer(&letter(key), 1);
+    }
+    // A key that is held down types no more.
+    shell.answer(
+        &Keys {
+            fresh: false,
+            ..letter(b'X')
+        },
+        1,
+    );
+    let rub = Keys {
+        backspace: true,
+        back: true,
+        ..Keys::default()
+    };
+    shell.answer(&rub, 1);
+    assert_eq!(shell.showing(), "extra");
+    assert_eq!(shell.props().badge.title(), "DETECTIVE MIA");
+    shell.answer(&enter(), 1);
+    assert_eq!(shell.showing(), "play");
+
+    // To the title and back into a game, with no more questions.
+    let escape = Keys {
+        escape: true,
+        back: true,
+        pause: true,
+        ..Keys::default()
+    };
+    shell.answer(&escape, 1);
+    let up = Keys {
+        up: true,
+        ..Keys::default()
+    };
+    shell.answer(&up, 1);
+    shell.answer(&enter(), 1);
+    assert_eq!(shell.showing(), "title");
+    shell.answer(&enter(), 1);
+    assert_eq!(shell.showing(), "play");
+}
+
+#[test]
+fn a_name_can_be_left_out_or_put_off() {
+    let mut shell = on("title", 1);
+    shell.answer(&enter(), 1);
+    shell.answer(&enter(), 1);
+    assert_eq!(shell.showing(), "play");
+    assert_eq!(shell.props().badge.title(), "DETECTIVE: YOU");
+
+    let mut shell = on("title", 1);
+    shell.answer(&enter(), 1);
+    let escape = Keys {
+        escape: true,
+        back: true,
+        ..Keys::default()
+    };
+    shell.answer(&escape, 1);
+    assert_eq!(shell.showing(), "title");
+}
+
+#[test]
+fn a_name_is_kept_and_a_damaged_one_is_nobodys() {
+    let folder = std::env::temp_dir().join(format!("detective-{}", std::process::id()));
+    let file = folder.join("new").join("name.txt");
+    let mut badge = Badge::kept_in(Some(file.clone()));
+    assert_eq!(badge.name(), None);
+    for key in *b"BARTHOLOMEWWWWW" {
+        assert!(badge.write(&letter(key), &mut Audio::silent()));
+    }
+    assert!(!badge.write(&enter(), &mut Audio::silent()));
+    let again = Badge::kept_in(Some(file.clone()));
+    assert_eq!(again.name(), Some("BARTHOLOMEWW"), "twelve letters fit");
+    for damaged in [&b"mia"[..], b"MIA TOM", b"\xff\xfe", &[b'A'; 5_000]] {
+        std::fs::write(&file, damaged).unwrap();
+        assert_eq!(Badge::kept_in(Some(file.clone())).name(), None);
+    }
+    std::fs::remove_dir_all(folder).unwrap();
 }
 
 #[test]

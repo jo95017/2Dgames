@@ -195,13 +195,20 @@ pub fn board(ink: &mut Ink, corner: Vec2, size: Vec2) {
     ink.hard = false;
 }
 
-/// The desk from `top` down to the foot of the picture, with green leather on it.
-pub fn desk(ink: &mut Ink, top: f32) {
-    ink.rect(-20.0, top - 7.0, 1_320.0, 8.0, mix(WOOD, GOLD, 0.45));
-    ink.rect(-20.0, top, 1_320.0, 760.0 - top, WOOD);
-    ink.rect(-20.0, top + 5.0, 1_320.0, 6.0, mix(WOOD, DARK, 0.4));
-    ink.rect(-20.0, top + 14.0, 1_320.0, 760.0 - top, LEATHER);
-    ink.rect(-20.0, top + 18.0, 1_320.0, 2.0, mix(LEATHER, GOLD, 0.6));
+/// The desk from `left` to the right-hand edge of the picture, and from `top` down to its foot,
+/// with green leather on it.
+pub fn desk(ink: &mut Ink, left: f32, top: f32) {
+    ink.rect(left, top - 7.0, 1_300.0 - left, 8.0, mix(WOOD, GOLD, 0.45));
+    ink.rect(left, top, 1_300.0 - left, 760.0 - top, WOOD);
+    ink.rect(left, top + 5.0, 1_300.0 - left, 6.0, mix(WOOD, DARK, 0.4));
+    ink.rect(left, top + 14.0, 1_300.0 - left, 760.0 - top, LEATHER);
+    ink.rect(
+        left,
+        top + 18.0,
+        1_300.0 - left,
+        2.0,
+        mix(LEATHER, GOLD, 0.6),
+    );
 }
 
 /// The green lamp. `at` is the middle of its foot.

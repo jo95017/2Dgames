@@ -2,6 +2,7 @@
 
 use macroquad::math::{Vec2, vec2};
 
+use super::badge::Badge;
 use super::desk::{button, fit, hand, mark, note};
 use super::detective::{Droop, Feel, droop, wren};
 use super::mysteries::Mystery;
@@ -25,6 +26,7 @@ const SLIPS: usize = 2;
 pub struct Page<'a> {
     pub world: &'a World,
     pub album: &'a Album,
+    pub badge: &'a Badge,
     /// Points for this case.
     pub points: u32,
     /// Seconds that the page has been up.
@@ -109,14 +111,22 @@ impl Page<'_> {
             CREAM,
         );
 
+        let solved_by = match self.badge.name() {
+            Some(name) => format!("CASE SOLVED, DETECTIVE {name}!"),
+            None => "CASE SOLVED!".to_owned(),
+        };
         let title = match (world.phase, solved) {
             (Phase::Told, true) => "GOT IT!",
             (Phase::Told, false) => "SO THAT WAS IT!",
-            (_, true) => "CASE SOLVED!",
+            (_, true) => solved_by.as_str(),
             _ => "IT GOT AWAY!",
         };
         let style = Style::new(60.0, if solved { GOLD } else { hex(0xff8c9c) }).weight(0.21);
-        raised(ink, letters, title, vec2(36.0, 14.0), &style, DARK);
+        let wide = letters.width(title, &style);
+        let size = style.size * (850.0 / wide).min(1.0);
+        let style = Style { size, ..style };
+        let y = 14.0 + (60.0 - size) / 2.0;
+        raised(ink, letters, title, vec2(36.0, y), &style, DARK);
 
         let temper = if told && !solved {
             Temper::Itself

@@ -158,8 +158,8 @@ impl Portrait {
 /// How many corners a portrait may have at a size. There can be 40 of the smallest at once.
 pub fn most_corners(wide: f32) -> usize {
     match wide {
-        wide if wide < 85.0 => 310,
-        wide if wide < 100.0 => 400,
+        wide if wide < 92.0 => 310,
+        wide if wide < 105.0 => 400,
         wide if wide < 130.0 => 950,
         wide if wide < 160.0 => 1_250,
         wide if wide < 200.0 => 1_000,

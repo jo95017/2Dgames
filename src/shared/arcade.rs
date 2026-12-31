@@ -90,6 +90,11 @@ pub trait Act: Sized {
 
     fn draw_extra(_ink: &mut Ink, _letters: &Lettering, _props: &Self::Props, _time: f32) {}
 
+    /// Whether the extra screen comes before a game, because something must be asked first.
+    fn asks_first(_props: &Self::Props) -> bool {
+        false
+    }
+
     /// Another name for `--screen`, which shows a sheet of the game's pictures to whoever
     /// draws them. No menu leads to it.
     const SHEET: Option<&'static str> = None;
@@ -102,7 +107,10 @@ enum Screen {
         item: usize,
     },
     Scores,
-    Extra,
+    Extra {
+        /// Whether a game follows it.
+        then_play: bool,
+    },
     Play,
     Pause {
         item: usize,
@@ -198,7 +206,7 @@ impl<A: Act> Shell<A> {
             "won" => shell.rehearse(A::autopilot),
             "lost" => shell.rehearse(A::give_up),
             "icon" => Screen::Icon,
-            "extra" if A::EXTRA.is_some() => Screen::Extra,
+            "extra" if A::EXTRA.is_some() => Screen::Extra { then_play: false },
             other if Some(other) == A::SHEET => Screen::Sheet,
             other => {
                 return Err(format!(
@@ -241,7 +249,7 @@ impl<A: Act> Shell<A> {
         match self.screen {
             Screen::Title { .. } => "title",
             Screen::Scores => "scores",
-            Screen::Extra => "extra",
+            Screen::Extra { .. } => "extra",
             Screen::Play => "play",
             Screen::Pause { .. } => "pause",
             Screen::End { .. } if self.act.is_won() => "won",
@@ -249,6 +257,10 @@ impl<A: Act> Shell<A> {
             Screen::Icon => "icon",
             Screen::Sheet => A::SHEET.unwrap_or_default(),
         }
+    }
+
+    pub fn props(&self) -> &A::Props {
+        &self.props
     }
 
     pub fn act(&self) -> &A {
@@ -280,7 +292,7 @@ impl<A: Act> Shell<A> {
                 ..
             }
         );
-        if keys.mute && !letters_play && !signing && !matches!(self.screen, Screen::Extra) {
+        if keys.mute && !letters_play && !signing && !matches!(self.screen, Screen::Extra { .. }) {
             self.muted = !self.muted;
             self.audio.set_muted(self.muted);
         }
@@ -303,9 +315,15 @@ impl<A: Act> Shell<A> {
                     self.screen = Screen::Title { item };
                 }
             }
-            Screen::Extra => {
+            Screen::Extra { then_play } => {
                 if !A::update_extra(&mut self.props, keys, &mut self.audio) {
-                    self.screen = Screen::Title { item: 2 };
+                    if then_play && !keys.escape {
+                        self.start();
+                    } else {
+                        self.screen = Screen::Title {
+                            item: if then_play { 0 } else { 2 },
+                        };
+                    }
                 }
             }
             Screen::Play => {
@@ -365,11 +383,15 @@ impl<A: Act> Shell<A> {
         match menu[next] {
             "HIGH SCORES" => self.screen = Screen::Scores,
             "QUIT" => return Wish::Quit,
-            name if Some(name) == A::EXTRA => self.screen = Screen::Extra,
+            name if Some(name) == A::EXTRA => self.screen = Screen::Extra { then_play: false },
             _ => {
                 // Each game from the title is a different one.
                 self.seed = self.seed.wrapping_add(1);
-                self.start();
+                if A::asks_first(&self.props) {
+                    self.screen = Screen::Extra { then_play: true };
+                } else {
+                    self.start();
+                }
             }
         }
         Wish::Nothing
@@ -505,7 +527,7 @@ impl<A: Act> run::Show for Shell<A> {
                 self.sheets().table(ink, &self.table, A::NOBODY);
                 self.sheets().keys(ink, A::KEYS);
             }
-            Screen::Extra => A::draw_extra(ink, letters, props, self.time),
+            Screen::Extra { .. } => A::draw_extra(ink, letters, props, self.time),
             Screen::Play | Screen::Pause { .. } => self.act.draw_scene(ink, letters, props),
             Screen::End { age, .. } => self.act.draw_end(ink, letters, props, age),
             Screen::Icon => A::draw_icon(ink, letters, props),

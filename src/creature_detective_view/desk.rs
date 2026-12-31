@@ -24,23 +24,20 @@ pub fn hand(size: f32, colour: Color) -> Style {
     Style::new(size, colour).weight(0.17).narrow(0.84)
 }
 
-/// Writes a line, squeezed if it must be to fit.
+/// The narrowest that letters are squeezed before they are made smaller instead.
+const SQUEEZE: f32 = 0.86;
+
+/// Writes a line, squeezed if it must be to fit, and smaller if that is not enough.
 pub fn fit(ink: &mut Ink, letters: &Lettering, text: &str, at: Vec2, style: &Style, most: f32) {
     let wide = letters.width(text, style);
-    let squeezed = style.narrow * (most / wide).min(1.0);
-    letters.write(ink, text, at, &style.narrow(squeezed));
-}
-
-/// A question's strip of paper.
-pub fn strip(wall: &Wall, place: usize) -> (Vec2, Vec2) {
-    let (column, row) = (place / wall.rows, place % wall.rows);
-    (
-        vec2(
-            12.0 + 631.0 * column as f32,
-            wall.desk() + 26.0 + wall.pitch * row as f32,
-        ),
-        vec2(625.0, wall.pitch - 4.0),
-    )
+    let ratio = (most / wide).min(1.0);
+    let squeezed = ratio.max(SQUEEZE);
+    let smaller = Style {
+        size: style.size * ratio / squeezed,
+        ..style.narrow(style.narrow * squeezed)
+    };
+    let down = vec2(0.0, (style.size - smaller.size) / 2.0);
+    letters.write(ink, text, at + down, &smaller);
 }
 
 pub fn questions(
@@ -53,7 +50,7 @@ pub fn questions(
     time: f32,
 ) {
     for (place, &question) in world.offered.iter().enumerate() {
-        let (corner, size) = strip(wall, place);
+        let (corner, size) = wall.strip(place);
         let known = world.asked.iter().find(|(asked, _)| *asked == question);
         let here = chosen == Some(place);
         let paper = match known {
@@ -123,7 +120,7 @@ pub fn questions(
                 },
             );
         }
-        let tag = 76.0;
+        let tag = 70.0;
         let words = if known.is_some() { CREAM } else { NIGHT };
         let style = hand(wall.letters, words).lightest();
         let room = size.x - 36.0 - if known.is_some() { tag } else { 0.0 };
@@ -168,12 +165,12 @@ fn answer(ink: &mut Ink, letters: &Lettering, corner: Vec2, size: Vec2, yes: boo
         yes,
         CREAM,
     );
-    let tall = (size.y - 8.0).min(20.0);
+    let tall = (size.y - 8.0).min(17.0);
     let style = hand(tall, CREAM).weight(0.2).lightest();
     letters.write(
         ink,
         word,
-        vec2(corner.x + 28.0, middle - tall / 2.0),
+        vec2(corner.x + 20.0 + size.y * 0.3, middle - tall / 2.0),
         &style,
     );
 }

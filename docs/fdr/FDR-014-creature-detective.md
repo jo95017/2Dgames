@@ -5,10 +5,12 @@
 
 ## Overview
 
-The player finds a secret animal on a wall of 12 to 40 by asking questions with yes or no answers, through eight cases. Keyboard or mouse, and no typing.
+The player finds a secret animal on a wall of 12 to 40 by asking questions with yes or no answers, through eight cases. Keyboard or mouse. The only typing is the player's first name, once.
 
 ## Behavior
 
+- Before the first case the game asks for a first name of up to twelve letters, and from then on calls the player Detective Mia, say: on the title, on a plate on the desk, when a case is solved and at the end. It is kept on the computer in `name.txt`, beside the high scores. YOUR NAME on the menu changes it. Enter without a name goes on, and the game asks again before the next one.
+- The questions stand in one list down the right-hand side. In a swapped case, which has no list, the detective's question and the answers lie along the foot.
 - There are 155 animals and 57 questions. Each case offers 8 to 18 questions.
 - Animals that no longer fit turn over by themselves up to skill 3. From skill 4 the player turns them over and back.
 - A guess can be made at any time. A wrong one uses up a question and halves the points of the case. After the last question there is still one guess.
