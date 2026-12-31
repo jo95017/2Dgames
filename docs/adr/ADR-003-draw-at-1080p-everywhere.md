@@ -4,7 +4,7 @@
 
 **Character:** provisional
 
-Supersedes [ADR-002](ADR-002-draw-at-720p-on-the-pi.md).
+Supersedes [ADR-002](ADR-002X-draw-at-720p-on-the-pi.md).
 
 ## Context
 

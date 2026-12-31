@@ -2,6 +2,8 @@
 
 **Date:** 2026-12-29
 
+**Status:** Replaced by [ADR-003](ADR-003-draw-at-1080p-everywhere.md) (2026-12-29)
+
 **Character:** provisional
 
 ## Context
