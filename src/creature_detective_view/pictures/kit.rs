@@ -340,6 +340,30 @@ impl Sketch<'_> {
             .ribbon(&points, |t| from + (to - from) * t, colour);
     }
 
+    /// A leg or a marking of straight lengths. In a small picture its edges are hard, which
+    /// takes half the corners of a [`Sketch::line`].
+    pub fn stroke(&mut self, points: &[P], wide: f32, colour: Color) {
+        if !self.is_small() {
+            self.line(points, wide, colour);
+            return;
+        }
+        for pair in points.windows(2) {
+            let ((ax, ay), (bx, by)) = (pair[0], pair[1]);
+            let (x, y) = (bx - ax, by - ay);
+            let half = wide / 2.0 / x.hypot(y).max(0.01);
+            let (u, v) = (-y * half, x * half);
+            self.chip(
+                &[
+                    (ax + u, ay + v),
+                    (bx + u, by + v),
+                    (bx - u, by - v),
+                    (ax - u, ay - v),
+                ],
+                colour,
+            );
+        }
+    }
+
     /// A tail, a trunk, a neck or an arm: a soft line with a lit side and a round end.
     pub fn tube(&mut self, points: &[P], from: f32, to: f32, colour: Color) {
         let line = self.path(points);

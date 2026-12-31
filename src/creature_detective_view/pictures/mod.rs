@@ -4,12 +4,15 @@
 
 mod birds;
 mod fish;
+mod insects;
 pub mod kit;
 mod mammals;
 mod reptiles;
 mod sea_mammals;
 mod sharks;
+mod shellfish;
 mod small;
+mod soft;
 mod stranger;
 
 use std::cell::OnceCell;
@@ -43,7 +46,10 @@ const GROUPS: &[&[Picture]] = &[
     sea_mammals::PICTURES,
     fish::PICTURES,
     sharks::PICTURES,
+    insects::PICTURES,
     small::PICTURES,
+    shellfish::PICTURES,
+    soft::PICTURES,
 ];
 
 /// Every animal that has a portrait.

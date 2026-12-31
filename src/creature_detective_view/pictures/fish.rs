@@ -467,7 +467,9 @@ pub fn atlantic_salmon(p: &mut Sketch) {
             (-24.0, 5.0),
             (12.0, 5.0),
         ] {
-            p.dot((x, y), 2.7, 2.4, DARK);
+            // Larger in a small picture, where they would otherwise be lost.
+            let r = if p.is_small() { 5.2 } else { 2.7 };
+            p.dot((x, y), r, r * 0.9, DARK);
         }
         p.line(&[(-46.0, 14.0), (-40.0, 0.0), (-48.0, -16.0)], 2.4, BACK);
         p.line(&[(-90.0, -2.0), (-76.0, -5.0), (-62.0, -3.0)], 2.4, DARK);
@@ -682,7 +684,7 @@ pub fn european_eel(p: &mut Sketch) {
         (76.0, -58.0),
     ];
     // One long fin, that runs right round its tail.
-    p.taper(&line[1..4], 26.0, 48.0, FIN);
+    p.taper(&line[1..5], 26.0, 50.0, FIN);
     p.taper(&line[3..], 48.0, 32.0, FIN);
     p.coat(
         &[
