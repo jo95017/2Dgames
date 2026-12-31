@@ -109,7 +109,7 @@ fn one_failure_does_not_stop_the_other_games() {
     );
     assert!(
         said.contains(
-            "Not released yet: word-rocket brick-bounce playground-tag moon-guard castle-cannon legion-bridge river-hop robot-orders tile-palace moon-cheese\n"
+            "Not released yet: word-rocket brick-bounce playground-tag moon-guard castle-cannon legion-bridge river-hop robot-orders tile-palace moon-cheese creature-detective\n"
         ),
         "{said}"
     );

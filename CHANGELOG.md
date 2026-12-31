@@ -94,3 +94,6 @@
 - Pictures made with `--capture` on a Mac no longer bring their window to the front.
 - Moon Cheese: a mouse in a rocket drifts through eight worlds of cheese, breaking up the lumps
   and scooping up the crumbs. Not released yet.
+- Creature Detective: find the secret animal from 155 by asking questions, or let the detective
+  find yours. Not released yet.
+- Pictures made with `--capture` on a Mac no longer show a window at all.
