@@ -4,6 +4,7 @@ use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
 use super::cabinet::Exhibit;
+use super::carved::{carved, wide};
 use super::gauges::torch;
 use super::guard::{Doing, Guard, beam, cap};
 use super::kit::{BRASS, Brush, CREAM, DARK, GOLD, SCARLET, WARM};
@@ -206,10 +207,10 @@ pub fn title(ink: &mut Ink, letters: &Lettering, stages: &Stages, exhibits: &[Ex
         );
     }
 
-    for (text, y, colour) in [("MUSEUM", 44.0, CREAM), ("NIGHT", 160.0, GOLD)] {
-        let style = Style::new(96.0, colour).weight(0.215).spread(0.02);
-        raised(ink, letters, text, vec2(54.0, y), &style, DARK);
-    }
+    // Both words are as wide as each other, like lines cut in stone.
+    let (first, second) = (81.0, 81.0 * wide("MUSEUM", 1.0) / wide("NIGHT", 1.0));
+    carved(ink, "MUSEUM", vec2(54.0, 44.0), first, CREAM);
+    carved(ink, "NIGHT", vec2(54.0, 143.0), second, GOLD);
     let small = Style::new(15.0, CREAM).weight(0.2).spread(0.05);
     for (k, line) in ["EIGHT DINOSAURS ARE IN BITS.", "THE MUSEUM OPENS AT NINE."]
         .into_iter()
