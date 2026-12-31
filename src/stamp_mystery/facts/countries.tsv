@@ -1,0 +1,196 @@
+# code	name	from skill	continents	capital	neighbours on land	sea, for those with none	revision
+AF	Afghanistan	3	Asia	Kabul	PK IR TM UZ TJ CN		1394238390
+AL	Albania	3	Europe	Tirana	ME MK GR		1393373099
+DZ	Algeria	3	Africa	Algiers	TN LY NE ML MR MA		1394254860
+AD	Andorra	3	Europe	Andorra la Vella	FR ES		1394173336
+AO	Angola	3	Africa	Luanda	CD CG ZM NA		1393400902
+AG	Antigua and Barbuda	5	North America	St. John's		Caribbean Sea	1394180817
+AR	Argentina	1	South America	Buenos Aires	CL BO PY BR UY		1393831522
+AM	Armenia	4	Asia	Yerevan	GE AZ IR TR		1393694490
+AU	Australia	1	Oceania	Canberra		Indian and Pacific Oceans	1393417973
+AT	Austria	2	Europe	Vienna	DE CZ SK HU SI IT CH LI		1394124540
+AZ	Azerbaijan	4	Asia, Europe	Baku	RU GE AM IR TR		1392507592
+BS	The Bahamas	3	North America	Nassau		Atlantic Ocean	1393703911
+BH	Bahrain	4	Asia	Manama		Persian Gulf	1394110092
+BD	Bangladesh	3	Asia	Dhaka	IN MM		1394195335
+BB	Barbados	3	North America	Bridgetown		Caribbean Sea	1394115304
+BY	Belarus	4	Europe	Minsk	RU UA PL LT LV		1394195489
+BE	Belgium	2	Europe	Brussels	NL DE LU FR		1393271667
+BZ	Belize	4	North America	Belmopan	MX GT		1394195542
+BJ	Benin	5	Africa	Porto-Novo	TG BF NE NG		1391165011
+BT	Bhutan	4	Asia	Thimphu	CN IN		1393695409
+BO	Bolivia	3	South America	Sucre and La Paz	BR PY AR CL PE		1394186187
+BA	Bosnia and Herzegovina	4	Europe	Sarajevo	HR RS ME		1394196088
+BW	Botswana	3	Africa	Gaborone	NA ZA ZW ZM		1394136247
+BR	Brazil	1	South America	Brasília	UY AR PY BO PE CO VE GY SR FR		1393708268
+BN	Brunei	5	Asia	Bandar Seri Begawan	MY		1393836324
+BG	Bulgaria	3	Europe	Sofia	RO RS MK GR TR		1394234915
+BF	Burkina Faso	5	Africa	Ouagadougou	ML NE BJ TG GH CI		1393537504
+BI	Burundi	5	Africa	Gitega	RW TZ CD		1394248680
+KH	Cambodia	3	Asia	Phnom Penh	TH LA VN		1392756188
+CM	Cameroon	3	Africa	Yaoundé	NG TD CF CG GA GQ		1393423163
+CA	Canada	1	North America	Ottawa	US DK		1393081128
+CV	Cape Verde	5	Africa	Praia		Atlantic Ocean	1393166560
+CF	Central African Republic	5	Africa	Bangui	TD SD SS CD CG CM		1391597546
+TD	Chad	4	Africa	N'Djamena	LY SD CF CM NG NE		1393812221
+CL	Chile	2	South America	Santiago	PE BO AR		1392269598
+CN	China	1	Asia	Beijing	KP RU MN KZ KG TJ AF PK IN NP BT MM LA VN		1393263172
+CO	Colombia	2	South America	Bogotá	VE BR PE EC PA		1393858150
+KM	Comoros	5	Africa	Moroni		Indian Ocean	1393263683
+CD	Democratic Republic of the Congo	4	Africa	Kinshasa	CG CF SS UG RW BI TZ ZM AO		1393495870
+CG	Republic of the Congo	5	Africa	Brazzaville	GA CM CF CD AO		1391167858
+CR	Costa Rica	3	North America	San José	NI PA		1389425696
+HR	Croatia	3	Europe	Zagreb	SI HU RS BA ME		1392537960
+CU	Cuba	2	North America	Havana		Caribbean Sea	1394224143
+CY	Cyprus	3	Asia, Europe	Nicosia		Mediterranean Sea	1393496494
+CZ	Czech Republic	3	Europe	Prague	DE PL SK AT		1393407700
+DK	Denmark	2	Europe	Copenhagen	DE CA		1392769301
+DJ	Djibouti	5	Africa	Djibouti	ER ET SO		1392784648
+DM	Dominica	5	North America	Roseau		Caribbean Sea	1393423322
+DO	Dominican Republic	4	North America	Santo Domingo	HT		1393515587
+TL	Timor-Leste	5	Asia	Dili	ID		1393808139
+EC	Ecuador	3	South America	Quito	CO PE		1394123687
+EG	Egypt	1	Africa, Asia	Cairo	LY SD IL PS		1393082818
+SV	El Salvador	4	North America	San Salvador	GT HN		1394149854
+GQ	Equatorial Guinea	5	Africa	Malabo and Ciudad de la Paz	CM GA		1394251275
+ER	Eritrea	5	Africa	Asmara	SD ET DJ		1393533259
+EE	Estonia	3	Europe	Tallinn	RU LV		1392607748
+SZ	Eswatini	5	Africa	Mbabane and Lobamba	ZA MZ		1394142967
+ET	Ethiopia	3	Africa	Addis Ababa	ER DJ SO KE SS SD		1392752505
+FJ	Fiji	3	Oceania	Suva		Pacific Ocean	1393338391
+FI	Finland	2	Europe	Helsinki	SE NO RU		1393964136
+FR	France	1	Europe	Paris	BE LU DE CH IT MC ES AD BR SR NL		1392946429
+GA	Gabon	5	Africa	Libreville	GQ CM CG		1393016185
+GM	The Gambia	4	Africa	Banjul	SN		1394228003
+GE	Georgia	4	Asia, Europe	Tbilisi	RU AZ AM TR		1393922637
+DE	Germany	1	Europe	Berlin	DK PL CZ AT CH FR LU BE NL		1394120314
+GH	Ghana	3	Africa	Accra	CI BF TG		1394183423
+GR	Greece	1	Europe	Athens	AL MK BG TR		1394246517
+GD	Grenada	5	North America	St. George's		Caribbean Sea	1393841054
+GT	Guatemala	4	North America	Guatemala City	MX BZ HN SV		1392832850
+GN	Guinea	5	Africa	Conakry	GW SN ML CI LR SL		1394071612
+GW	Guinea-Bissau	5	Africa	Bissau	SN GN		1393469223
+GY	Guyana	4	South America	Georgetown	VE BR SR		1394246709
+HT	Haiti	3	North America	Port-au-Prince	DO		1393443380
+HN	Honduras	4	North America	Tegucigalpa	GT SV NI		1391498860
+HU	Hungary	3	Europe	Budapest	SK UA RO RS HR SI AT		1392636535
+IS	Iceland	2	Europe	Reykjavík		Atlantic Ocean	1393531611
+IN	India	1	Asia	New Delhi	PK CN NP BT BD MM		1394253412
+ID	Indonesia	2	Asia, Oceania	Jakarta	MY PG TL		1394071974
+IR	Iran	3	Asia	Tehran	IQ TR AM AZ TM AF PK		1394098919
+IQ	Iraq	3	Asia	Baghdad	TR IR KW SA JO SY		1394094987
+IE	Republic of Ireland	1	Europe	Dublin	GB		1390206491
+IL	Israel	3	Asia	Jerusalem	LB SY JO EG PS		1393112817
+IT	Italy	1	Europe	Rome	FR CH AT SI SM VA		1394029114
+CI	Ivory Coast	4	Africa	Yamoussoukro	LR GN ML BF GH		1394209199
+JM	Jamaica	2	North America	Kingston		Caribbean Sea	1392616610
+JP	Japan	1	Asia	Tokyo		Pacific Ocean	1393608866
+JO	Jordan	3	Asia	Amman	SY IQ SA IL PS		1389646272
+KZ	Kazakhstan	3	Asia, Europe	Astana	RU CN KG UZ TM		1393713340
+KE	Kenya	1	Africa	Nairobi	ET SS UG TZ SO		1394182456
+KI	Kiribati	5	Oceania	South Tarawa		Pacific Ocean	1394000353
+KP	North Korea	3	Asia	Pyongyang	KR CN RU		1394225752
+KR	South Korea	2	Asia	Seoul	KP		1394192566
+KW	Kuwait	4	Asia	Kuwait City	IQ SA		1392810328
+KG	Kyrgyzstan	5	Asia	Bishkek	KZ UZ TJ CN		1394081389
+LA	Laos	4	Asia	Vientiane	MM CN VN KH TH		1393849212
+LV	Latvia	4	Europe	Riga	EE LT BY RU		1393880589
+LB	Lebanon	4	Asia	Beirut	SY IL		1392275233
+LS	Lesotho	5	Africa	Maseru	ZA		1393988405
+LR	Liberia	5	Africa	Monrovia	SL GN CI		1393982267
+LY	Libya	4	Africa	Tripoli	EG SD TD NE DZ TN		1393669207
+LI	Liechtenstein	4	Europe	Vaduz	CH AT		1393906819
+LT	Lithuania	4	Europe	Vilnius	LV BY PL RU		1393845133
+LU	Luxembourg	3	Europe	Luxembourg City	BE DE FR		1394123465
+MG	Madagascar	2	Africa	Antananarivo		Indian Ocean	1393541238
+MW	Malawi	4	Africa	Lilongwe	ZM TZ MZ		1392849552
+MY	Malaysia	3	Asia	Kuala Lumpur	TH ID BN		1393926663
+MV	Maldives	3	Asia	Malé		Indian Ocean	1394026879
+ML	Mali	4	Africa	Bamako	DZ NE BF CI GN SN MR		1394005612
+MT	Malta	3	Europe	Valletta		Mediterranean Sea	1393889248
+MH	Marshall Islands	5	Oceania	Majuro		Pacific Ocean	1392749571
+MR	Mauritania	5	Africa	Nouakchott	DZ ML SN		1394123594
+MU	Mauritius	4	Africa	Port Louis		Indian Ocean	1392424802
+MX	Mexico	1	North America	Mexico City	US GT BZ		1393896695
+FM	Federated States of Micronesia	5	Oceania	Palikir		Pacific Ocean	1392543868
+MD	Moldova	4	Europe	Chișinău	RO UA		1393624333
+MC	Monaco	3	Europe	Monaco	FR		1393529307
+MN	Mongolia	3	Asia	Ulaanbaatar	RU CN		1392753242
+ME	Montenegro	4	Europe	Podgorica	HR BA RS AL		1391297905
+MA	Morocco	2	Africa	Rabat	DZ ES		1393947954
+MZ	Mozambique	4	Africa	Maputo	TZ MW ZM ZW SZ ZA		1394237067
+MM	Myanmar	4	Asia	Naypyidaw	BD IN CN LA TH		1394048189
+NA	Namibia	4	Africa	Windhoek	AO ZM BW ZA		1394205390
+NR	Nauru	5	Oceania	Yaren		Pacific Ocean	1393294037
+NP	Nepal	2	Asia	Kathmandu	CN IN		1394131568
+NL	Netherlands	1	Europe	Amsterdam	DE BE FR		1393429867
+NZ	New Zealand	1	Oceania	Wellington		Pacific Ocean	1393852677
+NI	Nicaragua	4	North America	Managua	HN CR		1393696479
+NE	Niger	5	Africa	Niamey	LY TD NG BJ BF ML DZ		1394054429
+NG	Nigeria	2	Africa	Abuja	NE TD CM BJ		1394014179
+MK	North Macedonia	5	Europe	Skopje	RS BG GR AL		1392224247
+NO	Norway	2	Europe	Oslo	SE FI RU		1393292488
+OM	Oman	4	Asia	Muscat	AE SA YE		1393444371
+PK	Pakistan	2	Asia	Islamabad	IN AF IR CN		1393905378
+PW	Palau	5	Oceania	Ngerulmud		Pacific Ocean	1391523837
+PS	Palestine	4	Asia	East Jerusalem and Ramallah	IL JO EG		1393590152
+PA	Panama	3	North America	Panama City	CR CO		1394145449
+PG	Papua New Guinea	4	Oceania	Port Moresby	ID		1394002885
+PY	Paraguay	4	South America	Asunción	AR BO BR		1393994636
+PE	Peru	2	South America	Lima	EC CO BR BO CL		1389269315
+PH	Philippines	3	Asia	Manila		Pacific Ocean	1394012645
+PL	Poland	2	Europe	Warsaw	DE CZ SK UA BY LT RU		1394066159
+PT	Portugal	2	Europe	Lisbon	ES		1393770190
+QA	Qatar	3	Asia	Doha	SA		1391461041
+RO	Romania	3	Europe	Bucharest	UA MD HU RS BG		1393843409
+RU	Russia	1	Europe, Asia	Moscow	NO FI EE LV LT PL BY UA GE AZ KZ CN MN KP		1393159128
+RW	Rwanda	4	Africa	Kigali	UG TZ BI CD		1393727453
+KN	Saint Kitts and Nevis	5	North America	Basseterre		Caribbean Sea	1392085449
+LC	Saint Lucia	4	North America	Castries		Caribbean Sea	1392614909
+VC	Saint Vincent and the Grenadines	5	North America	Kingstown		Caribbean Sea	1392973311
+WS	Samoa	4	Oceania	Apia		Pacific Ocean	1392843586
+SM	San Marino	4	Europe	San Marino	IT		1393640893
+ST	São Tomé and Príncipe	5	Africa	São Tomé		Atlantic Ocean	1393820832
+SA	Saudi Arabia	3	Asia	Riyadh	JO IQ KW QA AE OM YE		1394099785
+SN	Senegal	4	Africa	Dakar	MR ML GN GW GM		1393563191
+RS	Serbia	4	Europe	Belgrade	HU RO BG MK HR BA ME		1394226921
+SC	Seychelles	4	Africa	Victoria		Indian Ocean	1393894600
+SL	Sierra Leone	5	Africa	Freetown	GN LR		1393884798
+SG	Singapore	3	Asia	Singapore		South China Sea	1392779965
+SK	Slovakia	3	Europe	Bratislava	PL UA HU AT CZ		1394056009
+SI	Slovenia	4	Europe	Ljubljana	IT AT HU HR		1394059492
+SB	Solomon Islands	5	Oceania	Honiara		Pacific Ocean	1393725199
+SO	Somalia	4	Africa	Mogadishu	ET DJ KE		1394240570
+ZA	South Africa	1	Africa	Pretoria, Cape Town and Bloemfontein	NA BW ZW MZ SZ LS		1393919562
+SS	South Sudan	5	Africa	Juba	SD ET KE UG CD CF		1393537735
+ES	Spain	1	Europe	Madrid	PT FR AD MA		1393695990
+LK	Sri Lanka	2	Asia	Colombo and Sri Jayawardenepura Kotte		Indian Ocean	1394074562
+SD	Sudan	4	Africa	Khartoum	EG LY TD CF SS ET ER		1394127170
+SR	Suriname	5	South America	Paramaribo	GY BR FR		1394246974
+SE	Sweden	1	Europe	Stockholm	NO FI		1392022203
+CH	Switzerland	1	Europe	Bern	DE FR IT AT LI		1393962089
+SY	Syria	4	Asia	Damascus	TR IQ JO IL LB		1393128518
+TJ	Tajikistan	5	Asia	Dushanbe	UZ KG CN AF		1393354132
+TZ	Tanzania	3	Africa	Dodoma	KE UG RW BI CD ZM MW MZ		1394070332
+TH	Thailand	2	Asia	Bangkok	MM LA KH MY		1394208025
+TG	Togo	5	Africa	Lomé	GH BF BJ		1393310367
+TO	Tonga	4	Oceania	Nukuʻalofa		Pacific Ocean	1393061432
+TT	Trinidad and Tobago	3	North America	Port of Spain		Caribbean Sea	1393857924
+TN	Tunisia	3	Africa	Tunis	DZ LY		1393162552
+TR	Turkey	2	Asia, Europe	Ankara	GR BG GE AM AZ IR IQ SY		1394041151
+TM	Turkmenistan	5	Asia	Ashgabat	KZ UZ AF IR		1393606027
+TV	Tuvalu	5	Oceania	Funafuti		Pacific Ocean	1393181319
+UG	Uganda	4	Africa	Kampala	KE SS CD RW TZ		1391988095
+UA	Ukraine	2	Europe	Kyiv	RU BY PL SK HU RO MD		1391023712
+AE	United Arab Emirates	3	Asia	Abu Dhabi	OM SA		1394011119
+GB	United Kingdom	1	Europe	London	IE		1394119981
+US	United States	1	North America	Washington, D.C.	CA MX		1393870264
+UY	Uruguay	4	South America	Montevideo	AR BR		1394162736
+UZ	Uzbekistan	4	Asia	Tashkent	KZ KG TJ AF TM		1393636968
+VU	Vanuatu	5	Oceania	Port Vila		Pacific Ocean	1392544374
+VA	Vatican City	3	Europe	Vatican City	IT		1394232296
+VE	Venezuela	3	South America	Caracas	CO BR GY		1394130325
+VN	Vietnam	2	Asia	Hanoi	CN LA KH		1393528441
+YE	Yemen	4	Asia	Sanaa	SA OM		1393143710
+ZM	Zambia	4	Africa	Lusaka	CD TZ MW MZ ZW BW NA AO		1393876629
+ZW	Zimbabwe	4	Africa	Harare	ZA BW ZM MZ		1393638630
