@@ -3,7 +3,13 @@
 //! look back.
 
 mod cards;
+mod desk;
+mod detective;
 mod game;
+mod office;
+mod page;
 pub mod pictures;
+mod screens;
+mod wall;
 
-pub use game::{CreatureDetective, Props};
+pub use game::{CreatureDetective, Props, Spot, Suspect};
