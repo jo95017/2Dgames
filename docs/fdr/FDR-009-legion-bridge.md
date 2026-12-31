@@ -1,7 +1,7 @@
 # FDR-009: Legion Bridge
 
 **Status:** Active
-**Last reviewed:** 2026-12-30
+**Last reviewed:** 2026-12-31
 
 ## Overview
 
@@ -11,7 +11,7 @@ A sums game. A Roman legion builds six bridges, a stone for each right answer, w
 
 - Each bridge takes ten stones. The legion marches over a finished one, and three Roman numerals follow for extra points.
 - A wrong answer lays no stone and brings the barbarians a step nearer. The right answer is shown, and that sum returns later on the same bridge.
-- Barbarians who arrive take the lunch. A spare is used and the bridge starts again. The game ends when no spare is left.
+- Barbarians who arrive take the lunch. A spare is used and the bridge starts again, without the points its stones had earned. The last raid takes no points. The game ends when no spare is left.
 - No answer is negative, a fraction or over 200. No sum appears twice on a bridge, except one that was missed.
 - Skills 1 and 2 have no clock. From skill 3 the barbarians also creep forward.
 - Skill 1 shows apples to count.

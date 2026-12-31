@@ -259,7 +259,7 @@ ten stones make a bridge.
 - **A wrong answer:** no stone is laid and the barbarians come a step nearer. The right answer is
   shown, and the sum comes back later on the same bridge.
 - **Lunch:** barbarians who get all the way pinch the picnic. That costs a spare lunch, and the
-  bridge starts again. The game ends when there are none left.
+  bridge starts again, without the points for its stones. The game ends when there are none left.
 - **The march:** the legion shouts "sin, dex", for left and right, as it comes to a river and as it
   crosses.
 - **A finished bridge:** the legion marches over, and three Roman numerals are worth extra points.

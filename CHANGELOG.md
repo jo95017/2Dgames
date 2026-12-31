@@ -117,3 +117,5 @@
 - Museum Night I and II: the last dinosaur stays built on the winning page, and in II Enter no
   longer jumps.
 - River Hop and Legion Bridge draw their busiest scenes with less, to stay quick on a Raspberry Pi.
+- Legion Bridge: a bridge that has to start again gives back the points for its stones, so losing
+  lunches on purpose no longer scores more. The raid that ends the game takes none.

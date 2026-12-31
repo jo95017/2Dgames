@@ -86,6 +86,8 @@ pub struct World {
     /// Seconds since a key last did something.
     pub since_key: f32,
 
+    /// Points from the stones of this bridge, lost if it has to be built again.
+    laid: u32,
     /// Steps the barbarians are away.
     gap: f32,
     typed: String,
@@ -124,6 +126,7 @@ impl World {
             right: 0,
             sent: String::new(),
             since_key: 0.0,
+            laid: 0,
             gap: skill.steps,
             typed: String::new(),
             asked: vec![sum.text.clone()],
@@ -281,6 +284,7 @@ impl World {
         self.best_run = self.best_run.max(self.run);
         let points = self.skill.points() * self.run.min(LONGEST_RUN);
         self.score += points;
+        self.laid += points;
         self.events.push(Event::StoneLaid {
             stone: self.stones,
             run: self.run,
@@ -328,6 +332,11 @@ impl World {
 
     fn raid(&mut self) {
         self.was_last = self.spares == 0;
+        // Its stones pay only once, however often the bridge is begun. The last raid ends the
+        // game, so nothing is built twice.
+        if !self.was_last {
+            self.score -= self.laid;
+        }
         self.spares = self.spares.saturating_sub(1);
         self.run = 0;
         self.events.push(Event::Raided);
@@ -337,6 +346,7 @@ impl World {
     /// Clears the river, for a new bridge or another try at this one.
     fn start_bridge(&mut self) {
         self.stones = 0;
+        self.laid = 0;
         self.gap = self.skill.steps;
         self.again.clear();
         self.asked.clear();

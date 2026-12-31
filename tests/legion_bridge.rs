@@ -132,3 +132,68 @@ fn the_same_seed_gives_the_same_game() {
     };
     assert_eq!(play(), play());
 }
+
+/// Plays on with right answers only, but first loses `lunches` at the last stone of a bridge.
+fn score_after_losing(level: u8, seed: u64, lunches: u32) -> u32 {
+    let mut world = World::new(level, seed);
+    let spares = world.spares;
+    let player = Player::steady(level, seed);
+    while !world.is_finished() {
+        let lost = spares - world.spares;
+        if world.phase == Phase::Asking && world.stones == STONES - 1 && lost < lunches {
+            send(&mut world, 9_999);
+        } else if world.phase == Phase::Asking {
+            let right = world.sum().answer;
+            send(&mut world, right);
+        } else {
+            let input = player.decide(&world);
+            world.step(&input, DT);
+        }
+    }
+    assert_eq!(world.phase, Phase::Won, "skill {level}, seed {seed}");
+    world.score
+}
+
+#[test]
+fn losing_lunches_on_purpose_never_scores_more() {
+    for level in 1..=5 {
+        let spares = World::new(level, 1).spares;
+        for seed in 1..=4 {
+            let scores: Vec<u32> = (0..=spares)
+                .map(|lunches| score_after_losing(level, seed, lunches))
+                .collect();
+            assert!(
+                scores.windows(2).all(|pair| pair[0] > pair[1]),
+                "skill {level}, seed {seed}: {scores:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_raid_takes_back_the_stones_points_unless_it_ends_the_game() {
+    let mut world = World::new(1, 3);
+    loop {
+        while world.phase != Phase::Asking {
+            world.step(&Input::default(), DT);
+        }
+        assert_eq!((world.stones, world.score), (0, 0));
+        let right = world.sum().answer;
+        send(&mut world, right);
+        let earned = world.score;
+        assert!(earned > 0);
+
+        let last = world.spares == 0;
+        while world.phase != Phase::Raid {
+            if world.phase == Phase::Asking {
+                send(&mut world, 9_999);
+            } else {
+                world.step(&Input::default(), DT);
+            }
+        }
+        assert_eq!(world.score, if last { earned } else { 0 });
+        if last {
+            break;
+        }
+    }
+}
