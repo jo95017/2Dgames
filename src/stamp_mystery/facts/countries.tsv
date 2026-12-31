@@ -4,16 +4,16 @@ AL	Albania	3	Europe	Tirana	ME MK GR		1393373099
 DZ	Algeria	3	Africa	Algiers	TN LY NE ML MR MA		1394254860
 AD	Andorra	3	Europe	Andorra la Vella	FR ES		1394173336
 AO	Angola	3	Africa	Luanda	CD CG ZM NA		1393400902
-AG	Antigua and Barbuda	5	North America	St. John's		Caribbean Sea	1394180817
+AG	Antigua and Barbuda	5	North America	St. John's		Caribbean Sea and Atlantic Ocean	1394180817
 AR	Argentina	1	South America	Buenos Aires	CL BO PY BR UY		1393831522
 AM	Armenia	4	Asia	Yerevan	GE AZ IR TR		1393694490
-AU	Australia	1	Oceania	Canberra		Indian and Pacific Oceans	1393417973
+AU	Australia	1	Oceania	Canberra		Indian Ocean and Pacific Ocean	1393417973
 AT	Austria	2	Europe	Vienna	DE CZ SK HU SI IT CH LI		1394124540
 AZ	Azerbaijan	4	Asia, Europe	Baku	RU GE AM IR TR		1392507592
 BS	The Bahamas	3	North America	Nassau		Atlantic Ocean	1393703911
 BH	Bahrain	4	Asia	Manama		Persian Gulf	1394110092
 BD	Bangladesh	3	Asia	Dhaka	IN MM		1394195335
-BB	Barbados	3	North America	Bridgetown		Caribbean Sea	1394115304
+BB	Barbados	3	North America	Bridgetown		Atlantic Ocean	1394115304
 BY	Belarus	4	Europe	Minsk	RU UA PL LT LV		1394195489
 BE	Belgium	2	Europe	Brussels	NL DE LU FR		1393271667
 BZ	Belize	4	North America	Belmopan	MX GT		1394195542
@@ -52,7 +52,7 @@ TL	Timor-Leste	5	Asia	Dili	ID		1393808139
 EC	Ecuador	3	South America	Quito	CO PE		1394123687
 EG	Egypt	1	Africa, Asia	Cairo	LY SD IL PS		1393082818
 SV	El Salvador	4	North America	San Salvador	GT HN		1394149854
-GQ	Equatorial Guinea	5	Africa	Malabo and Ciudad de la Paz	CM GA		1394251275
+GQ	Equatorial Guinea	5	Africa	Ciudad de la Paz	CM GA		1394251275
 ER	Eritrea	5	Africa	Asmara	SD ET DJ		1393533259
 EE	Estonia	3	Europe	Tallinn	RU LV		1392607748
 SZ	Eswatini	5	Africa	Mbabane and Lobamba	ZA MZ		1394142967
@@ -88,7 +88,7 @@ JP	Japan	1	Asia	Tokyo		Pacific Ocean	1393608866
 JO	Jordan	3	Asia	Amman	SY IQ SA IL PS		1389646272
 KZ	Kazakhstan	3	Asia, Europe	Astana	RU CN KG UZ TM		1393713340
 KE	Kenya	1	Africa	Nairobi	ET SS UG TZ SO		1394182456
-KI	Kiribati	5	Oceania	South Tarawa		Pacific Ocean	1394000353
+KI	Kiribati	5	Oceania	Tarawa		Pacific Ocean	1394000353
 KP	North Korea	3	Asia	Pyongyang	KR CN RU		1394225752
 KR	South Korea	2	Asia	Seoul	KP		1394192566
 KW	Kuwait	4	Asia	Kuwait City	IQ SA		1392810328
@@ -133,7 +133,7 @@ NO	Norway	2	Europe	Oslo	SE FI RU		1393292488
 OM	Oman	4	Asia	Muscat	AE SA YE		1393444371
 PK	Pakistan	2	Asia	Islamabad	IN AF IR CN		1393905378
 PW	Palau	5	Oceania	Ngerulmud		Pacific Ocean	1391523837
-PS	Palestine	4	Asia	East Jerusalem and Ramallah	IL JO EG		1393590152
+PS	Palestine	4	Asia	Jerusalem and Ramallah	IL JO EG		1393590152
 PA	Panama	3	North America	Panama City	CR CO		1394145449
 PG	Papua New Guinea	4	Oceania	Port Moresby	ID		1394002885
 PY	Paraguay	4	South America	Asunción	AR BO BR		1393994636

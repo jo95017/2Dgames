@@ -317,13 +317,21 @@ pub fn fits(clue: Clue, country: usize, other: usize) -> bool {
         Clue::Taste | Clue::Landmark => {
             line(clue, country).is_some_and(|line| line.also.contains(&other))
         }
-        Clue::Neighbours if known.neighbours.is_empty() => known.sea == second.sea,
+        Clue::Neighbours if known.neighbours.is_empty() => {
+            let mut seas = known.sea.split(" and ");
+            seas.any(|sea| second.sea.split(" and ").any(|other| other == sea))
+        }
         Clue::Neighbours => {
             let all = known.neighbours.iter();
             all.clone()
                 .all(|neighbour| second.neighbours.contains(neighbour))
         }
-        Clue::Capital => says_its_name(country) && says_its_name(other),
+        Clue::Capital if says_its_name(country) => says_its_name(other),
+        Clue::Capital => {
+            // Israel and Palestine both name Jerusalem.
+            let mut cities = known.capital.split(" and ");
+            cities.any(|city| second.capital.split(" and ").any(|name| name == city))
+        }
         Clue::Flag => TWINS
             .iter()
             .any(|pair| pair.contains(&known.code) && pair.contains(&second.code)),
