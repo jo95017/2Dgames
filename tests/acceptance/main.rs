@@ -3,6 +3,7 @@
 mod brick_bounce;
 mod castle_cannon;
 mod clean_plate;
+mod creature_detective;
 mod gem_drop;
 mod legion_bridge;
 mod moon_cheese;
