@@ -25,7 +25,6 @@ mod sharks;
 mod shellfish;
 mod small;
 mod soft;
-mod stranger;
 mod walkers;
 mod water_birds;
 
@@ -121,15 +120,10 @@ impl Portrait {
                     .scaled(wide / 2.0 / HALF, wide / 2.0 / HALF),
                 coarse,
             };
-            match drawn {
-                Some((_, draw, paper)) => {
-                    backdrop(&mut sketch, *paper);
-                    draw(&mut sketch);
-                }
-                None => {
-                    backdrop(&mut sketch, stranger::paper(animal.group));
-                    stranger::stranger(&mut sketch, animal.group);
-                }
+            // A test makes sure that every animal has a portrait.
+            if let Some((_, draw, paper)) = drawn {
+                backdrop(&mut sketch, *paper);
+                draw(&mut sketch);
             }
         });
         for eye in &mut eyes {

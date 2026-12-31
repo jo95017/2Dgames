@@ -328,31 +328,16 @@ fn the_sheet_of_pictures_opens() {
 }
 
 #[test]
-fn each_of_the_first_25_has_a_portrait() {
-    let first = "lion, giraffe, African bush elephant, European hedgehog, common bottlenose dolphin, \
-        common pipistrelle, red kangaroo, giant panda, emperor penguin, barn owl, scarlet macaw, \
-        greater flamingo, Nile crocodile, adder, Aldabra giant tortoise, common frog, great white shark, \
-        long-snouted seahorse, western honey bee, red admiral, giant house spider, edible crab, \
-        common octopus, garden snail, moon jellyfish";
-    let names = || pictures().map(|(name, ..)| *name);
-    for species in first.split(", ") {
-        assert!(names().any(|name| name == species), "{species}");
-    }
-    for (k, name) in names().enumerate() {
-        assert!(
-            facts::animals().iter().any(|animal| animal.species == name),
-            "no {name}"
-        );
-        assert_eq!(
-            names().position(|other| other == name),
-            Some(k),
-            "{name} twice"
-        );
-    }
+fn every_animal_has_one_portrait_and_every_portrait_an_animal() {
+    let mut drawn: Vec<_> = pictures().map(|(name, ..)| *name).collect();
+    let mut animals: Vec<_> = facts::animals().iter().map(|a| a.species).collect();
+    drawn.sort_unstable();
+    animals.sort_unstable();
+    assert_eq!(drawn, animals);
 }
 
 #[test]
-fn every_portrait_drawn_or_not_is_light_enough() {
+fn every_portrait_is_light_enough() {
     for (animal, about) in facts::animals().iter().enumerate() {
         for (wide, most) in [(LARGE, 1_500), (HELD, 1_250), (84.0, 460)] {
             let corners = Portrait::new(animal, wide).corners();
