@@ -136,10 +136,12 @@ impl Effects {
     }
 
     pub fn draw(&self, ink: &mut Ink, letters: &Lettering) {
+        ink.hard = true;
         for bit in &self.bits {
             let left = 1.0 - bit.age / bit.life;
             chip(ink, bit.at, bit.size * (0.4 + 0.6 * left), bit.colour);
         }
+        ink.hard = false;
         for (k, &(at, age)) in self.hearts.iter().enumerate() {
             if age > 0.0 {
                 let size = 11.0 * (age * 6.0).min(1.0) * ((1.6 - age) * 3.0).min(1.0);

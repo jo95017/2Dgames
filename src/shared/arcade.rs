@@ -57,6 +57,9 @@ pub trait Act: Sized {
     /// What to press to lose, for a picture of losing.
     fn give_up(&self) -> Keys;
 
+    /// The game is about to stand still, for a game that follows something being held.
+    fn paused(&mut self) {}
+
     /// True once the game is over and its last moments have been seen.
     fn is_finished(&self) -> bool;
     fn is_won(&self) -> bool;
@@ -326,6 +329,7 @@ impl<A: Act> Shell<A> {
                 if keys.escape || (keys.pause && !A::TYPING) {
                     self.audio.stop_loops();
                     self.audio.play("ui_select", 0.6, 0.0, 1.0);
+                    self.act.paused();
                     self.screen = Screen::Pause { item: 0 };
                     return Wish::Nothing;
                 }
@@ -466,7 +470,9 @@ impl<A: Act> Shell<A> {
         if signed.edit(keys.letter, keys.up, keys.down, keys.left, keys.right) {
             self.audio.play("ui_move", 0.7, 0.0, 1.0);
         }
-        if ready && keys.enter && keys.letter.is_none() {
+        // Later than a key, so that the last click of the game does not sign for the player.
+        let done = A::MOUSE && keys.click && *age > 1.0 && screens::DONE.contains(keys.pointer);
+        if ready && (done || keys.enter && keys.letter.is_none()) {
             self.audio.play("ui_select", 0.7, 0.0, 1.0);
             *place = self.table.insert(Entry {
                 name: signed.name(),

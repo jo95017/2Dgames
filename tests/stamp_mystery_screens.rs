@@ -218,7 +218,7 @@ fn a_tap_in_a_frame_with_no_steps_is_not_lost() {
     frame(&still, 1, &mut game);
     assert_eq!(game.world().phase, Phase::Solved);
 
-    wait(&mut game, 1.0);
+    wait(&mut game, 1.3);
     frame(&enter(), 0, &mut game);
     assert_eq!(game.world().number, 1);
     frame(&Keys::default(), 1, &mut game);
@@ -253,6 +253,7 @@ fn every_country_is_found_on_the_map_by_mouse_alone() {
         assert_eq!(game.world().phase, Phase::Reading);
         let pin = in_picture(map::pin(chart, country).unwrap());
         assert!(MAP.contains(pin), "{name}");
+        wait(&mut game, 0.6);
         frame(&click(pin), 1, &mut game);
         assert_eq!(game.world().phase, Phase::Solved, "{name}");
     }
@@ -293,7 +294,7 @@ fn every_country_is_found_on_the_map_by_keys_alone() {
             for &way in to_chart {
                 walk(&mut game, way);
             }
-            frame(&enter(), 1, &mut game);
+            frame(&enter(), 40, &mut game);
             let path = &to_pins
                 .iter()
                 .find(|it| it.0 == Spot::Pin(pin.country))
@@ -762,4 +763,68 @@ fn every_sound_that_the_code_names_has_its_file() {
         let file = root.join(format!("assets/stamp-mystery/audio/{name}.ogg"));
         assert!(file.is_file(), "{name}");
     }
+}
+
+#[test]
+fn a_second_press_on_the_world_does_not_answer_on_the_chart() {
+    let props = StampMystery::props(true);
+    for secret in 0..facts::countries().len() {
+        for (mouse, gap) in [(true, 9), (false, 9), (true, 20), (false, 20)] {
+            let mut game = StampMystery::with_letter(5, 3, secret, Vec::new(), &props);
+            wait(&mut game, 1.6);
+            let place = at(&game, Spot::Chart(map::best_chart(secret)));
+            frame(&click(place), gap, &mut game);
+            assert!(game.chart() > 0);
+            frame(&if mouse { click(place) } else { enter() }, 1, &mut game);
+            assert_eq!(game.world().pads, 3);
+            assert_eq!(game.world().phase, Phase::Reading);
+        }
+    }
+}
+
+#[test]
+fn the_arrows_work_from_a_country_whose_pin_is_beyond_the_edge() {
+    let props = StampMystery::props(true);
+    for (name, code) in [("North America", "GY"), ("South America", "SN")] {
+        let charts = map::charts().iter();
+        let chart = charts.clone().position(|c| c.name == name).unwrap();
+        let country = facts::by_code(code).unwrap();
+        let mut game = StampMystery::with_letter(5, 3, country, Vec::new(), &props);
+        wait(&mut game, 1.6);
+        game.look_at(chart);
+
+        let mut spots = (0..35_000).map(|i| vec2((i % 250) as f32, (i / 250) as f32) * 4.0 + 1.0);
+        let sliver = spots.find(|&at| map::pick(chart, at) == Some(country));
+        let pointer = in_picture(sliver.unwrap());
+        let rest = Keys {
+            pointer,
+            ..Keys::default()
+        };
+        frame(&rest, 1, &mut game);
+        assert_eq!(game.spot(), Spot::Pin(country));
+        let press = Keys {
+            way: Some(Way::Left),
+            ..rest
+        };
+        frame(&press, 1, &mut game);
+        assert_ne!(game.spot(), Spot::Pin(country), "{name}");
+    }
+}
+
+#[test]
+fn a_high_score_can_be_signed_with_the_mouse() {
+    let mut shell = on("won", 1);
+    let done = click(vec2(1_150.0, 684.0));
+    let elsewhere = click(vec2(640.0, 300.0));
+    // The last click of the game must not sign.
+    shell.answer(&done, 6);
+    for _ in 0..2 {
+        shell.answer(&elsewhere, 60);
+        assert_eq!(shell.showing(), "won");
+    }
+    // One click signs and shows the place, and the next goes on.
+    shell.answer(&done, 1);
+    assert_eq!(shell.showing(), "won");
+    shell.answer(&elsewhere, 1);
+    assert_eq!(shell.showing(), "title");
 }

@@ -207,6 +207,8 @@ pub fn face(pen: &mut Pen, coat: &Coat, head: Vec2, pose: &Pose) {
     ear(pen, coat, 1.0, head, true);
     ear(pen, coat, -1.0, head, true);
     fur(pen, &pen.oval(head, vec2(25.0, 19.5)), coat);
+    // Four may be asleep in their baskets at once.
+    pen.ink.hard = pose.mood == Mood::Asleep;
     brow(pen, coat, head);
     for side in [-1.0, 1.0] {
         let cheek = head + vec2(5.2 * side, -8.0);
@@ -237,6 +239,7 @@ pub fn face(pen: &mut Pen, coat: &Coat, head: Vec2, pose: &Pose) {
     pen.ribbon(&mouth, |_| 1.5, SOOT);
     let nose = [vec2(-3.6, -4.2), vec2(3.6, -4.2), vec2(0.0, -8.6)].map(|at| head + at);
     pen.flat(&nose, CORAL);
+    pen.ink.hard = false;
 }
 
 fn front(pen: &mut Pen, coat: &Coat, pose: &Pose) {

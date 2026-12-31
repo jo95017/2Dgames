@@ -7,8 +7,8 @@ use std::path::Path;
 
 use super::facts;
 
-/// More than a full album needs. Anything beyond it is not read.
-const LONGEST_FILE: u64 = 4096;
+/// Far more than a full album needs, for one with rubbish in it. Anything beyond is not read.
+const LONGEST_FILE: u64 = 1 << 20;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Album {
@@ -49,6 +49,10 @@ impl Album {
             .filter(|&(_, &kept)| kept)
             .map(|(country, _)| format!("{}\n", country.code))
             .collect();
+        // An album that is there but could not be read may still be mended, so it is kept.
+        if fs::read(file).is_err() && file.exists() {
+            fs::rename(file, file.with_extension("bad"))?;
+        }
         // Written aside and then renamed, so a power cut cannot leave half an album.
         let draft = file.with_extension("new");
         fs::write(&draft, text)?;

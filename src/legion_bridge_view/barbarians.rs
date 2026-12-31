@@ -38,6 +38,8 @@ fn shaken(pose: &Pose) -> f32 {
 
 /// One lock of hair, with a lit side: from `root` to `tip`, bowed to one side.
 fn lock(pen: &mut Pen, root: Vec2, tip: Vec2, wide: f32, bow: f32, colour: Color) {
+    // There are many, and most lie on other hair.
+    pen.ink.hard = true;
     let side = (tip - root).normalize_or(vec2(0.0, -1.0)).perp();
     let middle = root.lerp(tip, 0.45) + side * bow;
     let points = [
@@ -48,6 +50,7 @@ fn lock(pen: &mut Pen, root: Vec2, tip: Vec2, wide: f32, bow: f32, colour: Color
         root - side * wide * 0.42,
     ];
     pen.small(&points, colour);
+    pen.ink.hard = false;
 }
 
 fn boots(pen: &mut Pen, body: Vec2, gait: &Gait, hip: f32, colours: (Color, Color)) {
@@ -135,6 +138,7 @@ fn arm(pen: &mut Pen, shoulder: Vec2, hand: Vec2, size: f32, sleeve: Color, thic
 
 /// Tiny determined eyes, close together.
 fn eyes(pen: &mut Pen, at: Vec2, apart: f32, size: f32, pose: &Pose) {
+    pen.ink.hard = true;
     for side in [-1.0, 1.0] {
         let eye = at + vec2(apart * side, 0.0);
         let open = pose.eyes();
@@ -145,6 +149,7 @@ fn eyes(pen: &mut Pen, at: Vec2, apart: f32, size: f32, pose: &Pose) {
             pen.flat(&pen.oval(pupil + vec2(1.0, 1.4), vec2(1.1, 1.1)), WHITE);
         }
     }
+    pen.ink.hard = false;
 }
 
 fn haystack(pen: &mut Pen, body: Vec2, pose: &Pose, gait: &Gait, hair: Color, fur: Color) {

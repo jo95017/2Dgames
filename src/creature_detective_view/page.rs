@@ -296,15 +296,12 @@ impl Page<'_> {
                 );
             } else {
                 let style = hand(18.0, hex(0x5c38b0)).weight(0.19);
-                for (k, line) in letters
-                    .lines(
-                        "EVERY ANSWER WAS TRUE. THE DETECTIVE HAS SOME READING TO DO",
-                        &style,
-                        most,
-                    )
-                    .iter()
-                    .enumerate()
-                {
+                let words = if world.denied.contains(&world.secret) {
+                    "THE DETECTIVE DID SAY SO, AND WAS TOLD NO"
+                } else {
+                    "EVERY ANSWER WAS TRUE. THE DETECTIVE HAS SOME READING TO DO"
+                };
+                for (k, line) in letters.lines(words, &style, most).iter().enumerate() {
                     letters.write(ink, line, at + vec2(0.0, 26.0 * k as f32), &style);
                 }
             }

@@ -16,6 +16,7 @@ pub fn log(pen: &mut Pen, long: f32, which: usize) {
     let trunk = limb(vec2(-half, 17.0), vec2(half, 17.0), 17.0, 17.0);
     let tones = pen.lamp.tones(BARK);
     pen.flat(&trunk, tones.base);
+    pen.ink.hard = true;
     // Its length runs across the light, so it is lit in bands.
     let mut band = |low: f32, high: f32, colour: Color| {
         let reach = |y: f32| half + (17.0_f32.powi(2) - (y - 17.0).powi(2)).max(0.0).sqrt();
@@ -41,6 +42,7 @@ pub fn log(pen: &mut Pen, long: f32, which: usize) {
             tones.deep,
         );
     }
+    pen.ink.hard = false;
     // Moss, and the sawn end.
     let x = -half * (0.2 + 0.5 * chance(3));
     let moss = [
@@ -199,11 +201,14 @@ pub fn water(ink: &mut Ink, colours: &Palette, time: f32) {
 pub fn basket(pen: &mut Pen, front: bool) {
     let wicker = super::palette::WICKER;
     if !front {
+        // The front of it covers most of this.
+        pen.ink.hard = true;
         pen.flat(
             &pen.oval(vec2(0.0, 19.0), vec2(43.0, 17.0)),
             mix(wicker, SOOT, 0.6),
         );
         pen.small(&pen.oval(vec2(0.0, 15.0), vec2(38.0, 13.0)), RUBY);
+        pen.ink.hard = false;
         return;
     }
     let rim = [

@@ -56,6 +56,8 @@ pub struct World {
     pub phase: Phase,
     /// Seconds in this phase.
     pub phase_time: f32,
+    /// Seconds that the last sliding took.
+    slid: f32,
     pub time: f32,
     pub score: u32,
     pub trowels: u32,
@@ -89,6 +91,7 @@ impl World {
             skill,
             phase: Phase::Arriving,
             phase_time: 0.0,
+            slid: 0.0,
             time: 0.0,
             score: 0,
             trowels: TROWELS,
@@ -135,7 +138,9 @@ impl World {
     pub fn time_left(&self) -> Option<f32> {
         let gone = match self.phase {
             Phase::Arriving => 0.0,
-            _ => self.phase_time,
+            Phase::Sliding => self.phase_time,
+            // The clock stops where it was.
+            _ => self.slid,
         };
         Some((self.limit()? - gone).max(0.0))
     }
@@ -169,6 +174,9 @@ impl World {
     }
 
     fn enter(&mut self, phase: Phase) {
+        if self.phase == Phase::Sliding {
+            self.slid = self.phase_time;
+        }
         self.phase = phase;
         self.phase_time = 0.0;
     }

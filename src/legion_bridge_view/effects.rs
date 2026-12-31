@@ -159,16 +159,20 @@ impl Effects {
             let at = at - vec2(0.0, 22.0 * t);
             let clear = (1.6 * (1.0 - t)).min(0.9);
             ink.circle(at, radius, fade(mix(PAPER, SOOT, 0.3), clear));
+            ink.hard = true;
             ink.circle(
                 at + vec2(radius * 0.12, -radius * 0.14),
                 radius * 0.82,
                 fade(PAPER, clear),
             );
+            ink.hard = false;
         }
+        ink.hard = true;
         for bit in &self.bits {
             let left = 1.0 - bit.age / bit.life;
             chip(ink, bit.at, bit.size * (0.4 + 0.6 * left), bit.colour);
         }
+        ink.hard = false;
         for words in &self.words {
             let clear = ((1.5 - words.age) * 2.0).min(1.0);
             let at = words.at - vec2(0.0, 34.0 * words.age);

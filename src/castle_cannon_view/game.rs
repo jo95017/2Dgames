@@ -203,6 +203,11 @@ impl Act for CastleCannon {
         }
     }
 
+    /// The button may be let go during the pause, which must not fire.
+    fn paused(&mut self) {
+        self.grip = None;
+    }
+
     fn play(&mut self, keys: &Keys, steps: u32, audio: &mut Audio) {
         self.listen(keys);
         for _ in 0..steps {

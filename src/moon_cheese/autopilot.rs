@@ -196,10 +196,11 @@ fn dangers(world: &World) -> Vec<Danger> {
         .wools
         .iter()
         .map(|wool| danger(wool.at, wool.velocity, WOOL));
-    let cat = world
-        .cat
-        .iter()
-        .map(|cat| danger(cat.at, cat.velocity(), CAT));
+    let cat = world.cat.iter().map(|cat| Danger {
+        to: cat.at - from,
+        velocity: cat.velocity(),
+        radius: CAT,
+    });
     lumps.chain(wools).chain(cat).collect()
 }
 

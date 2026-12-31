@@ -1,7 +1,7 @@
 //! The menu, high scores, pause sheet and signing strip that every game shows, in the
 //! game's own colours.
 
-use macroquad::math::{Vec2, vec2};
+use macroquad::math::{Rect, Vec2, vec2};
 use macroquad::prelude::Color;
 
 use super::ink::{Ink, fade, mix};
@@ -94,6 +94,9 @@ impl Signature {
         turned != 0
     }
 }
+
+/// Where a click finishes signing: round the words that say what Enter does.
+pub const DONE: Rect = Rect::new(850.0, SCENE, WIDTH - 850.0, PANEL);
 
 /// The title menu's item under a place in the picture.
 pub fn menu_at(at: Vec2, items: usize) -> Option<usize> {

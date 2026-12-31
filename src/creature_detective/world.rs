@@ -112,6 +112,8 @@ pub struct World {
     pub unsure: Vec<usize>,
     /// Answers of the player's that do not agree with the facts: the question, and what was said.
     pub slips: Vec<(usize, bool)>,
+    /// Cards that the game named and the player said no to.
+    pub denied: Vec<usize>,
 
     random: Random,
     events: Vec<Event>,
@@ -143,6 +145,7 @@ impl World {
             named: None,
             unsure: Vec::new(),
             slips: Vec::new(),
+            denied: Vec::new(),
             random: Random::new(seed ^ (number as u64) << 32 ^ u64::from(level) << 40),
             events: Vec::new(),
         };
@@ -235,7 +238,7 @@ impl World {
         let case = Case::new(&self.skill, &mut self.random);
         self.secret = (self.random.unit() * case.animals.len() as f32) as usize;
         self.questions_left = match self.skill.spare {
-            Some(spare) => case.enough + spare,
+            Some(spare) => (case.enough + spare).min(case.offered.len() as u32),
             None => case.offered.len() as u32,
         };
         self.wall = case
@@ -251,6 +254,7 @@ impl World {
         self.asked.clear();
         self.unsure.clear();
         self.slips.clear();
+        self.denied.clear();
         self.quiz = None;
         self.named = None;
         self.enter(Phase::Arriving);
@@ -379,6 +383,7 @@ impl World {
             Some(Reply::Yes) => self.tell(card),
             Some(Reply::No) => {
                 self.named = None;
+                self.denied.push(card);
                 self.turn(card, true);
                 self.enter(Phase::Quizzing);
             }

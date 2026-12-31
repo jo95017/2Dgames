@@ -211,3 +211,49 @@ fn a_page_is_made_in_no_time() {
     let each = start.elapsed().as_secs_f32() / 100.0;
     assert!(each < 0.02, "{each} seconds");
 }
+
+#[test]
+fn an_album_full_of_rubbish_keeps_its_stamps_and_one_that_cannot_be_read_is_put_aside() {
+    let folder = std::env::temp_dir().join(format!("stamp-mystery-bad-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join("album.txt");
+    std::fs::write(&file, "FR\n".repeat(2_000) + "??\n" + "JP\n").unwrap();
+    let mut album = Album::load(&file);
+    assert_eq!(album.count(), 2);
+
+    // A folder in its place cannot be read as a file.
+    std::fs::remove_file(&file).unwrap();
+    std::fs::create_dir(&file).unwrap();
+    assert_eq!(Album::load(&file).count(), 0);
+    album.add(0);
+    album.save(&file).unwrap();
+    assert_eq!(Album::load(&file), album);
+    assert!(folder.join("album.bad").exists());
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn a_page_cannot_be_skipped_before_its_button_shows() {
+    let mut world = reading(1, 1, 1, Album::default());
+    world.step(
+        &Input {
+            answer: Some(world.secret),
+            ..Input::default()
+        },
+        DT,
+    );
+    let next = Input {
+        next: true,
+        ..Input::default()
+    };
+    for _ in 0..(1.1 / DT) as usize {
+        world.step(&next, DT);
+        assert_eq!(world.phase, Phase::Solved);
+    }
+}
+
+#[test]
+fn singapores_sea_is_the_philippines_too() {
+    let [singapore, philippines] = ["SG", "PH"].map(|code| facts::by_code(code).unwrap());
+    assert!(facts::fits(Clue::Neighbours, singapore, philippines));
+}

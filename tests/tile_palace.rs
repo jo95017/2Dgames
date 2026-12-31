@@ -105,3 +105,13 @@ fn the_allowances_suit_the_players_made_of_code() {
         assert!(won >= 24, "skill {level}: won {won} of 40");
     }
 }
+
+#[test]
+fn the_clock_stops_where_it_was_when_the_time_is_up() {
+    let mut world = ready(5, 1, 1);
+    while world.phase == Phase::Sliding {
+        world.step(&Input::default(), DT);
+    }
+    assert_eq!(world.phase, Phase::Spent);
+    assert!(world.time_left().unwrap() < 0.1);
+}

@@ -70,7 +70,9 @@ impl LegionBridge {
         let clicked = clicked.unwrap_or_default();
         // A click anywhere moves on from an answer that is being shown.
         let shown = matches!(self.world.phase, Phase::Showing | Phase::Reading);
-        self.waiting.digit = keys.digit.or(clicked.digit).or(self.waiting.digit);
+        // Leaning on a key types its digit once.
+        let typed = keys.digit.filter(|_| keys.fresh);
+        self.waiting.digit = typed.or(clicked.digit).or(self.waiting.digit);
         self.waiting.rub |= keys.backspace || clicked.rub;
         self.waiting.enter |= keys.confirm || clicked.enter || (keys.click && shown);
     }
@@ -264,6 +266,7 @@ impl Act for LegionBridge {
         let input = Player::steady(self.world.skill.level, self.seed).decide(&self.world);
         Keys {
             digit: input.digit,
+            fresh: true,
             confirm: input.enter,
             ..Keys::default()
         }
@@ -276,6 +279,7 @@ impl Act for LegionBridge {
         }
         Keys {
             digit: self.world.typed().is_empty().then_some(9),
+            fresh: true,
             confirm: !self.world.typed().is_empty(),
             ..Keys::default()
         }

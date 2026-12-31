@@ -112,6 +112,7 @@ fn land(ink: &mut Ink, farm: usize) {
 }
 
 fn tufts(ink: &mut Ink, at: Vec2, size: f32, colour: Color) {
+    ink.hard = true;
     for (x, lean) in [(-5.0, -4.0), (0.0, 0.0), (5.0, 4.0)] {
         let blade = [
             at + vec2(x - 2.6, 0.0) * size,
@@ -120,9 +121,11 @@ fn tufts(ink: &mut Ink, at: Vec2, size: f32, colour: Color) {
         ];
         ink.convex(&blade, colour);
     }
+    ink.hard = false;
 }
 
 fn flower(ink: &mut Ink, colours: &Palette, at: Vec2, size: f32) {
+    ink.hard = true;
     for k in 0..5 {
         let turn = Vec2::from_angle(k as f32 * 1.2566 + at.x);
         let across = turn.perp() * 3.6;
@@ -143,6 +146,7 @@ fn flower(ink: &mut Ink, colours: &Palette, at: Vec2, size: f32) {
         vec2(0.0, 2.6),
     ];
     ink.convex(&middle.map(|point| at + point * size), heart);
+    ink.hard = false;
 }
 
 /// The hedge, with a gap for each basket.
@@ -221,6 +225,9 @@ pub fn weather(ink: &mut Ink, farm: usize, time: f32) {
                 300.0 + 350.0 * chance(1) + 22.0 * (time * 0.7 + 9.0 * chance(0)).sin(),
             );
             let glow = (time * (0.9 + chance(2)) + 6.0 * chance(3)).sin().max(0.0);
+            if glow <= 0.0 {
+                continue;
+            }
             ink.circle(at, 8.0, fade(colour, 0.3 * glow));
             ink.circle(at, 3.0, fade(colour, glow));
             continue;

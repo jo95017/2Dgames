@@ -198,6 +198,9 @@ impl Show {
     }
 }
 
+/// Seconds after a map opens before a country on it can be the answer.
+const OPENING: f32 = 0.5;
+
 pub struct StampMystery {
     pub(super) world: World,
     pub(super) spot: Spot,
@@ -356,13 +359,13 @@ impl StampMystery {
         }
     }
 
-    /// The nearest thing that way. What lies more to one side than ahead comes last.
+    /// The nearest thing that way. What lies more to one side than ahead comes last. From a
+    /// country whose pin is beyond the edge of the picture, it is where the keys begin.
     fn beyond(&self, way: Way) -> Option<Spot> {
         let targets = self.targets();
-        let from = targets
-            .iter()
-            .find(|(spot, _)| *spot == self.spot)
-            .map(|&(_, at)| at)?;
+        let Some(&(_, from)) = targets.iter().find(|(spot, _)| *spot == self.spot) else {
+            return Some(self.first());
+        };
         let ahead = match way {
             Way::Up => vec2(0.0, -1.0),
             Way::Down => vec2(0.0, 1.0),
@@ -435,7 +438,11 @@ impl StampMystery {
     fn act(&mut self, audio: &mut Audio) {
         match self.spot {
             Spot::Choice(k) => self.pending.answer = self.world.page.get(k).copied(),
-            Spot::Pin(country) => self.pending.answer = Some(country),
+            // A second press on the world must not answer on the chart that it opened.
+            Spot::Pin(country) if self.show.unfolded > OPENING => {
+                self.pending.answer = Some(country);
+            }
+            Spot::Pin(_) => {}
             Spot::More => self.pending.more = true,
             Spot::Chart(chart) => self.open(chart, audio),
             Spot::Out => self.open(0, audio),
@@ -460,15 +467,8 @@ impl StampMystery {
             let under = self.under(keys.pointer).unwrap_or(Spot::Nowhere);
             self.choose(under, audio);
         }
-        if let Some(way) = keys.way {
-            let next = if self.spot == Spot::Nowhere {
-                Some(self.first())
-            } else {
-                self.beyond(way)
-            };
-            if let Some(next) = next {
-                self.choose(next, audio);
-            }
+        if let Some(next) = keys.way.and_then(|way| self.beyond(way)) {
+            self.choose(next, audio);
         }
         let typed = |letter: u8| keys.fresh && keys.letter == Some(letter);
         if self.chart > 0 && (keys.backspace || typed(b'B')) {

@@ -223,3 +223,11 @@ fn cards_and_questions_that_are_not_there_are_refused() {
         assert_eq!(world.take_events(), [Event::Refused]);
     }
 }
+
+#[test]
+fn no_wall_allows_more_questions_than_it_offers() {
+    for seed in 0..4_000 {
+        let world = World::new(2, seed);
+        assert!(world.questions_left as usize <= world.offered.len());
+    }
+}

@@ -25,6 +25,8 @@ pub const LONGEST: usize = 12;
 pub struct Badge {
     /// In capitals, and empty until somebody has said who they are.
     name: String,
+    /// What it was before the writing began, for whoever thinks better of it.
+    before: Option<String>,
     /// Where it is kept. None while testing, so that a test never saves.
     file: Option<PathBuf>,
 }
@@ -52,6 +54,7 @@ impl Badge {
             } else {
                 String::new()
             },
+            before: None,
             file,
         }
     }
@@ -70,6 +73,9 @@ impl Badge {
 
     /// Answers the keys. Returns false once the name is written, or left as it was.
     pub fn write(&mut self, keys: &Keys, audio: &mut Audio) -> bool {
+        if self.before.is_none() {
+            self.before = Some(self.name.clone());
+        }
         // A letter that comes from a key held down is not meant.
         if let Some(letter) = keys.letter.filter(|_| keys.fresh) {
             if self.name.len() < LONGEST {
@@ -81,7 +87,12 @@ impl Badge {
             audio.play("ui_move", 0.5, 0.0, 0.8);
         } else if keys.confirm || keys.escape {
             audio.play("ui_select", 0.7, 0.0, 1.0);
-            self.save();
+            let before = self.before.take().unwrap_or_default();
+            if keys.escape {
+                self.name = before;
+            } else {
+                self.save();
+            }
             return false;
         }
         true

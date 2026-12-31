@@ -488,6 +488,8 @@ fn spruce(ink: &mut Ink, colours: &Palette, foot: Vec2, size: f32, colour: Color
     let tones = lamp.tones(colour);
     let lit = if lamp.way.x < 0.0 { -1.0 } else { 1.0 };
     let place = |x: f32, y: f32| foot + vec2(x, -y) * size;
+    // Those far off are small and hazy.
+    ink.hard = size < 1.0;
     ink.rect(
         foot.x - 4.0 * size,
         foot.y - 24.0 * size,
@@ -506,6 +508,8 @@ fn spruce(ink: &mut Ink, colours: &Palette, foot: Vec2, size: f32, colour: Color
             place(0.0, low - 9.0),
         ];
         ink.convex(&skirt, tones.shade);
+        // There are some sixty of these trees.
+        ink.hard = true;
         let bright = [
             top,
             place(half * lit, low),
@@ -518,7 +522,9 @@ fn spruce(ink: &mut Ink, colours: &Palette, foot: Vec2, size: f32, colour: Color
             place(half * 0.66 * lit, low - 1.0),
         ];
         ink.convex(&rim, mix(tones.light, tones.rim, 0.3));
+        ink.hard = size < 1.0;
     }
+    ink.hard = false;
 }
 
 fn provence(ink: &mut Ink, colours: &Palette) {

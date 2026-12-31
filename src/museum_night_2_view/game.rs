@@ -464,7 +464,8 @@ impl Act for MuseumNight {
     }
 
     fn play(&mut self, keys: &Keys, steps: u32, audio: &mut Audio) {
-        let jump = keys.fire || keys.enter;
+        // Enter goes on from a finished dinosaur, and does not jump.
+        let jump = keys.fire || (keys.enter && self.world.phase == Phase::Showing);
         let mut input = Input {
             across: keys.across,
             climb: keys.upward,

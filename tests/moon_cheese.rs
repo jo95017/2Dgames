@@ -1,7 +1,8 @@
 //! Moon Cheese's working parts, and how hard it is for players made of code.
 
+use macroquad::math::{Vec2, vec2};
 use retro2d::moon_cheese::autopilot::Player;
-use retro2d::moon_cheese::{Input, Phase, World};
+use retro2d::moon_cheese::{Cat, Input, Phase, Rocket, World};
 
 const DT: f32 = 1.0 / 60.0;
 const GAMES: u64 = 40;
@@ -71,4 +72,29 @@ fn steady_players_usually_win_and_ones_who_keep_still_never_do() {
         assert!(level == 1 || spinning.won * 4 < GAMES, "skill {level}");
         assert!(spinning.score * 3 < steady.score, "skill {level}");
     }
+}
+
+/// A quiet patch, with the rocket here and the cat there.
+fn meeting(rocket: Vec2, cat: Vec2) -> World {
+    let mut world = World::at_patch(2, 1, 1);
+    while world.phase != Phase::Flying {
+        world.step(&Input::default(), DT);
+    }
+    world.lumps.truncate(1);
+    world.lumps[0].at = vec2(400.0, 100.0);
+    world.lumps[0].velocity = Vec2::ZERO;
+    world.wools.clear();
+    world.rocket = Rocket::new(rocket, 0.0);
+    world.cat = Some(Cat::new(cat, Vec2::X));
+    world.rocket.safe = 0.0;
+    world.step(&Input::default(), DT);
+    world
+}
+
+#[test]
+fn a_cat_beyond_one_side_does_not_bump_a_rocket_at_the_other() {
+    let far = meeting(vec2(1_225.0, 400.0), vec2(-60.0, 400.0));
+    assert_eq!(far.phase, Phase::Flying);
+    let near = meeting(vec2(640.0, 400.0), vec2(640.0, 400.0));
+    assert_eq!(near.phase, Phase::Floating);
 }

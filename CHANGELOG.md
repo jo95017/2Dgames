@@ -103,3 +103,17 @@
 - The Stamp Mystery: work out which of 193 countries each letter is for, from clues, flags and
   maps, and collect their stamps in an album. Not released yet.
 - Playground Tag and Creature Detective have Quit in their title menus, as the other games do.
+- The Stamp Mystery: a double press on the world map no longer costs an ink pad, and a country's page
+  stays until its button shows. Damaged albums lose fewer stamps.
+- Moon Cheese: a cat out of sight beyond one side no longer bumps a rocket at the other. Breaking the
+  last lump counts even with a bump at the same moment.
+- Castle Cannon: letting go of a pull during a pause no longer fires.
+- Legion Bridge: leaning on a number key types it once.
+- Tile Palace: the clock stays where it was when a wall is over.
+- A high score can be signed with a click in the games that are played with the mouse.
+- Creature Detective: never promises more questions than there are to ask. If the detective named the
+  right animal and was told no, the last page says so. Escape brings back the old name while typing
+  a new one, and Backspace goes back to the card.
+- Museum Night I and II: the last dinosaur stays built on the winning page, and in II Enter no
+  longer jumps.
+- River Hop and Legion Bridge draw their busiest scenes with less, to stay quick on a Raspberry Pi.

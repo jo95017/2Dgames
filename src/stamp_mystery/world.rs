@@ -15,7 +15,7 @@ const PADS: u32 = 3;
 /// Seconds that a new letter is shown before it can be answered.
 const ARRIVING: f32 = 1.4;
 /// Seconds before a page that waits for the player will go on.
-const SETTLING: f32 = 0.6;
+const SETTLING: f32 = 1.2;
 /// Seconds before the last scene gives way to the ending.
 const ENDING: f32 = 2.0;
 

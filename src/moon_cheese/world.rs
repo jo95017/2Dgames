@@ -219,10 +219,11 @@ impl World {
                 self.enter(Phase::Flying);
             }
             Phase::Flying => {
-                if self.is_hit() {
-                    self.bump();
-                } else if self.lumps.is_empty() {
+                // Breaking the last lump counts, even with a bump in the same step.
+                if self.lumps.is_empty() {
                     self.clear();
+                } else if self.is_hit() {
+                    self.bump();
                 }
             }
             Phase::Floating if self.phase_time > FLOATING => self.launch(),
@@ -309,7 +310,7 @@ impl World {
             } else if let Some(k) = self.wools.iter().position(|wool| near(wool.at, WOOL)) {
                 let wool = self.wools.remove(k);
                 self.events.push(Event::WoolBurst { at: wool.at });
-            } else if let Some(cat) = self.cat.filter(|cat| near(cat.at, CAT)) {
+            } else if let Some(cat) = self.cat.filter(|cat| cat.at.distance(at) < CAT + CRACKER) {
                 self.cat = None;
                 let points = self.earn(CAT_WORTH);
                 self.events.push(Event::CatHit { at: cat.at, points });
@@ -357,7 +358,10 @@ impl World {
                 .iter()
                 .any(|lump| near(lump.at, lump.size.radius() * 0.92))
                 || self.wools.iter().any(|wool| near(wool.at, WOOL))
-                || self.cat.is_some_and(|cat| near(cat.at, CAT)))
+                // The cat does not come round the edges, and may be out of sight beyond one.
+                || self
+                    .cat
+                    .is_some_and(|cat| cat.at.distance(self.rocket.at) < CAT + ROCKET))
     }
 
     fn bump(&mut self) {

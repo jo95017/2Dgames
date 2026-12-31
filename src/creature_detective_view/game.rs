@@ -424,6 +424,9 @@ impl CreatureDetective {
                 self.toward_the_wall();
             }
             Press::Back => {
+                if let Some(card) = self.suspect {
+                    self.spot = Spot::Card(card);
+                }
                 self.suspect = None;
                 self.guessing = false;
             }

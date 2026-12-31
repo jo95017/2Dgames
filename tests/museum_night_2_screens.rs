@@ -329,3 +329,47 @@ fn every_sound_that_the_code_names_has_its_file() {
         assert!(file.is_file(), "{name}");
     }
 }
+
+/// Corners drawn by a finished game's last page before the key that goes on, and just after.
+#[test]
+fn the_last_dinosaur_stays_built_when_the_game_is_won() {
+    let props = MuseumNight::props(true);
+    let letters = Lettering::new();
+    let audio = &mut Audio::silent();
+    let mut world = World::in_museum(2, 1, 1, HALLS);
+    while world.phase == Phase::Arriving {
+        world.step(&retro2d::museum_night::Input::default(), 1.0 / 60.0);
+    }
+    for bone in &mut world.bones {
+        bone.found = true;
+    }
+    let mut game = MuseumNight::going_on(world, 1);
+    game.play(&NONE, 300, audio);
+    let draw = |game: &MuseumNight| {
+        let scene = Print::new(1.5, |ink| game.draw_scene(ink, &letters, &props));
+        let front = Print::new(1.5, |ink| game.draw_front(ink, &letters, &props));
+        scene.corners() + front.corners()
+    };
+    let before = draw(&game);
+    game.play(&Keys { fire: true, ..NONE }, 3, audio);
+    assert!(game.is_won());
+    let after = draw(&game);
+    assert!(after as f32 > before as f32 * 0.9, "{before}, then {after}");
+}
+
+#[test]
+fn enter_does_not_jump() {
+    let mut game = MuseumNight::new(1, 1, &MuseumNight::props(true));
+    let audio = &mut Audio::silent();
+    game.play(&NONE, 120, audio);
+    let floor = game.world().keeper.at.y;
+    let enter = Keys {
+        enter: true,
+        confirm: true,
+        ..NONE
+    };
+    game.play(&enter, 6, audio);
+    assert_eq!(game.world().keeper.at.y, floor);
+    game.play(&JUMP, 6, audio);
+    assert_ne!(game.world().keeper.at.y, floor);
+}

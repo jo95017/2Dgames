@@ -8,7 +8,7 @@ use super::effects::outlined;
 use super::guard::{Doing, Guard};
 use super::kit::{BRASS, CREAM, DARK, GOLD, WARM};
 use super::scenery::SPARE;
-use crate::museum_night::{DINOSAURS, HEIGHT, PARTS, WIDTH, World};
+use crate::museum_night::{DINOSAURS, HEIGHT, PARTS, Phase, WIDTH, World};
 use crate::shared::ink::{Ink, Print, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 
@@ -192,7 +192,9 @@ fn flight(k: usize, age: f32) -> Option<(Vec2, f32)> {
 }
 
 pub fn draw(ink: &mut Ink, letters: &Lettering, stage: &Print, exhibit: &Exhibit, world: &World) {
-    let age = world.phase_time;
+    // The last one stays built while the game is won.
+    let won = world.phase == Phase::Won;
+    let age = world.phase_time + if won { 60.0 } else { 0.0 };
     ink.print(stage);
 
     let whole = age > whole_at();

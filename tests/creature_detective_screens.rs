@@ -608,3 +608,43 @@ fn nor_is_the_title_an_ending_or_the_sheet() {
         }
     }
 }
+
+#[test]
+fn backspace_goes_back_to_the_card_that_was_looked_at() {
+    let mut game = ready(1, 1);
+    let place = game.card_at(2);
+    frame(&click(place), 1, &mut game);
+    assert_eq!(game.suspect(), Some(2));
+    let back = Keys {
+        backspace: true,
+        back: true,
+        ..point(place)
+    };
+    frame(&back, 1, &mut game);
+    assert_eq!((game.suspect(), game.spot()), (None, Spot::Card(2)));
+}
+
+#[test]
+fn escape_leaves_the_name_as_it_was() {
+    let mut badge = Badge::kept_in(None);
+    let audio = &mut Audio::silent();
+    for byte in *b"MIA" {
+        assert!(badge.write(&letter(byte), audio));
+    }
+    assert!(!badge.write(&enter(), audio));
+
+    let rub = Keys {
+        backspace: true,
+        back: true,
+        ..Keys::default()
+    };
+    let escape = Keys {
+        escape: true,
+        back: true,
+        ..Keys::default()
+    };
+    assert!(badge.write(&rub, audio));
+    assert_eq!(badge.name(), Some("MI"));
+    assert!(!badge.write(&escape, audio));
+    assert_eq!(badge.name(), Some("MIA"));
+}

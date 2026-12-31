@@ -126,3 +126,25 @@ fn both_endings_can_be_reached() {
     assert_eq!(on("won").showing(), "won");
     assert_eq!(on("lost").showing(), "lost");
 }
+
+#[test]
+fn a_pull_let_go_during_a_pause_does_not_fire() {
+    let mut shell = ready();
+    let waiting = shell.act().world().pumpkins();
+    shell.answer(&mouse(vec2(400.0, 300.0), true, true), 1);
+    let pulled = mouse(vec2(350.0, 340.0), false, true);
+    shell.answer(&pulled, 1);
+    let pause = |keys: Keys| Keys {
+        pause: true,
+        ..keys
+    };
+    shell.answer(&pause(pulled), 1);
+    assert_eq!(shell.showing(), "pause");
+    let away = mouse(vec2(900.0, 100.0), false, false);
+    shell.answer(&away, 1);
+    shell.answer(&pause(away), 1);
+    assert_eq!(shell.showing(), "play");
+    shell.answer(&away, 2);
+    assert_eq!(phase(&shell), Phase::Aiming);
+    assert_eq!(shell.act().world().pumpkins(), waiting);
+}

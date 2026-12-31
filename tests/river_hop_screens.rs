@@ -2,9 +2,11 @@
 
 use retro2d::river_hop::{COLUMN, Phase, START};
 use retro2d::river_hop_view::RiverHop;
-use retro2d::shared::arcade::Shell;
+use retro2d::shared::arcade::{Act, Shell};
 use retro2d::shared::audio::Audio;
+use retro2d::shared::ink::Print;
 use retro2d::shared::keys::{Keys, Way};
+use retro2d::shared::lettering::Lettering;
 use retro2d::shared::options::Options;
 
 fn on(screen: &str) -> Shell<RiverHop> {
@@ -83,4 +85,37 @@ fn each_way_goes_that_way() {
 fn both_endings_can_be_reached() {
     assert_eq!(on("won").showing(), "won");
     assert_eq!(on("lost").showing(), "lost");
+}
+
+/// The most corners in a frame of a game that plays itself, looked at now and then.
+fn heaviest(skill: u8, seed: u64) -> usize {
+    let props = RiverHop::props(true);
+    let letters = Lettering::new();
+    let audio = &mut Audio::silent();
+    let mut game = RiverHop::new(skill, seed, &props);
+    let mut most = 0;
+    for frame in 0..60 * 900 {
+        if game.is_finished() {
+            break;
+        }
+        let keys = game.autopilot();
+        game.play(&keys, 1, audio);
+        if frame % 31 == 0 {
+            let scene = Print::new(1.5, |ink| game.draw_scene(ink, &letters, &props));
+            let front = Print::new(1.5, |ink| game.draw_front(ink, &letters, &props));
+            most = most.max(scene.corners() + front.corners());
+        }
+    }
+    most
+}
+
+#[test]
+fn no_frame_is_too_much_for_a_raspberry_pi() {
+    for skill in 1..=5 {
+        for seed in 1..=4 {
+            let most = heaviest(skill, seed);
+            println!("skill {skill}, seed {seed}: {most} corners");
+            assert!(most <= 40_000, "skill {skill}, seed {seed}: {most}");
+        }
+    }
 }

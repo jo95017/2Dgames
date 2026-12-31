@@ -6,7 +6,7 @@ use super::brush::{CREAM, DARK, GOLD};
 use super::dinosaurs::{Kit, Stand};
 use super::halls::ALL;
 use super::kid::{Doing, Kid};
-use crate::museum_night::{HALLS, PARTS, World};
+use crate::museum_night::{HALLS, PARTS, Phase, World};
 use crate::shared::ink::{Ink, Print, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::poster::{panel, raised};
@@ -63,7 +63,7 @@ impl Page {
     }
 
     pub fn draw(&self, ink: &mut Ink, world: &World, time: f32) {
-        let age = world.phase_time;
+        let age = age(world);
         ink.print(&self.back);
         let stand = &self.kit.stand;
         let whole = age - whole_at();
@@ -189,9 +189,14 @@ fn stage(ink: &mut Ink, hall: usize) {
     );
 }
 
+/// Seconds that the page has been open. The last one stays built while the game is won.
+fn age(world: &World) -> f32 {
+    world.phase_time + if world.phase == Phase::Won { 60.0 } else { 0.0 }
+}
+
 /// Its name, what the museum says about it, and how to go on.
 pub fn words(ink: &mut Ink, letters: &Lettering, world: &World, time: f32) {
-    let age = world.phase_time;
+    let age = age(world);
     let it = world.dinosaur();
     let pop = ((age - 0.1) / 0.2).clamp(0.0, 1.0);
     let style = Style::new(52.0 * pop.max(0.02), GOLD)
@@ -214,7 +219,7 @@ pub fn words(ink: &mut Ink, letters: &Lettering, world: &World, time: f32) {
     for (k, line) in lines.iter().enumerate() {
         letters.write(ink, line, vec2(640.0, top + 31.0 * k as f32), &style);
     }
-    if age > 1.0 {
+    if age > 1.0 && world.phase != Phase::Won {
         let glow = 0.75 + 0.25 * (time * 4.0).sin();
         let last = world.hall == HALLS;
         let next = if last {

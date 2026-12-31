@@ -139,6 +139,7 @@ fn skirt(pen: &mut Pen, body: Vec2, gait: &Gait) {
             [tones.light, tones.shade]
         };
         pen.flat(&strap, paints[0]);
+        pen.ink.hard = true;
         pen.flat(&half, paints[1]);
         let stud = body + vec2(x + sway, 50.0);
         let glint = pen.lamp.tones(GILT).light;
@@ -149,6 +150,7 @@ fn skirt(pen: &mut Pen, body: Vec2, gait: &Gait) {
             stud + vec2(0.0, -3.0),
         ];
         pen.flat(&round, glint);
+        pen.ink.hard = false;
     }
 }
 
@@ -266,6 +268,8 @@ fn head(pen: &mut Pen, at: Vec2, pose: &Pose) {
         tones.shade,
     );
 
+    // Eight of him stand in a row, so what lies inside his face is drawn plainly.
+    pen.ink.hard = true;
     let glad = pose.cheers;
     for (x, wide) in [(4.5, 7.4), (20.0, 5.8)] {
         let eye = at + vec2(x, -0.5);
@@ -283,6 +287,7 @@ fn head(pen: &mut Pen, at: Vec2, pose: &Pose) {
         ];
         pen.ribbon(&brow, |_| 4.2, LEATHER);
     }
+    pen.ink.hard = false;
     // A Roman nose: a high bridge and a good round end.
     let bridge = [
         at + vec2(12.5, 4.0),
@@ -294,6 +299,7 @@ fn head(pen: &mut Pen, at: Vec2, pose: &Pose) {
         at + vec2(12.0, -8.5),
     ];
     pen.small(&bridge, mix(SKIN, BLUSH, 0.35));
+    pen.ink.hard = true;
     if glad {
         let mouth = [
             at + vec2(2.0, -16.5),
@@ -323,6 +329,7 @@ fn head(pen: &mut Pen, at: Vec2, pose: &Pose) {
         pen.ribbon(&cleft, |_| 1.8, tones.shade);
     }
 
+    pen.ink.hard = false;
     let cheek = [
         at + vec2(-19.0, 10.0),
         at + vec2(-5.0, 10.0),
@@ -363,6 +370,7 @@ fn crest(pen: &mut Pen, at: Vec2, pose: &Pose) {
         let blown = if pose.walks { 0.10 } else { 0.03 };
         blown * share * (1.0 + (pose.time * 7.0 - share * 4.0).sin())
     };
+    pen.ink.hard = true;
     for k in (0..CLUMPS).rev() {
         let edge = |i: usize| {
             let share = i as f32 / CLUMPS as f32;
@@ -392,6 +400,7 @@ fn crest(pen: &mut Pen, at: Vec2, pose: &Pose) {
         };
         pen.flat(&clump, colour);
     }
+    pen.ink.hard = false;
     // The gilt comb it grows from.
     let comb: Vec<Vec2> = (0..=7)
         .map(|i| {
@@ -423,6 +432,8 @@ fn shield(pen: &mut Pen, at: Vec2, pose: &Pose) {
     let lit_from_right = pen.lamp.way.x * pen.place.scale.x.signum();
     for (size, colour) in [(1.0, GILT), (0.9, CRIMSON)] {
         let tones = pen.lamp.tones(colour);
+        // The red lies inside the gilt.
+        pen.ink.hard = size < 1.0;
         for k in 0..edges.len() - 1 {
             let (a, b) = (edges[k], edges[k + 1]);
             let middle = (a + b) / 2.0;
@@ -484,6 +495,7 @@ fn shield(pen: &mut Pen, at: Vec2, pose: &Pose) {
         ];
         pen.gleam(&band, 0.75);
     }
+    pen.ink.hard = false;
 }
 
 /// The eagle on its staff, over a banner that stirs.

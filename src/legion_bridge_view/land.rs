@@ -133,7 +133,9 @@ fn dash(ink: &mut Ink, at: Vec2, half: f32, thick: f32, colour: Color) {
         at + vec2(half, 0.0),
         at + vec2(half * 0.2, thick * 0.8),
     ];
+    ink.hard = true;
     ink.convex(&points, colour);
+    ink.hard = false;
 }
 
 /// One bank: a cliff of cut blocks, turf over its edge, and the road. `side` is -1 for the
@@ -229,6 +231,7 @@ pub fn paving(ink: &mut Ink, colours: &Palette, from: f32, to: f32) {
     let joint = mix(colours.road, colours.shadow, 0.55);
     ink.rect(left, LIP - 7.5, wide, 3.5, joint);
     // Joints that lean to the middle of the picture.
+    ink.hard = true;
     let mut x = (left / 78.0).ceil() * 78.0;
     while x < left + wide {
         let lean = (WIDTH / 2.0 - x) * 0.05;
@@ -240,6 +243,7 @@ pub fn paving(ink: &mut Ink, colours: &Palette, from: f32, to: f32) {
         );
         x += 78.0;
     }
+    ink.hard = false;
 }
 
 /// A flat-bottomed cloud with a lit top.
