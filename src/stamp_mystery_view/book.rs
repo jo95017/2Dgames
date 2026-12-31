@@ -387,14 +387,15 @@ pub fn seal(ink: &mut Ink, letters: &Lettering, at: Vec2, radius: f32, number: u
         vec2(radius * 1.36, radius),
     );
     block.write_middle(ink, letters, at - vec2(0.0, radius * 0.12));
-    let small = Style::new(radius * 0.21, WHITE)
-        .weight(0.2)
-        .spread(0.04)
+    let small = Style::new(radius * 0.24, WHITE)
+        .weight(0.15)
+        .spread(0.06)
         .centred();
-    letters.write(ink, "POINTS", at + vec2(0.0, radius * 0.32), &small);
+    letters.write(ink, "POINTS", at + vec2(0.0, radius * 0.3), &small);
 }
 
-/// The ring of a postmark with wavy lines beside it.
+/// The ring of a postmark with wavy lines beside it, on a little paper of its own, so that it can
+/// be read on a dark picture.
 pub fn postmark(
     ink: &mut Ink,
     letters: &Lettering,
@@ -403,9 +404,9 @@ pub fn postmark(
     text: &str,
     colour: Color,
 ) {
-    let colour = fade(colour, 0.88);
+    ink.circle(at, radius * 0.96, fade(PAPER, 0.8));
     ink.ring(at, radius, radius * 0.09, colour);
-    ink.ring(at, radius * 0.7, radius * 0.045, colour);
+    ink.ring(at, radius * 0.78, radius * 0.045, colour);
     for k in 0..4 {
         let y = at.y + (k as f32 - 1.5) * radius * 0.36;
         let wave: Vec<Vec2> = (0..9)
@@ -414,6 +415,7 @@ pub fn postmark(
                 vec2(at.x + x, y + (i as f32 * 1.6).sin() * radius * 0.08)
             })
             .collect();
+        ink.stroke(&wave, radius * 0.13, fade(PAPER, 0.8), false);
         ink.stroke(&wave, radius * 0.075, colour, false);
     }
     let style = Style::new(radius * 0.4, colour).weight(0.2).centred();
