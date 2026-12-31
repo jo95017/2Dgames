@@ -7,6 +7,8 @@ mod fish;
 pub mod kit;
 mod mammals;
 mod reptiles;
+mod sea_mammals;
+mod sharks;
 mod small;
 mod stranger;
 
@@ -38,7 +40,9 @@ const GROUPS: &[&[Picture]] = &[
     mammals::PICTURES,
     birds::PICTURES,
     reptiles::PICTURES,
+    sea_mammals::PICTURES,
     fish::PICTURES,
+    sharks::PICTURES,
     small::PICTURES,
 ];
 
