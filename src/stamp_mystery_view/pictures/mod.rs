@@ -1,0 +1,282 @@
+//! What is on the stamps: a poster for every kind of food, animal and place in the clues.
+//!
+//! A picture runs from -85 to 85 across and from 0 to 184 up. To add one, write a function in
+//! the file of its group and name it in [`drawing`].
+
+mod creatures;
+mod food;
+mod places;
+mod sights;
+
+use macroquad::math::Vec2;
+
+use super::kit::Art;
+use super::scenery as s;
+use crate::creature_detective_view::pictures::kit::{Eye, Gaze, Sketch, Temper, draw_eye};
+use crate::creature_detective_view::pictures::{Draw, pictures as portraits};
+use crate::shared::ink::{Ink, Place, hex};
+use crate::stamp_mystery::facts::{self, Clue};
+
+pub const HIGH: f32 = 184.0;
+
+type Paint = fn(&mut Art);
+
+#[derive(Clone, Copy)]
+pub enum Drawing {
+    Poster(Paint),
+    /// One of Creature Detective's animals, by its species, in a landscape.
+    Animal(&'static str, Paint),
+}
+
+use Drawing::{Animal, Poster};
+
+/// Where a clue is about one kind of a kind, and there is a truer picture of it.
+fn special(code: &str, kind: &str) -> Option<Drawing> {
+    Some(match (code, kind) {
+        ("LK", "elephant") => Animal("Asian elephant", s::jungle),
+        ("DJ", "fish") => Animal("whale shark", s::blue_water),
+        ("KM", "fish") => Animal("West Indian Ocean coelacanth", s::dark_water),
+        ("FJ", "lizard") => Animal("marine iguana", s::beach),
+        ("HN", "parrot") => Animal("scarlet macaw", s::jungle),
+        ("LC", "parrot") => {
+            Poster(|a| creatures::parrot(a, [hex(0x2c78e8), hex(0x28a850), hex(0x146c50)]))
+        }
+        ("VC", "parrot") => {
+            Poster(|a| creatures::parrot(a, [hex(0xf8e088), hex(0xc87838), hex(0x2c70c8)]))
+        }
+        ("GR", "temple") => Poster(places::column_temple),
+        ("GT" | "MX", "pyramid") => Poster(places::stepped_pyramid),
+        ("AE", "tower") => Poster(places::skyscraper),
+        ("MY", "tower") => Poster(sights::twin_towers),
+        ("CA", "tower") => Poster(sights::needle),
+        ("KW", "tower") => Poster(sights::ball_towers),
+        ("PT", "tower") => Poster(places::fort),
+        ("BR" | "TL", "statue") => Poster(sights::open_arms),
+        ("BE", "statue") => Poster(sights::atomium),
+        ("CL", "statue") => Poster(sights::stone_heads),
+        ("UY", "statue") => Poster(sights::stone_fingers),
+        ("SG", "statue") => Poster(sights::lion_fish),
+        ("DK", "statue") => Poster(sights::mermaid),
+        ("MN", "statue") => Poster(sights::rider),
+        ("GD", "statue") => Poster(sights::sea_ring),
+        ("KH", "temple") => Poster(|a| sights::bell_towers(a, hex(0xf0603c), hex(0xd8a078))),
+        ("ID", "temple") => Poster(|a| sights::bell_towers(a, hex(0x2c88b8), hex(0xb0a0b8))),
+        ("MM", "temple") => Poster(|a| sights::bell_towers(a, hex(0x4830a8), hex(0xffc030))),
+        ("MT", "temple") => Poster(places::stones),
+        ("KR" | "TH", "palace") => Poster(places::temple),
+        ("IR" | "LB" | "LY", "ruins") => Poster(places::ruins),
+        ("HN" | "IQ", "ruins") => Poster(places::stepped_pyramid),
+        ("PE", "ruins") => Poster(sights::terraces),
+        ("JO", "ruins") => Poster(sights::carved_cliff),
+        ("TN", "ruins") => Poster(sights::arena),
+        ("YE" | "MA" | "TG", "town") => Poster(sights::mud_town),
+        ("BJ", "town") => Poster(sights::stilt_town),
+        ("NZ", "town") => Poster(sights::hill_holes),
+        ("RU" | "UA", "church") => Poster(sights::onion_domes),
+        ("MG", "tree") => Poster(sights::baobabs),
+        ("TM", "volcano") => Poster(sights::fire_pit),
+        ("LK", "fort") => Poster(sights::great_rock),
+        ("FR", "tower") => Poster(places::iron_tower),
+        _ => return None,
+    })
+}
+
+/// Whether a country's clue has a picture of its own, for the sheet of them all.
+pub fn is_special(clue: Clue, country: usize) -> bool {
+    let code = facts::countries()[country].code;
+    facts::picture(clue, country).is_some_and(|kind| special(code, kind).is_some())
+}
+
+/// None for a kind that nobody has drawn.
+pub fn drawing(kind: &str) -> Option<Drawing> {
+    Some(match kind {
+        "antelope" => Animal("impala", s::savannah),
+        "bat" => Animal("common pipistrelle", s::night),
+        "bird" => Poster(creatures::bird),
+        "camel" => Poster(creatures::camel),
+        "capybara" => Animal("capybara", s::river),
+        "cat" => Poster(creatures::cat),
+        "cheetah" => Animal("cheetah", s::savannah),
+        "chimpanzee" => Animal("chimpanzee", s::jungle),
+        "crocodile" => Animal("Nile crocodile", s::river),
+        "dog" => Poster(creatures::dog),
+        "elephant" => Animal("African bush elephant", s::waterhole),
+        "fish" => Poster(creatures::fish),
+        "flamingo" => Animal("greater flamingo", s::lagoon),
+        "fox" => Poster(creatures::fox),
+        "frog" => Animal("common frog", s::pond),
+        "giraffe" => Animal("giraffe", s::treetops),
+        "goat" => Poster(creatures::goat),
+        "gorilla" => Animal("western gorilla", s::jungle),
+        "hamster" => Poster(creatures::hamster),
+        "hippopotamus" => Animal("hippopotamus", s::river),
+        "horse" => Poster(creatures::horse),
+        "jellyfish" => Animal("moon jellyfish", s::dark_water),
+        "kangaroo" => Animal("red kangaroo", s::outback),
+        "kiwi" => Animal("North Island brown kiwi", s::moonlight),
+        "lemur" => Animal("ring-tailed lemur", s::jungle),
+        "leopard" => Animal("leopard", s::moonlight),
+        "lion" => Animal("lion", s::savannah),
+        "lizard" => Animal("Komodo dragon", s::beach),
+        "llama" => Poster(creatures::llama),
+        "monkey" => Poster(creatures::monkey),
+        "okapi" => Animal("okapi", s::jungle),
+        "panda" => Animal("giant panda", s::bamboo),
+        "parrot" => Poster(|a| creatures::parrot(a, [hex(0x7c40b8), hex(0x5c2c98), hex(0x209060)])),
+        "penguin" => Poster(creatures::penguin),
+        "puffin" => Animal("Atlantic puffin", s::open_sea),
+        "rabbit" => Poster(creatures::rabbit),
+        "reindeer" => Animal("reindeer", s::ice),
+        "sheep" => Poster(creatures::sheep),
+        "soldier" => Poster(creatures::soldier),
+        "tiger" => Animal("tiger", s::jungle),
+        "tortoise" => Animal("Aldabra giant tortoise", s::beach),
+        "toucan" => Animal("toco toucan", s::jungle),
+
+        "beans" => Poster(food::beans),
+        "bread" => Poster(food::bread),
+        "cake" => Poster(food::cake),
+        "cheese" => Poster(food::cheese),
+        "chicken" => Poster(food::chicken),
+        "chips" => Poster(food::chips),
+        "chocolate" => Poster(food::chocolate),
+        "coconut" => Poster(food::coconut),
+        "coffee" => Poster(food::coffee),
+        "dumpling" => Poster(food::dumpling),
+        "flatbread" => Poster(food::flatbread),
+        "fruit" => Poster(food::fruit),
+        "meat" => Poster(food::meat),
+        "noodles" => Poster(food::noodles),
+        "palm" => Poster(food::palm),
+        "pizza" => Poster(food::pizza),
+        "porridge" => Poster(food::porridge),
+        "rice" => Poster(food::rice),
+        "salad" => Poster(food::salad),
+        "sausage" => Poster(food::sausage),
+        "soup" => Poster(food::soup),
+        "spice" => Poster(food::spice),
+        "stew" => Poster(food::stew),
+        "sushi" => Poster(food::sushi),
+        "sweet" => Poster(food::sweet),
+        "tea" => Poster(food::tea),
+        "vegetables" => Poster(food::vegetables),
+
+        "beach" => Poster(places::beach),
+        "bridge" => Poster(places::bridge),
+        "canal" => Poster(places::canal),
+        "castle" => Poster(places::castle),
+        "cave" => Poster(places::cave),
+        "church" => Poster(places::church),
+        "desert" => Poster(places::desert),
+        "fjord" => Poster(places::fjord),
+        "forest" => Poster(places::forest),
+        "fort" => Poster(places::fort),
+        "geyser" => Poster(places::geyser),
+        "glacier" => Poster(places::glacier),
+        "harbour" => Poster(places::harbour),
+        "hills" => Poster(places::hills),
+        "island" => Poster(places::island),
+        "lake" => Poster(places::lake),
+        "monument" => Poster(places::monument),
+        "mosque" => Poster(places::mosque),
+        "mountain" => Poster(places::mountain),
+        "palace" => Poster(places::palace),
+        "pyramid" => Poster(places::pyramid),
+        "reef" => Poster(places::reef),
+        "river" => Poster(places::river),
+        "rocket" => Poster(places::rocket),
+        "rocks" => Poster(places::rocks),
+        "ruins" => Poster(sights::old_walls),
+        "ship" => Poster(places::ship),
+        "statue" => Poster(places::statue),
+        "stones" => Poster(places::stones),
+        "temple" => Poster(places::temple),
+        "tomb" => Poster(places::tomb),
+        "tower" => Poster(places::tower),
+        "town" => Poster(places::town),
+        "tree" => Poster(places::tree),
+        "volcano" => Poster(places::volcano),
+        "wall" => Poster(places::wall),
+        "waterfall" => Poster(places::waterfall),
+        "windmill" => Poster(places::windmill),
+        _ => return None,
+    })
+}
+
+/// The picture for a clue in words. A capital is any city, and neighbours are a signpost, or an
+/// island for a country that has none.
+pub fn of(clue: Clue, country: usize) -> Drawing {
+    let known = &facts::countries()[country];
+    match (clue, facts::picture(clue, country)) {
+        (_, Some(kind)) => special(known.code, kind)
+            .or_else(|| drawing(kind))
+            .unwrap_or(Poster(creatures::blank)),
+        (Clue::Neighbours, _) if known.neighbours.is_empty() => Poster(places::island),
+        (Clue::Neighbours, _) => Poster(places::signpost),
+        _ => Poster(places::city),
+    }
+}
+
+/// What stands for a country in the album: its food or animal, or its place to see, whichever
+/// fewer others have.
+pub fn best(country: usize) -> Drawing {
+    let all = 0..facts::countries().len();
+    let others = |clue: Clue| {
+        let kind = facts::picture(clue, country);
+        let same = |&other: &usize| facts::picture(clue, other) == kind;
+        all.clone().filter(same).count()
+    };
+    let clue = if others(Clue::Taste) <= others(Clue::Landmark) {
+        Clue::Taste
+    } else {
+        Clue::Landmark
+    };
+    of(clue, country)
+}
+
+/// Draws an animal in a square `side` across about this place.
+pub fn animal(ink: &mut Ink, species: &str, middle: Vec2, side: f32, coarse: f32) {
+    let draw: Option<Draw> = portraits()
+        .find(|(name, ..)| *name == species)
+        .map(|&(_, draw, _)| draw);
+    let Some(draw) = draw else {
+        return;
+    };
+    let mut eyes: Vec<Eye> = Vec::new();
+    draw(&mut Sketch {
+        ink,
+        eyes: &mut eyes,
+        place: Place::new(middle).scaled(side / 200.0, side / 200.0),
+        coarse,
+    });
+    let gaze = Gaze {
+        temper: Temper::Itself,
+        towards: middle - Vec2::new(side, 0.0),
+        // Between blinks.
+        time: 1.0,
+    };
+    for eye in &eyes {
+        draw_eye(ink, &Place::new(Vec2::ZERO), eye, &gaze, 0.2);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_kind_of_picture_is_drawn_and_every_animal_has_a_portrait() {
+        for clue in [Clue::Taste, Clue::Landmark] {
+            for kind in facts::pictures(clue) {
+                assert!(drawing(kind).is_some(), "{kind} is missing");
+            }
+            for country in 0..facts::countries().len() {
+                if let Animal(species, _) = of(clue, country) {
+                    let known = portraits().any(|(name, ..)| *name == species);
+                    assert!(known, "no portrait of {species}");
+                }
+            }
+        }
+        assert!(drawing("spaceship").is_none());
+    }
+}
