@@ -3,7 +3,7 @@
 use macroquad::math::{Rect, Vec2, vec2};
 use macroquad::prelude::Color;
 
-use super::book::{GREEN, LEFT, RED};
+use super::book::{GOLD, GREEN, LEFT};
 use super::charts::{self, MAP};
 use super::country::THUMP;
 use super::play;
@@ -476,7 +476,7 @@ impl StampMystery {
                 // Beside the pads, so as to cover no words.
                 let at = play::pad(2) + vec2(62.0, -13.0);
                 self.show.pops.clear();
-                self.show.pop("-1".to_owned(), at, RED);
+                self.show.pop("-1".to_owned(), at, GOLD);
             }
             Event::Refused => {
                 cue(audio, Cue::Refused);

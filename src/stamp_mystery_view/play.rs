@@ -148,15 +148,9 @@ impl StampMystery {
             let grow = eased(pop.age, 0.25);
             let gone = ((pop.age - 1.2) / 0.6).clamp(0.0, 1.0);
             let at = pop.at - vec2(0.0, 9.0 * eased(pop.age, 1.2));
-            let style = Style::new(30.0 * (0.5 + 0.5 * grow), fade(WHITE, 1.0 - gone))
+            let style = Style::new(30.0 * (0.5 + 0.5 * grow), fade(pop.colour, 1.0 - gone))
                 .weight(0.22)
                 .centred();
-            let edge = Style {
-                colour: fade(pop.colour, 1.0 - gone),
-                weight: 0.42,
-                ..style
-            };
-            letters.write(ink, &pop.text, at, &edge);
             letters.write(ink, &pop.text, at, &style);
         }
     }
