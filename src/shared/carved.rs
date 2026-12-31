@@ -1,10 +1,10 @@
-//! The game's name as it would be cut in stone over the museum's door: Roman capitals, with
-//! thick and thin strokes and a serif at each end. Only the letters of the name are here.
+//! The name of the Museum Night games as it would be cut in stone over the museum's door: Roman
+//! capitals, with thick and thin strokes and a serif at each end. Only its letters are here.
 
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
-use crate::shared::ink::{Ink, hex, mix};
+use super::ink::{Ink, hex, mix};
 
 /// Letters are drawn 100 units tall, with y down.
 const TALL: f32 = 100.0;
@@ -32,8 +32,34 @@ fn width(letter: char) -> f32 {
     }
 }
 
+/// The name on two lines of the same width, with its top left corner here. `number` is the
+/// game's own, such as "II". Returns how far down it reaches.
+pub fn museum_night(
+    ink: &mut Ink,
+    number: &str,
+    at: Vec2,
+    across: f32,
+    [first, second, third]: [Color; 3],
+) -> f32 {
+    const SPACE: f32 = 30.0;
+    let tall = across / wide("MUSEUM", 1.0);
+    let night = wide("NIGHT", 1.0) + SPACE / TALL;
+    let taller = across / (night + wide(number, 1.0));
+    carved(ink, "MUSEUM", at, tall, first);
+    let below = at + vec2(0.0, tall * 1.2);
+    carved(ink, "NIGHT", below, taller, second);
+    carved(
+        ink,
+        number,
+        below + vec2(night * taller, 0.0),
+        taller,
+        third,
+    );
+    below.y + taller
+}
+
 /// How wide a word is at a size, the height of its letters.
-pub fn wide(text: &str, size: f32) -> f32 {
+fn wide(text: &str, size: f32) -> f32 {
     let units: f32 = text.chars().map(|letter| width(letter) + GAP).sum();
     (units - GAP) * size / TALL
 }
@@ -244,7 +270,7 @@ impl Chisel<'_> {
 }
 
 /// Writes a word with the tops of its letters at `at.y`, standing out from the wall behind it.
-pub fn carved(ink: &mut Ink, text: &str, at: Vec2, size: f32, colour: Color) {
+fn carved(ink: &mut Ink, text: &str, at: Vec2, size: f32, colour: Color) {
     let scale = size / TALL;
     let dark = hex(0x120a34);
     // Its depth, then the light along its upper edges, then its face.

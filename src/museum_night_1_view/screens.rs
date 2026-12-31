@@ -4,13 +4,13 @@ use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
 use super::cabinet::Exhibit;
-use super::carved::{carved, wide};
 use super::gauges::torch;
 use super::guard::{Doing, Guard, beam, cap};
 use super::kit::{BRASS, Brush, CREAM, DARK, GOLD, SCARLET, WARM};
 use super::scenery::{Night, SPARE, column, framed, moonbeam, sconce, wall, window};
 use super::sleepers::{Sleeper, goose};
 use crate::museum_night::{DINOSAURS, HALLS, Phase, WIDTH, World};
+use crate::shared::carved::museum_night;
 use crate::shared::ink::{Ink, Print, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::poster::{NIGHT, panel, pressed, raised};
@@ -207,10 +207,13 @@ pub fn title(ink: &mut Ink, letters: &Lettering, stages: &Stages, exhibits: &[Ex
         );
     }
 
-    // Both words are as wide as each other, like lines cut in stone.
-    let (first, second) = (81.0, 81.0 * wide("MUSEUM", 1.0) / wide("NIGHT", 1.0));
-    carved(ink, "MUSEUM", vec2(54.0, 44.0), first, CREAM);
-    carved(ink, "NIGHT", vec2(54.0, 143.0), second, GOLD);
+    museum_night(
+        ink,
+        "I",
+        vec2(54.0, 44.0),
+        500.0,
+        [CREAM, GOLD, hex(0xff5a5a)],
+    );
     let small = Style::new(15.0, CREAM).weight(0.2).spread(0.05);
     for (k, line) in ["EIGHT DINOSAURS ARE IN BITS.", "THE MUSEUM OPENS AT NINE."]
         .into_iter()

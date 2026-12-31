@@ -17,7 +17,7 @@ pub mod moon_cheese_view;
 pub mod moon_guard;
 pub mod moon_guard_view;
 pub mod museum_night;
-pub mod museum_night_view;
+pub mod museum_night_1_view;
 pub mod petrel_view;
 pub mod playground_tag;
 pub mod playground_tag_view;

@@ -4,7 +4,6 @@
 
 mod bones;
 mod cabinet;
-mod carved;
 mod effects;
 mod game;
 mod gauges;

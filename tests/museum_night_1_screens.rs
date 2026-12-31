@@ -2,7 +2,7 @@
 
 use macroquad::math::{Vec2, vec2};
 use retro2d::museum_night::{Footing, Goose, HALLS, Phase, World};
-use retro2d::museum_night_view::{MuseumNight, Props};
+use retro2d::museum_night_1_view::{MuseumNight, Props};
 use retro2d::shared::arcade::{Act, Shell};
 use retro2d::shared::audio::Audio;
 use retro2d::shared::ink::Print;
