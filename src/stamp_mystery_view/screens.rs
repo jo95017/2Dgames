@@ -13,8 +13,8 @@ use super::pictures;
 use super::props::Props;
 use super::robin::{self, Mood, Pose, robin, stamper};
 use super::stamps::{Face, STAMP, Shown};
+use super::title;
 use super::words;
-use crate::shared::carved;
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::random::hash;
@@ -115,28 +115,6 @@ pub fn confetti(ink: &mut Ink, time: f32, count: usize) {
     }
 }
 
-/// The game's name, carved, with its top left corner here.
-fn name(ink: &mut Ink, at: Vec2, across: f32) {
-    carved::carved(
-        ink,
-        "THE",
-        at + vec2(4.0, 0.0),
-        across * 0.13,
-        hex(0x8ce0e8),
-    );
-    let first = across / carved::wide("STAMP", 1.0);
-    let second = across / carved::wide("MYSTERY", 1.0);
-    let y = across * 0.165;
-    carved::carved(ink, "STAMP", at + vec2(0.0, y), first, hex(0xffc838));
-    carved::carved(
-        ink,
-        "MYSTERY",
-        at + vec2(0.0, y + first * 1.1),
-        second,
-        WHITE,
-    );
-}
-
 pub fn title(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
     let heart = vec2(872.0, 500.0);
     scene(ink, hex(0x241468), hex(0x3c2090), heart, time * 0.012);
@@ -190,7 +168,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
     magnifier(ink, vec2(1_176.0, 522.0), 46.0, 0.5);
     tweezers(ink, vec2(500.0, 588.0), -0.3, 170.0);
 
-    name(ink, vec2(52.0, 32.0), 440.0);
+    title::name(ink, vec2(52.0, 20.0));
     let style = Style::new(18.0, hex(0xffd8b0)).weight(0.2).spread(0.05);
     for (k, line) in ["EIGHT LETTERS. NO COUNTRIES.", "CAN YOU HELP?"]
         .into_iter()

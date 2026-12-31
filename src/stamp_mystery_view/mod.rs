@@ -17,6 +17,7 @@ mod scenery;
 mod screens;
 mod sound;
 mod stamps;
+mod title;
 mod words;
 
 pub use charts::{MAP, chart_at, in_picture};

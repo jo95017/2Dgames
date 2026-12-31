@@ -1,5 +1,5 @@
-//! Names of games as they would be cut in stone over a door: Roman capitals, with thick and thin
-//! strokes and a serif at each end. Only the letters that a title has needed are here.
+//! The name of the Museum Night games as it would be cut in stone over the museum's door: Roman
+//! capitals, with thick and thin strokes and a serif at each end. Only its letters are here.
 
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
@@ -28,10 +28,6 @@ fn width(letter: char) -> f32 {
         'G' => 100.0,
         'H' => 104.0,
         'T' => 92.0,
-        'A' => 110.0,
-        'P' => 86.0,
-        'R' => 104.0,
-        'Y' => 100.0,
         _ => 40.0,
     }
 }
@@ -63,7 +59,7 @@ pub fn museum_night(
 }
 
 /// How wide a word is at a size, the height of its letters.
-pub fn wide(text: &str, size: f32) -> f32 {
+fn wide(text: &str, size: f32) -> f32 {
     let units: f32 = text.chars().map(|letter| width(letter) + GAP).sum();
     (units - GAP) * size / TALL
 }
@@ -268,59 +264,13 @@ impl Chisel<'_> {
                 self.serif(82.0, THICK, 54.0, -1.0);
                 self.cut(&[(82.0 - half, 90.0), (82.0 + half, 90.0), (74.0, 98.0)]);
             }
-            'A' => {
-                self.cut(&[(44.0, 0.0), (58.0, 0.0), (98.0, TALL), (76.0, TALL)]);
-                self.cut(&[(44.0, 0.0), (53.0, 12.0), (21.0, TALL), (12.0, TALL)]);
-                self.arm(32.0, 74.0, 63.0);
-                self.serif(16.0, THIN, TALL, 1.0);
-                self.serif(87.0, THICK, TALL, 1.0);
-            }
-            'P' => {
-                self.stem(20.0, THICK);
-                self.bowl(80.0);
-            }
-            'R' => {
-                self.stem(20.0, THICK);
-                self.bowl(80.0);
-                self.cut(&[(40.0, 52.0), (60.0, 52.0), (92.0, 94.0), (72.0, 97.0)]);
-                self.cut(&[
-                    (72.0, 95.0),
-                    (91.0, 92.0),
-                    (104.0, 96.0),
-                    (104.0, TALL),
-                    (76.0, TALL),
-                ]);
-            }
-            'Y' => {
-                self.upright(50.0, THICK, 48.0, TALL);
-                self.serif(50.0, THICK, TALL, 1.0);
-                self.cut(&[(10.0, 0.0), (32.0, 0.0), (59.0, 52.0), (42.0, 58.0)]);
-                self.cut(&[(78.0, 0.0), (87.0, 0.0), (58.0, 56.0), (49.0, 50.0)]);
-                self.serif(21.0, THICK, 0.0, -1.0);
-                self.serif(82.0, THIN, 0.0, -1.0);
-            }
             _ => {}
         }
-    }
-
-    /// The round part of a P or an R, out to `right`.
-    fn bowl(&mut self, right: f32) {
-        self.arm(20.0, 48.0, THIN / 2.0);
-        self.arm(20.0, 48.0, 54.0);
-        let middle = right - THICK / 2.0;
-        self.curve(&[
-            (46.0, THIN / 2.0, THIN),
-            (60.0, 7.0, THIN * 1.4),
-            (middle, 20.0, THICK * 0.9),
-            (middle, 38.0, THICK * 0.9),
-            (60.0, 51.0, THIN * 1.4),
-            (46.0, 54.0, THIN),
-        ]);
     }
 }
 
 /// Writes a word with the tops of its letters at `at.y`, standing out from the wall behind it.
-pub fn carved(ink: &mut Ink, text: &str, at: Vec2, size: f32, colour: Color) {
+fn carved(ink: &mut Ink, text: &str, at: Vec2, size: f32, colour: Color) {
     let scale = size / TALL;
     let dark = hex(0x120a34);
     // Its depth, then the light along its upper edges, then its face.
