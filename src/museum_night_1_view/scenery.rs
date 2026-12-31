@@ -9,7 +9,7 @@ use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
 use super::kit::{BRASS, Brush, CREAM, DARK, GOLD, MOON, P, WARM, clip, lamp};
-use crate::museum_night::{CELL, HEIGHT, LIFT, Layout, Lift, WIDTH};
+use crate::museum_night::{CELL, Floor, HEIGHT, LIFT, Layout, Lift, WIDTH};
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::random::hash;
 
@@ -38,8 +38,7 @@ pub fn build(ink: &mut Ink, layout: &Layout, paint: &Floors) {
     for floor in &layout.floors {
         let (left, right, y) = (floor.left, floor.right, floor.y);
         let lowest = y > 670.0;
-        let from = if left <= 0.0 { left - SPARE } else { left };
-        let to = if right >= WIDTH { right + SPARE } else { right };
+        let (from, to) = ends(floor);
         if lowest {
             ground(ink, paint);
             continue;
@@ -67,31 +66,47 @@ pub fn build(ink: &mut Ink, layout: &Layout, paint: &Floors) {
             x += CELL * 2.0;
         }
         ink.hard = false;
-        ink.rect(from, y - 1.5, to - from, THICK + 3.0, DARK);
-        ink.rect(from, y, to - from, THICK, paint.body);
-        ink.rect(
-            from,
-            y + THICK - 4.0,
-            to - from,
-            4.0,
-            mix(paint.body, DARK, 0.45),
-        );
-        ink.rect(from, y + 7.0, to - from, 1.8, mix(paint.body, GOLD, 0.6));
-        ink.rect(from, y, to - from, 5.0, CREAM);
-        // A gold end wherever there is a drop.
-        for (end, out) in [(left, -1.0), (right, 1.0)] {
-            if end > 1.0 && end < WIDTH - 1.0 {
-                let x = end - if out > 0.0 { 7.0 } else { 0.0 };
-                ink.rect(x, y - 1.5, 7.0, THICK + 3.0, DARK);
-                ink.rect(x + 1.0, y, 5.0, THICK, GOLD);
-                ink.rect(x + 1.0, y, 5.0, 5.0, CREAM);
-            }
-        }
+        board(ink, floor, paint);
     }
     for ladder in &layout.ladders {
         rungs(ink, ladder.x, ladder.top, ladder.bottom);
     }
     door(ink, layout.door);
+}
+
+/// How far a floor goes, which is on past the edge of the picture if it reaches it.
+fn ends(floor: &Floor) -> (f32, f32) {
+    let (left, right) = (floor.left, floor.right);
+    (
+        if left <= 0.0 { left - SPARE } else { left },
+        if right >= WIDTH { right + SPARE } else { right },
+    )
+}
+
+/// The floor itself, without its shadow.
+pub fn board(ink: &mut Ink, floor: &Floor, paint: &Floors) {
+    let (left, right, y) = (floor.left, floor.right, floor.y);
+    let (from, to) = ends(floor);
+    ink.rect(from, y - 1.5, to - from, THICK + 3.0, DARK);
+    ink.rect(from, y, to - from, THICK, paint.body);
+    ink.rect(
+        from,
+        y + THICK - 4.0,
+        to - from,
+        4.0,
+        mix(paint.body, DARK, 0.45),
+    );
+    ink.rect(from, y + 7.0, to - from, 1.8, mix(paint.body, GOLD, 0.6));
+    ink.rect(from, y, to - from, 5.0, CREAM);
+    // A gold end wherever there is a drop.
+    for (end, out) in [(left, -1.0), (right, 1.0)] {
+        if end > 1.0 && end < WIDTH - 1.0 {
+            let x = end - if out > 0.0 { 7.0 } else { 0.0 };
+            ink.rect(x, y - 1.5, 7.0, THICK + 3.0, DARK);
+            ink.rect(x + 1.0, y, 5.0, THICK, GOLD);
+            ink.rect(x + 1.0, y, 5.0, 5.0, CREAM);
+        }
+    }
 }
 
 /// The lowest floor: tiles, going away.

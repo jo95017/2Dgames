@@ -1,7 +1,8 @@
 //! The eight skeletons, each in the seven parts that a hall hides.
 //!
 //! Each faces right and stands on a floor at 0. `metre` is how many units of the drawing the
-//! real animal needs for a metre, so that whoever stands beside it is the right size.
+//! real animal needs for a metre, so that whoever stands beside it is the right size: the length
+//! of the drawing along the spine, from snout to tail tip, over the length that Wikipedia gives.
 
 use macroquad::prelude::Color;
 
@@ -36,42 +37,50 @@ pub const LAYERS: [(Part, bool); 9] = [
 /// In the order of the halls.
 pub const SKELETONS: [Skeleton; 8] = [
     Skeleton {
-        metre: 100.0,
+        // 8.5 m long.
+        metre: 106.9,
         reach: (-450.0, 425.0, 350.0),
         draw: triceratops,
     },
     Skeleton {
-        metre: 112.0,
+        // 7 m long.
+        metre: 116.4,
         reach: (-455.0, 368.0, 385.0),
         draw: stegosaurus,
     },
     Skeleton {
-        metre: 430.0,
+        // 1.8 m long.
+        metre: 506.8,
         reach: (-445.0, 410.0, 385.0),
         draw: velociraptor,
     },
     Skeleton {
-        metre: 84.0,
+        // 10 m long.
+        metre: 85.6,
         reach: (-460.0, 345.0, 405.0),
         draw: iguanodon,
     },
     Skeleton {
-        metre: 118.0,
+        // 7 m long.
+        metre: 121.7,
         reach: (-475.0, 350.0, 250.0),
         draw: ankylosaurus,
     },
     Skeleton {
-        metre: 64.0,
+        // 14 m long.
+        metre: 67.9,
         reach: (-475.0, 440.0, 330.0),
         draw: spinosaurus,
     },
     Skeleton {
-        metre: 42.0,
+        // 26 m long.
+        metre: 44.0,
         reach: (-620.0, 480.0, 310.0),
         draw: diplodocus,
     },
     Skeleton {
-        metre: 67.0,
+        // 12.4 m long.
+        metre: 70.4,
         reach: (-440.0, 385.0, 375.0),
         draw: tyrannosaurus,
     },

@@ -10,7 +10,7 @@ use crate::museum_night::{ARRIVING, HALL_NAMES, HALLS, NAMES, Phase, World};
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 
-const STRIP: f32 = 56.0;
+pub const STRIP: f32 = 56.0;
 const QUIET: Color = hex(0xa8a4e8);
 /// The middle of the small skeleton.
 pub const TRAY: Vec2 = vec2(690.0, 27.0);
