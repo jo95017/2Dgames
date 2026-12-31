@@ -12,7 +12,7 @@ use super::paint::{CREAM, GOLD, INK, NIGHT, Slim, TEAL, flower};
 use super::rooms::{self, ROOMS, Watcher};
 use super::screens::{self, Lost, Stages};
 use super::skeleton::Skeleton;
-use super::{gauges, hall, pickups, sleepers, sound, watchers};
+use super::{MUSEUM, gauges, hall, pickups, sleepers, sound, watchers};
 use crate::museum_night::autopilot::Player;
 use crate::museum_night::{
     Bumper, Event, Footing, HALLS, HEIGHT, Input, KEEPER, LYING, NAMES, Phase, WIDTH, World,
@@ -78,7 +78,7 @@ pub struct MuseumNight {
 impl MuseumNight {
     /// A game that begins at a later hall, for tests and pictures.
     pub fn at_hall(level: u8, seed: u64, hall: usize) -> Self {
-        Self::going_on(World::at_hall(level, seed, hall), seed)
+        Self::going_on(World::in_museum(MUSEUM, level, seed, hall), seed)
     }
 
     /// Any game at all, for tests and pictures.
@@ -389,7 +389,9 @@ impl Act for MuseumNight {
 
     fn props(_testing: bool) -> Props {
         let floors = |hall: usize| {
-            [1, 3].map(|skill| hall::structure(hall, World::at_hall(skill, 1, hall).layout()))
+            [1, 3].map(|skill| {
+                hall::structure(hall, World::in_museum(MUSEUM, skill, 1, hall).layout())
+            })
         };
         Props {
             rooms: (1..=HALLS).map(rooms::paint).collect(),

@@ -6,9 +6,9 @@ use macroquad::prelude::Color;
 
 use super::carve::{JOINTS, Joint, Rig};
 use super::dinosaurs::{BREEDS, Breed};
-use super::figure::Rim;
+use super::figure::{Figure, Rim};
 use super::paint::{CREAM, INK, Slim, TEAL};
-use crate::museum_night::{PARTS, Part};
+use crate::museum_night::{PARTS, Part, WIDTH};
 use crate::shared::ink::{Ink, Place, Print, fade, mix};
 
 /// The size of the small outline in the gauges, against the whole.
@@ -86,6 +86,12 @@ pub struct Skeleton {
     eye_size: f32,
     pub hot: Color,
     pub size: f32,
+    /// How high the small one in the gauges is.
+    pub small_high: f32,
+    /// How long a metre of the real one is, at that size.
+    pub metre: f32,
+    /// How far to the left of its middle Bonny stands.
+    pub beside: f32,
     plated: bool,
     /// Each part found, and not found yet.
     small: Vec<[Print; 2]>,
@@ -134,6 +140,8 @@ impl Skeleton {
             }
         });
         let small = rig(breed, Vec2::ZERO, SMALL, false);
+        let tops = small.bones.iter().filter_map(Figure::bounds);
+        let small_high = tops.map(|(low, _)| -low.y).fold(0.0, f32::max);
         let small = PARTS
             .map(|part| {
                 [(CREAM, INK), (hex_dim(), hex_dim())].map(|(solid, marks)| {
@@ -170,6 +178,9 @@ impl Skeleton {
             down(sum / of.count() as f32)
         };
         let ((x, y), eye_size) = whole.eye;
+        // From the top of the neck to the tip of the snout, which is that of the jaw as well.
+        let head = down(whole.hinges[Joint::Skull as usize]);
+        let snout = whole.bones[Joint::Jaw as usize].reach(head);
         Self {
             prints: prints.into(),
             hinges: whole.hinges.map(down),
@@ -178,6 +189,9 @@ impl Skeleton {
             eye_size,
             hot: breed.hot,
             size: breed.size,
+            small_high,
+            metre: (whole.long + snout) * breed.size / breed.metres,
+            beside: breed.beside,
             plated: breed.plated,
             small,
             parade,
@@ -252,10 +266,16 @@ impl Skeleton {
                 let motion = motions[joint as usize];
                 let middle = self.middles[part];
                 let turn = Vec2::from_angle(flight.angle) * flight.size;
-                ink.print_by(print, |point| {
+                let place = |point: Vec2| {
                     let point = motion.apply(point);
                     at + (turn.rotate(point - middle) + middle + flight.off) * scale
-                });
+                };
+                // On the title, the end of the tail is past the edge of the picture.
+                let from = place(self.hinges[joint as usize]);
+                if joint == Joint::Whip && from.x > WIDTH + 60.0 {
+                    continue;
+                }
+                ink.print_by(print, place);
             }
         };
         show(&|prints| &prints.rim, !painted);

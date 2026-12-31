@@ -350,6 +350,12 @@ impl Figure {
         }
     }
 
+    /// How far from here its farthest corner is.
+    pub fn reach(&self, from: Vec2) -> f32 {
+        let all = self.items.iter().flat_map(|item| &item.points);
+        all.map(|at| at.distance(from)).fold(0.0, f32::max)
+    }
+
     /// The corners of a rectangle round everything.
     pub fn bounds(&self) -> Option<(Vec2, Vec2)> {
         let all = self.items.iter().flat_map(|item| &item.points).copied();

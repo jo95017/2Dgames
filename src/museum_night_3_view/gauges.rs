@@ -107,8 +107,8 @@ pub fn draw(
         ],
         INK,
     );
-    // The one with plates is taller than the rest.
-    let size = if world.hall == 2 { 0.8 } else { 0.94 };
+    // Those that hold their heads high are smaller, to fit.
+    let size = (46.0 / kind.small_high).min(0.94);
     kind.draw_small(ink, DINOSAUR, size, |which| {
         world.bones[which].found && !effects.is_flying(which)
     });

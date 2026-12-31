@@ -28,6 +28,9 @@ pub struct Stages {
 
 const WALL: Color = hex(0x2a0a4a);
 
+/// The Giganotosaurus, among the skeletons.
+const KING: usize = 6;
+
 fn floor(ink: &mut Ink, top: f32, one: Color, two: Color) {
     ink.rect(-30.0, top - 4.0, 1_340.0, 200.0, INK);
     ink.rect(-30.0, top, 1_340.0, 50.0, one);
@@ -114,7 +117,7 @@ impl Stages {
                 ink,
                 vec2(0.0, 0.0),
                 vec2(520.0, 560.0),
-                46,
+                24,
                 3,
                 mix(CREAM, WALL, 0.3),
             );
@@ -158,7 +161,7 @@ fn poster(ink: &mut Ink, letters: &Lettering, text: &str, at: Vec2, style: Style
 pub fn title(ink: &mut Ink, letters: &Lettering, stages: &Stages, all: &[Skeleton], time: f32) {
     stages.title.show(ink, Vec2::ZERO, 1.0);
     // The largest exhibit has noticed the smallest.
-    let king = &all[HALLS - 1];
+    let king = &all[KING];
     let at = vec2(1_104.0, 592.0);
     let mut pose = [0.0; 12];
     let slow = (time * 1.1).sin();

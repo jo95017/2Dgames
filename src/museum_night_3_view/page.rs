@@ -5,12 +5,15 @@ use std::f32::consts::{PI, TAU};
 
 use macroquad::math::{Vec2, vec2};
 
-use super::bonny::{Bonny, Doing, Mood};
+use super::MUSEUM;
+use super::bonny::{Bonny, Doing, Mood, TALL};
 use super::carve::Joint;
+use super::dinosaurs::BREEDS;
 use super::paint::{CREAM, GOLD, INK, NIGHT, PINK, TEAL, flags, inked, rays, star};
 use super::rooms::ROOMS;
 use super::skeleton::{Flight, Gaze, HOME, Pose, Skeleton};
-use crate::museum_night::{DINOSAURS, WIDTH};
+use crate::museum_night::{WIDTH, dinosaurs};
+
 use crate::shared::ink::{Ink, Print, fade, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::random::hash;
@@ -29,19 +32,18 @@ const MOVING: f32 = AWAKE + 0.65;
 const TURN: f32 = 6.0;
 
 const GROUND: Vec2 = vec2(664.0, 560.0);
-const BONNY: Vec2 = vec2(92.0, 562.0);
 const SHEET: f32 = 600.0;
 
 /// What each of them has to say for itself.
 const WORDS: [&str; 8] = [
-    "MUCH OBLIGED!",
-    "MIND THE TAIL.",
-    "WHO SAID TURKEY?",
-    "TOP MARKS!",
-    "BOOM!",
-    "SNAP! SNAP!",
-    "HELLO DOWN THERE!",
-    "ROAR! I MEAN, THANK YOU.",
+    "MIND THE POINTY BITS.",
+    "CATCH ME IF YOU CAN!",
+    "PLEASED TO EAT... MEET YOU!",
+    "WHAT A FINE THUMB!",
+    "WHO WANTS A HUG?",
+    "ANYBODY NEED A TRIM?",
+    "ROAR! TOO LOUD?",
+    "WHO IS THAT DOWN THERE?",
 ];
 
 /// Whether a bone clicked into its place between these two times.
@@ -91,16 +93,20 @@ fn acts(hall: usize, t: f32) -> (Pose, Vec2) {
     let quick = |speed: f32| (beat * speed).sin();
     match hall {
         1 => {
-            // A bow, and a paw at the ground.
+            // It tosses its spikes, and paws at the ground.
             turn(Neck, 0.13 * on * quick(4.8).max(0.0));
-            turn(Skull, 0.1 * on * quick(4.8).max(0.0));
+            turn(Skull, 0.16 * on * quick(4.8));
             turn(Arm, -0.2 * on * quick(12.0).max(0.0));
-            turn(Jaw, 0.08 * on * quick(9.0).abs());
+            turn(Tail, 0.08 * on * quick(9.0));
         }
         2 => {
-            turn(Tail, 0.13 * on * quick(7.0));
-            turn(Whip, 0.38 * on * (beat * 7.0 - 0.9).sin());
-            turn(Neck, -0.1 * on);
+            // As fast as it can, and nowhere.
+            let run = during(beat, 0.0, 3.0);
+            turn(Leg, 0.42 * run * quick(17.0));
+            turn(FarLeg, -0.42 * run * quick(17.0));
+            turn(Neck, 0.07 * run * quick(34.0) + 0.1 * run);
+            turn(Hand, 0.2 * run * quick(17.0));
+            off.y = -9.0 * run * quick(17.0).abs();
         }
         3 => {
             // Up and down, and it tilts its head as a bird does.
@@ -111,47 +117,49 @@ fn acts(hall: usize, t: f32) -> (Pose, Vec2) {
             turn(FarArm, 0.2 * on * quick(14.0));
         }
         4 => {
-            // Nobody else in the museum can do this half as well.
+            // It waves, with the hand that has the large thumb.
             let up = during(beat, 0.0, 3.4);
-            turn(Arm, -1.22 * up);
-            turn(Hand, (-0.1 + 0.08 * quick(9.0)) * up);
-            turn(Neck, -0.08 * up);
-            turn(Jaw, 0.07 * up);
+            turn(Arm, -0.9 * up);
+            turn(Hand, (-0.5 + 0.24 * quick(9.0)) * up);
+            turn(Neck, 0.12 * up);
+            turn(Skull, -0.1 * up);
+            turn(Tail, 0.1 * on * quick(4.0));
         }
         5 => {
-            // Up goes the club, and down.
-            let lift = during(beat, 0.0, 0.95);
-            turn(Tail, 0.24 * lift);
-            turn(Whip, 0.3 * lift);
-            turn(Neck, 0.08 * lift);
-            if beat > 0.95 && beat < 1.5 {
-                off.y = -10.0 * (1.0 - (beat - 0.95) / 0.55) * (beat * 40.0).sin().abs();
-            }
+            // Down goes its head, and forward; and it waves its arms, as far as they go.
+            let butts = during(beat, 0.0, 1.5);
+            turn(Neck, 0.34 * butts);
+            turn(Skull, 0.16 * butts);
+            off.x = -26.0 * butts * quick(8.0).max(0.0);
+            turn(Hand, 0.6 * during(beat, 1.7, 4.2) * quick(26.0));
+            turn(FarArm, 0.4 * during(beat, 1.7, 4.2) * quick(26.0));
         }
         6 => {
-            turn(Jaw, 0.2 * on * quick(11.0).max(0.0));
-            turn(Neck, -0.09 * on);
-            turn(Tail, 0.1 * on * quick(5.0));
-            turn(Whip, 0.17 * on * (beat * 5.0 - 0.9).sin());
-            turn(Hand, 0.24 * on * quick(9.0));
+            // Snip, snip, snip.
+            let trims = during(beat, 0.0, 2.8);
+            turn(Hand, (-0.24 + 0.36 * quick(7.5)) * trims);
+            turn(FarArm, -0.3 * trims * quick(7.5));
+            turn(Neck, 0.06 * trims);
+            turn(Skull, 0.12 * trims * quick(3.7));
         }
         7 => {
-            // All the way down, for a better look.
-            let down = during(beat, 0.0, 4.2);
-            turn(Neck, 0.3 * down);
-            turn(Skull, -0.32 * down + 0.05 * quick(3.0) * down);
-            turn(Whip, 0.24 * on * quick(8.0));
-        }
-        _ => {
             let roar = during(beat, 0.0, 1.5);
             turn(Neck, -0.14 * roar);
             turn(Skull, -0.1 * roar);
             turn(Jaw, (0.24 + 0.03 * quick(40.0)) * roar);
             off += vec2(quick(47.0), quick(39.0)) * 2.4 * roar;
-            // Then it claps, as far as it can.
-            let claps = during(beat, 2.0, 4.0);
-            turn(Hand, 0.42 * claps * quick(15.0));
-            turn(FarArm, -0.34 * claps * quick(15.0));
+            turn(Whip, 0.2 * on * quick(6.0));
+        }
+        _ => {
+            // Up goes one foot, and down; and then it comes for a closer look.
+            turn(Arm, -0.3 * during(beat, 0.0, 0.95));
+            if beat > 0.95 && beat < 1.5 {
+                off.y = -10.0 * (1.0 - (beat - 0.95) / 0.55) * (beat * 40.0).sin().abs();
+            }
+            let down = during(beat, 1.4, 5.4);
+            turn(Neck, 0.34 * down);
+            turn(Skull, -0.3 * down + 0.05 * quick(3.0) * down);
+            turn(Whip, 0.24 * on * quick(5.0));
         }
     }
     (pose, off)
@@ -237,33 +245,10 @@ pub fn scene(ink: &mut Ink, page: &Page) {
     );
 
     let (pose, off) = acts(hall, age - MOVING);
-    // A small animal stands on a box, so as to be seen.
-    let ground = if skeleton.size < 0.9 {
-        let top = GROUND.y - 74.0;
-        ink.rect(GROUND.x - 300.0, top, 600.0, 76.0, INK);
-        ink.rect(
-            GROUND.x - 296.0,
-            top + 4.0,
-            592.0,
-            72.0,
-            mix(room.tiles.0, INK, 0.3),
-        );
-        ink.rect(GROUND.x - 296.0, top + 4.0, 592.0, 6.0, CREAM);
-        for k in 0..9 {
-            star(
-                ink,
-                vec2(GROUND.x - 256.0 + 64.0 * k as f32, top + 42.0),
-                19.0,
-                8,
-                0.0,
-                room.tiles.1,
-            );
-        }
-        vec2(GROUND.x, top + 4.0)
-    } else {
-        GROUND
-    };
-    let at = ground + off;
+    let at = GROUND + off;
+    // She is a metre tall, whatever stands beside her.
+    let tall = skeleton.metre / TALL;
+    let beside = GROUND + vec2(-skeleton.beside, 2.0);
     let painted = age > PAINTED;
     skeleton.draw(
         ink,
@@ -309,12 +294,12 @@ pub fn scene(ink: &mut Ink, page: &Page) {
     } else if (age - MOVING) % TURN > 4.6 && age > MOVING {
         Gaze::Glad
     } else {
-        Gaze::At(BONNY - vec2(0.0, 60.0))
+        Gaze::At(beside - vec2(0.0, skeleton.metre * 0.7))
     };
     skeleton.draw_eye(ink, at, skeleton.size, &pose, gaze);
 
     let turn = (age - MOVING) % TURN;
-    let roars = hall == 8 && age > MOVING && turn < 1.4;
+    let roars = hall == 7 && age > MOVING && turn < 1.4;
     let (doing, mood) = if roars {
         (Doing::Falling, Mood::Shock)
     } else if age > BUILT {
@@ -331,16 +316,25 @@ pub fn scene(ink: &mut Ink, page: &Page) {
         squash: 1.0,
         lit: true,
     };
-    bonny.draw(ink, BONNY, 1.9);
+    // The smaller she is beside it, the more light she needs to be found.
+    let glow = 74.0 / skeleton.metre;
+    if glow > 1.0 {
+        let middle = beside - vec2(0.0, skeleton.metre * 0.5);
+        ink.circle(middle, 58.0, fade(TEAL, 0.13));
+        ink.circle(middle, 38.0, fade(GOLD, 0.24));
+    }
+    bonny.draw(ink, beside, tall);
     flags(ink, vec2(-20.0, -6.0), vec2(296.0, 4.0), 24.0, 38.0, time);
     flags(ink, vec2(984.0, 4.0), vec2(1_300.0, -6.0), 24.0, 38.0, time);
 }
 
 /// The name, the fact and what to press.
 pub fn words(ink: &mut Ink, letters: &Lettering, page: &Page) {
-    let dinosaur = &DINOSAURS[page.hall - 1];
+    let dinosaur = &dinosaurs(MUSEUM)[page.hall - 1];
     let name = dinosaur.name.to_uppercase();
-    let style = Style::new(58.0, CREAM)
+    // The longest names are smaller, to fit between the flags.
+    let size = if name.len() > 14 { 50.0 } else { 58.0 };
+    let style = Style::new(size, CREAM)
         .weight(0.21)
         .spread(0.05)
         .centred()
@@ -372,6 +366,10 @@ pub fn words(ink: &mut Ink, letters: &Lettering, page: &Page) {
     {
         letters.write(ink, line, vec2(34.0, SHEET + 21.0 + 32.0 * k as f32), &text);
     }
+    let size = Style::new(16.0, TEAL).weight(0.19).spread(0.05).light();
+    let metres = BREEDS[page.hall - 1].metres;
+    let line = format!("{metres} METRES FROM SNOUT TO TAIL TIP. BONNY IS 1 METRE TALL.");
+    letters.write(ink, &line, vec2(34.0, SHEET + 90.0), &size);
     let points = Style::new(30.0, GOLD).weight(0.2).right().light();
     letters.write(
         ink,
@@ -406,5 +404,5 @@ pub fn words(ink: &mut Ink, letters: &Lettering, page: &Page) {
 pub fn thumps(hall: usize, before: f32, now: f32) -> bool {
     let at = MOVING + 0.98;
     let turn = |t: f32| ((t - at) / TURN).floor();
-    hall == 5 && now > at && turn(now) > turn(before).max(-1.0)
+    hall == 8 && now > at && turn(now) > turn(before).max(-1.0)
 }
