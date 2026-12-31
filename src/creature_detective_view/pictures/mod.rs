@@ -3,9 +3,15 @@
 //! for what to draw with.
 
 mod birds;
+mod cats;
+mod diggers;
 mod fish;
+mod grazers;
+mod hunters;
 pub mod kit;
 mod mammals;
+mod oddities;
+mod primates;
 mod reptiles;
 mod small;
 mod stranger;
@@ -36,6 +42,12 @@ pub type Picture = (&'static str, Draw, Color);
 /// One table for each file of portraits.
 const GROUPS: &[&[Picture]] = &[
     mammals::PICTURES,
+    cats::PICTURES,
+    primates::PICTURES,
+    hunters::PICTURES,
+    grazers::PICTURES,
+    diggers::PICTURES,
+    oddities::PICTURES,
     birds::PICTURES,
     reptiles::PICTURES,
     fish::PICTURES,
