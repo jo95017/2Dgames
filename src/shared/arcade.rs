@@ -89,6 +89,12 @@ pub trait Act: Sized {
     }
 
     fn draw_extra(_ink: &mut Ink, _letters: &Lettering, _props: &Self::Props, _time: f32) {}
+
+    /// Another name for `--screen`, which shows a sheet of the game's pictures to whoever
+    /// draws them. No menu leads to it.
+    const SHEET: Option<&'static str> = None;
+
+    fn draw_sheet(_ink: &mut Ink, _letters: &Lettering, _props: &Self::Props, _time: f32) {}
 }
 
 enum Screen {
@@ -107,6 +113,7 @@ enum Screen {
         age: f32,
     },
     Icon,
+    Sheet,
 }
 
 pub struct Shell<A: Act> {
@@ -192,10 +199,12 @@ impl<A: Act> Shell<A> {
             "lost" => shell.rehearse(A::give_up),
             "icon" => Screen::Icon,
             "extra" if A::EXTRA.is_some() => Screen::Extra,
+            other if Some(other) == A::SHEET => Screen::Sheet,
             other => {
                 return Err(format!(
-                    "--screen {other}: choose from title, scores, play, pause, won, lost, icon{}",
-                    if A::EXTRA.is_some() { ", extra" } else { "" }
+                    "--screen {other}: choose from title, scores, play, pause, won, lost, icon{}{}",
+                    if A::EXTRA.is_some() { ", extra" } else { "" },
+                    A::SHEET.map(|name| format!(", {name}")).unwrap_or_default()
                 ));
             }
         };
@@ -238,6 +247,7 @@ impl<A: Act> Shell<A> {
             Screen::End { .. } if self.act.is_won() => "won",
             Screen::End { .. } => "lost",
             Screen::Icon => "icon",
+            Screen::Sheet => A::SHEET.unwrap_or_default(),
         }
     }
 
@@ -309,7 +319,7 @@ impl<A: Act> Shell<A> {
             }
             Screen::Pause { item } => self.answer_pause(keys, item, pointed),
             Screen::End { .. } => self.answer_end(keys, dt),
-            Screen::Icon => {}
+            Screen::Icon | Screen::Sheet => {}
         }
         Wish::Nothing
     }
@@ -499,6 +509,7 @@ impl<A: Act> run::Show for Shell<A> {
             Screen::Play | Screen::Pause { .. } => self.act.draw_scene(ink, letters, props),
             Screen::End { age, .. } => self.act.draw_end(ink, letters, props, age),
             Screen::Icon => A::draw_icon(ink, letters, props),
+            Screen::Sheet => A::draw_sheet(ink, letters, props, self.time),
         }
     }
 

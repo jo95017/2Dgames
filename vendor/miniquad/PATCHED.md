@@ -12,7 +12,7 @@ Changes to `src/native/linux_wayland.rs`:
 - Two tests of the timer, which run only on Linux.
 
 A setting is also added, `macos_background` in `src/conf.rs`, which `src/native/macos.rs` obeys:
-the window opens behind the others and does not take the keyboard. Captures use it.
+the window is invisible, stays behind the others and does not take the keyboard. Captures use it.
 
 The files that only the web, Android and the examples need are left out, with the dependencies
 of the examples.

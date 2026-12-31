@@ -20,6 +20,7 @@ Pi 5. They are native programs, not browser games.
 | **Robot Orders**: write a list of orders, press go, and see if the robot gets to its charger | Released |
 | **Tile Palace**: slide the tiles to mend a vain queen's broken pictures, and see them come to life | Built, not released |
 | **Moon Cheese**: drift among huge lumps of cheese, break them up and scoop the crumbs | Built, not released |
+| **Creature Detective**: work out the secret animal from 155 by asking good questions | Built, not released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
@@ -70,7 +71,8 @@ cargo run --release --bin storm-petrel -- --help
 
 Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`,
 `brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard`, `castle-cannon`,
-`legion-bridge`, `river-hop`, `robot-orders`, `tile-palace` or `moon-cheese`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
+`legion-bridge`, `river-hop`, `robot-orders`, `tile-palace`, `moon-cheese` or
+`creature-detective`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
 player of 6 or 7. P or Esc pauses, M mutes and F11 fills the screen, except where a game
 below says otherwise.
 
@@ -342,6 +344,33 @@ their own. Break up the lumps and scoop up the crumbs.
 - **The Baron:** from skill 2 a cat in a flying saucer crosses the sky and throws balls of wool. Its
   aim gets better with the skill. A cracker sends it home.
 - **A dark edge** means that something can hurt, and a pale one that it cannot.
+
+### Creature Detective
+
+Mortimer Droop, a rumpled dog, has a wall of suspects and a silly mystery. Ask questions until only
+one animal is left, through eight cases.
+
+| Key | Action |
+|---|---|
+| Arrows, or W, A, S and D | Move round the wall and the questions |
+| Enter or Space | Ask the question, or choose the animal |
+| G | "I know!": then choose the animal to name |
+| Mouse | Point and click, for everything |
+
+- **Questions:** each case has a list to choose from, and allows only so many. Every case can be
+  solved for certain with fewer. Those left over are points.
+- **Guessing:** name an animal at any time. A wrong guess uses up a question and halves the points
+  for the case.
+- **Running out** costs a magnifying glass. The game ends when none of the three is left.
+- **Swapped cases:** in cases 3 and 6 you think of an animal and Droop asks. If an answer does not
+  agree with the books he says which, and nothing is lost.
+- **Skills:** the wall has 12 animals at skill 1 and 40 at skill 5. Skills 1 and 2 use everyday
+  names, for a common northern European kind where there is one. From skill 3 they are species. At
+  skills 4 and 5 you turn over the animals that do not fit.
+- **The facts** come from Wikipedia. The article and the revision read are beside each answer in
+  `src/creature_detective/facts/answers.tsv`. Some answers are unclear, and such a question is not
+  asked with that animal on the wall. To add an animal, add its lines to the tables there and draw
+  its portrait in `src/creature_detective_view/pictures/`.
 
 ### Checking pictures and speed
 

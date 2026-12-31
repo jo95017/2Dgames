@@ -1430,6 +1430,9 @@ where
     }
 
     if conf.platform.macos_background {
+        // Behind the others it would still show wherever nothing covers it.
+        let () = msg_send![window, setAlphaValue: 0.0f64];
+        let () = msg_send![window, setIgnoresMouseEvents: YES];
         let () = msg_send![window, orderBack: nil];
     } else {
         msg_send_![window, orderFront: nil];

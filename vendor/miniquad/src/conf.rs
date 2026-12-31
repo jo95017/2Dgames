@@ -182,8 +182,8 @@ pub struct Platform {
     /// Set this to false if your app does its own panic_hook setup to avoid conflicts.
     pub android_panic_hook: bool,
 
-    /// On macOS, opens the window behind the others, with no icon in the Dock, and leaves the
-    /// keyboard with the program that has it.
+    /// On macOS, opens an invisible window behind the others, with no icon in the Dock, and
+    /// leaves the keyboard with the program that has it.
     pub macos_background: bool,
 }
 

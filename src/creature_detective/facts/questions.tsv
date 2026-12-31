@@ -1,0 +1,58 @@
+# key	from skill	question	what it means
+backbone	2	Does it have a backbone?	a vertebrate
+feathers	1	Does it have feathers?	a bird
+beak	1	Does it have a beak or bill?	the article (or its group's) calls some mouthpart a beak or bill; turtles, octopuses and squid count
+legs	1	Does it have legs?	an adult has legs; flippers, fins, arms, tentacles and tube feet do not count
+many_legs	1	Does it have more than four legs?	as above, more than four (claws count as legs where the article counts them)
+hooves	1	Does it have hooves?	hooves of any kind, including an elephant's or rhino's if the article calls them hooves
+horns	1	Does it ever grow horns or antlers?	either sex; horn-like ossicones count; tusks and beetle jaws do not
+tusks	2	Does it ever grow tusks?	either sex; teeth that the article calls tusks
+shell	1	Does it have a shell it never sheds?	one that can be seen on the outside; the outer skeleton that insects and crabs moult does not count
+spines	1	Is it covered in spines or quills?	over much of its body
+tonne	2	Does a big one weigh more than a small car?	over 1,000 kg is usual for the larger sex
+heavy	1	Does a big one weigh more than a big person?	over 100 kg is usual for the larger sex
+long	1	Is a big one longer than a grown-up is tall?	over 1.8 m, tail and all
+tiny	1	Is it small enough to sit in a matchbox?	an adult's body is 5 cm long or less
+flies	1	Can any of them fly by flapping their wings?	any normal adult form, so winged ants and aphids count; gliding does not
+venom	2	Does it make venom?	either sex, at any age; poison that must be eaten or touched does not count, stings of jellyfish do
+electric	2	Can it give an electric shock?	
+colour	2	Can it change its colour in minutes?	an adult
+grips	2	Can it hold on with its tail?	the article calls the tail prehensile, or says it grips or holds with it
+sea	1	Does it spend any of its life in the sea?	regularly, at any age, in or on the sea or feeding in it
+river	2	Does it spend any of its life in fresh water?	regularly, at any age, in or on rivers, lakes or ponds; drinking and crossing do not count
+queen	2	Does it live in a colony with a queen?	
+eats_animals	1	Does it eat any other animals?	as a regular part of what it eats, at any age after weaning; insects, worms, plankton animals and carrion count
+eats_plants	1	Does it eat any plants?	as a regular part of what it eats; fruit, seeds, nectar, seaweed and algae count
+blood	2	Does it feed on blood?	either sex
+eggs	1	Does it usually lay eggs?	the female lays eggs outside her body; eggs that hatch inside her do not count
+milk	2	Does the mother feed her babies milk?	a mammal's milk only
+pouch	2	Is there a pouch for its babies or eggs?	either parent
+larva	2	Does it start life as a larva, tadpole or caterpillar?	at any stage after the egg, the young is called one of these, a nymph not included
+britain	1	Does it live wild in Britain, or in the sea round it?	today; brought there by people and settled counts; a rare stray does not
+africa	1	Does it come from Africa?	native, on land, or in the sea round it
+asia	2	Does it come from Asia?	the same
+americas	2	Does it come from North or South America?	the same
+australia	2	Does it come from Australia?	the same, and not New Zealand or New Guinea
+reptile	2	Is it a reptile?	
+insect	2	Is it an insect?	
+primate	3	Is it a primate, like us?	
+cat	1	Is it one of the cats?	the family Felidae
+marsupial	3	Is it a marsupial?	
+arthropod	3	Is it an arthropod?	
+mollusc	3	Is it a mollusc?	
+cartilage	3	Is it a shark or a ray?	the cartilaginous fish
+gills	3	Does a grown-up breathe with gills?	
+honey	2	Does it make honey?	
+red	1	Is any of it bright red?	fur, feathers, skin, shell or scales that the article calls red, scarlet or crimson, on either sex of the usual adult; reddish-brown, chestnut and "red" only in the name do not count; inside the mouth does not count
+webbed	1	Does it have webbed feet?	partly webbed counts
+teeth	2	Does a grown-up have teeth?	real teeth in its jaws; beaks, baleen, radulas, and jaws of insects do not count
+always_water	1	Does it spend its whole life in water?	every stage; those that come out onto land or ice, or fly, do not
+filter	3	Does it eat by straining tiny food out of water?	as its main way
+female_horns	3	Do the females grow horns or antlers?	horn-like ossicones count
+climbs	1	Is it good at climbing trees?	an adult, as an ordinary thing to do; perching by flying up does not count
+cud	3	Is it a cud-chewer, like a cow?	ruminants and camels; animals that only re-chew now and then are unclear
+tail	1	Does it have a tail that you can see?	an adult; for fish, whales, lobsters and scorpions too; stumps that are hidden do not count
+parents	2	Does a parent look after the babies?	after they hatch or are born: feeding, guarding, carrying or teaching; workers in a colony do count
+pincers	2	Does it have pincers?	crab's, lobster's or scorpion's claws, large or small; jaws do not count
+ruler	2	Is it longer than a school ruler?	over 30 cm from end to end
+murmur	2	Does it swirl through the sky in flocks called murmurations?	starlings
