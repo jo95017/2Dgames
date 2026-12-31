@@ -35,7 +35,11 @@ pub const PICTURES: &[(&str, Draw, Color)] = &[
     ("giraffe", mammals::giraffe, SAPPHIRE),
     ("African bush elephant", mammals::african_elephant, EMERALD),
     ("European hedgehog", mammals::hedgehog, EMERALD),
-    ("common bottlenose dolphin", mammals::bottlenose_dolphin, INDIGO),
+    (
+        "common bottlenose dolphin",
+        mammals::bottlenose_dolphin,
+        INDIGO,
+    ),
     ("common pipistrelle", mammals::pipistrelle, AMETHYST),
     ("red kangaroo", mammals::red_kangaroo, TEAL),
     ("giant panda", mammals::giant_panda, GARNET),
@@ -48,7 +52,11 @@ pub const PICTURES: &[(&str, Draw, Color)] = &[
     ("Aldabra giant tortoise", reptiles::aldabra_tortoise, TEAL),
     ("common frog", reptiles::common_frog, INDIGO),
     ("great white shark", fish::great_white, INDIGO),
-    ("long-snouted seahorse", fish::long_snouted_seahorse, SAPPHIRE),
+    (
+        "long-snouted seahorse",
+        fish::long_snouted_seahorse,
+        SAPPHIRE,
+    ),
     ("western honey bee", small::honey_bee, EMERALD),
     ("red admiral", small::red_admiral, TEAL),
     ("giant house spider", small::giant_house_spider, INDIGO),
@@ -69,8 +77,20 @@ pub struct Portrait {
 }
 
 impl Portrait {
-    /// `wide` is the side of its square in the picture, in canvas units.
+    /// `wide` is the side of its square in the picture, in canvas units. A drawing with too
+    /// many corners for that size is made again, a little more simply.
     pub fn new(animal: usize, wide: f32) -> Self {
+        let mut coarse = 1.0;
+        loop {
+            let portrait = Self::drawn(animal, wide, coarse);
+            if portrait.corners() <= most_corners(wide) || coarse > 2.0 {
+                return portrait;
+            }
+            coarse *= 1.12;
+        }
+    }
+
+    fn drawn(animal: usize, wide: f32, coarse: f32) -> Self {
         let mut eyes = Vec::new();
         let animal = &facts::animals()[animal];
         let drawn = PICTURES.iter().find(|(name, ..)| *name == animal.species);
@@ -80,6 +100,7 @@ impl Portrait {
                 eyes: &mut eyes,
                 place: Place::new(Vec2::splat(wide / 2.0))
                     .scaled(wide / 2.0 / HALF, wide / 2.0 / HALF),
+                coarse,
             };
             match drawn {
                 Some((_, draw, paper)) => {
@@ -121,11 +142,25 @@ impl Portrait {
     }
 }
 
+/// How many corners a portrait may have at a size. There can be 40 of the smallest at once.
+pub fn most_corners(wide: f32) -> usize {
+    match wide {
+        wide if wide < 85.0 => 310,
+        wide if wide < 100.0 => 400,
+        wide if wide < 130.0 => 950,
+        wide if wide < 160.0 => 1_250,
+        wide if wide < 200.0 => 1_000,
+        _ => 1_500,
+    }
+}
+
 /// Coloured paper with a pool of lamplight on it.
 fn backdrop(p: &mut Sketch, paper: Color) {
     let square = |s: f32| [(-s, -s), (s, -s), (s, s), (-s, s)];
     p.chip(&square(HALF + 4.0), paper);
-    p.dot((0.0, 4.0), 92.0, 92.0, mix(paper, LAMP.sun, 0.09));
+    if p.scale() > 0.5 {
+        p.dot((0.0, 4.0), 92.0, 92.0, mix(paper, LAMP.sun, 0.09));
+    }
     p.dot((-6.0, 12.0), 70.0, 70.0, mix(paper, LAMP.sun, 0.2));
 }
 

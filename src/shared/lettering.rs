@@ -42,8 +42,9 @@ pub struct Style {
     pub narrow: f32,
     pub colour: Color,
     pub align: Align,
-    /// Whether curves have half as many pieces, which is enough for small print.
-    pub light: bool,
+    /// How few pieces curves have: 0 for most, 1 for half as many, which is enough for small
+    /// print, and 2 for corners cut straight across, for a great deal of small print.
+    pub light: usize,
 }
 
 impl Style {
@@ -55,15 +56,16 @@ impl Style {
             narrow: 1.0,
             colour,
             align: Align::Left,
-            light: false,
+            light: 0,
         }
     }
 
     pub fn light(self) -> Self {
-        Self {
-            light: true,
-            ..self
-        }
+        Self { light: 1, ..self }
+    }
+
+    pub fn lightest(self) -> Self {
+        Self { light: 2, ..self }
     }
 
     pub fn weight(self, weight: f32) -> Self {
@@ -95,9 +97,8 @@ impl Style {
 
 /// The alphabet, with its corners already rounded.
 pub struct Lettering {
-    glyphs: Vec<Option<Glyph>>,
-    /// The same with fewer pieces to each curve.
-    light: Vec<Option<Glyph>>,
+    /// The whole of it three times, with fewer and fewer pieces to each curve.
+    glyphs: [Vec<Option<Glyph>>; 3],
 }
 
 impl Default for Lettering {
@@ -109,25 +110,23 @@ impl Default for Lettering {
 impl Lettering {
     pub fn new() -> Self {
         Self {
-            glyphs: alphabet(6),
-            light: alphabet(3),
+            glyphs: [6, 3, 1].map(alphabet),
         }
     }
 
     /// Small letters become capitals. Unknown characters become spaces.
-    fn glyph(&self, letter: char, light: bool) -> Option<&Glyph> {
+    fn glyph(&self, letter: char, light: usize) -> Option<&Glyph> {
         let code = match letter {
             // Kept where ASCII has signs that no game writes.
             '×' => '*',
             '÷' => '%',
             letter => letter.to_ascii_uppercase(),
         } as usize;
-        let glyphs = if light { &self.light } else { &self.glyphs };
-        glyphs.get(code)?.as_ref()
+        self.glyphs[light.min(2)].get(code)?.as_ref()
     }
 
     fn advance(&self, letter: char, style: &Style) -> f32 {
-        let width = self.glyph(letter, false).map_or(2.6, |glyph| glyph.width);
+        let width = self.glyph(letter, 0).map_or(2.6, |glyph| glyph.width);
         style.size * ((width / TALL + style.weight * 0.5 + 0.14) * style.narrow + style.spread)
     }
 

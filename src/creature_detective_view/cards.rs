@@ -22,7 +22,10 @@ pub fn sheet(ink: &mut Ink, letters: &Lettering, album: &Album, time: f32) {
         let Some(animal) = facts::animals().iter().position(|a| a.species == *species) else {
             continue;
         };
-        let at = vec2(94.0 + 182.0 * (k % ACROSS) as f32, 82.0 + 179.0 * (k / ACROSS) as f32);
+        let at = vec2(
+            94.0 + 182.0 * (k % ACROSS) as f32,
+            82.0 + 179.0 * (k / ACROSS) as f32,
+        );
         let gaze = Gaze {
             temper: Temper::Itself,
             towards: at,

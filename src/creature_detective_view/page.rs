@@ -58,19 +58,51 @@ impl Page<'_> {
             time,
         };
         droop(ink, vec2(1_106.0, 640.0), 1.42, &dog);
-        let foot = |ink: &mut Ink, y: f32, tall: f32, colour| ink.rect(880.0, y, 420.0, tall, colour);
+        let foot =
+            |ink: &mut Ink, y: f32, tall: f32, colour| ink.rect(880.0, y, 420.0, tall, colour);
         foot(ink, 640.0, 90.0, hex(0x8c4438));
         foot(ink, 634.0, 7.0, mix(hex(0x8c4438), GOLD, 0.45));
-        wren(ink, vec2(1_212.0, 640.0), 1.4, feel, vec2(300.0, 330.0), time);
+        wren(
+            ink,
+            vec2(1_212.0, 640.0),
+            1.4,
+            feel,
+            vec2(300.0, 330.0),
+            time,
+        );
 
         // The file, which lands on the desk.
         let drop = 30.0 * (1.0 - age * 6.0).max(0.0);
         let paper = |ink: &mut Ink, grow: f32, colour| {
-            ink.convex(&[vec2(24.0 - grow, 100.0 - drop), vec2(898.0 + grow, 92.0 - drop), vec2(904.0 + grow, 712.0), vec2(20.0 - grow, 716.0)], colour);
+            ink.convex(
+                &[
+                    vec2(24.0 - grow, 100.0 - drop),
+                    vec2(898.0 + grow, 92.0 - drop),
+                    vec2(904.0 + grow, 712.0),
+                    vec2(20.0 - grow, 716.0),
+                ],
+                colour,
+            );
         };
         paper(ink, 0.0, hex(0xc88c48));
-        ink.convex(&[vec2(60.0, 82.0 - drop), vec2(300.0, 80.0 - drop), vec2(322.0, 104.0 - drop), vec2(40.0, 104.0 - drop)], hex(0xc88c48));
-        ink.convex(&[vec2(34.0, 112.0 - drop), vec2(888.0, 106.0 - drop), vec2(892.0, 704.0), vec2(30.0, 706.0)], CREAM);
+        ink.convex(
+            &[
+                vec2(60.0, 82.0 - drop),
+                vec2(300.0, 80.0 - drop),
+                vec2(322.0, 104.0 - drop),
+                vec2(40.0, 104.0 - drop),
+            ],
+            hex(0xc88c48),
+        );
+        ink.convex(
+            &[
+                vec2(34.0, 112.0 - drop),
+                vec2(888.0, 106.0 - drop),
+                vec2(892.0, 704.0),
+                vec2(30.0, 706.0),
+            ],
+            CREAM,
+        );
 
         let title = match (world.phase, solved) {
             (Phase::Told, true) => "GOT IT!",
@@ -81,8 +113,20 @@ impl Page<'_> {
         let style = Style::new(60.0, if solved { GOLD } else { hex(0xff8c9c) }).weight(0.21);
         raised(ink, letters, title, vec2(36.0, 14.0), &style, DARK);
 
-        let temper = if told && !solved { Temper::Itself } else { Temper::Glad };
-        framed(ink, self.album, animal, vec2(268.0, 344.0 - drop), LARGE, -0.018, &gaze(temper, self.pointer, time));
+        let temper = if told && !solved {
+            Temper::Itself
+        } else {
+            Temper::Glad
+        };
+        framed(
+            ink,
+            self.album,
+            animal,
+            vec2(268.0, 344.0 - drop),
+            LARGE,
+            -0.018,
+            &gaze(temper, self.pointer, time),
+        );
 
         let left = 512.0;
         let most = 360.0;
@@ -140,11 +184,20 @@ impl Page<'_> {
         let middle = vec2(158.0, 634.0);
         let half = vec2(letters.width(word, &style) / 2.0 + 18.0, size / 2.0 + 14.0);
         let tilt = |x: f32, y: f32| middle + vec2(x, y - x * 0.05) * half;
-        let edge = [tilt(-1.0, -1.0), tilt(1.0, -1.0), tilt(1.0, 1.0), tilt(-1.0, 1.0)];
+        let edge = [
+            tilt(-1.0, -1.0),
+            tilt(1.0, -1.0),
+            tilt(1.0, 1.0),
+            tilt(-1.0, 1.0),
+        ];
         ink.stroke(&edge, 5.0, colour, true);
         letters.write(ink, word, middle - vec2(0.0, size / 2.0), &style);
         let asked = world.asked.len() + world.unsure.len();
-        let asked = if asked == 1 { "1 QUESTION".to_owned() } else { format!("{asked} QUESTIONS") };
+        let asked = if asked == 1 {
+            "1 QUESTION".to_owned()
+        } else {
+            format!("{asked} QUESTIONS")
+        };
         let slips = match world.wrong {
             0 => "NO WRONG GUESSES".to_owned(),
             1 => "1 WRONG GUESS".to_owned(),
@@ -177,10 +230,26 @@ impl Page<'_> {
         if world.slips.is_empty() {
             if self.points > 0 {
                 let shown = (self.points as f32 * (self.age / 0.7).min(1.0)) as u32;
-                note(ink, letters, &format!("+{shown} POINTS"), at + vec2(most / 2.0, 34.0), 30.0, GOLD, NIGHT);
+                note(
+                    ink,
+                    letters,
+                    &format!("+{shown} POINTS"),
+                    at + vec2(most / 2.0, 34.0),
+                    30.0,
+                    GOLD,
+                    NIGHT,
+                );
             } else {
                 let style = hand(18.0, hex(0x5c38b0)).weight(0.19);
-                for (k, line) in letters.lines("EVERY ANSWER WAS TRUE. THE DETECTIVE HAS SOME READING TO DO", &style, most).iter().enumerate() {
+                for (k, line) in letters
+                    .lines(
+                        "EVERY ANSWER WAS TRUE. THE DETECTIVE HAS SOME READING TO DO",
+                        &style,
+                        most,
+                    )
+                    .iter()
+                    .enumerate()
+                {
                     letters.write(ink, line, at + vec2(0.0, 26.0 * k as f32), &style);
                 }
             }
@@ -199,12 +268,27 @@ impl Page<'_> {
             let truth = if said { "NO" } else { "YES" };
             let colour = if said { RUBY } else { JADE };
             mark(ink, vec2(at.x + most - 52.0, y - 14.0), 7.0, !said, colour);
-            letters.write(ink, truth, vec2(at.x + most - 38.0, y - 22.0), &hand(16.0, colour).weight(0.2));
+            letters.write(
+                ink,
+                truth,
+                vec2(at.x + most - 38.0, y - 22.0),
+                &hand(16.0, colour).weight(0.2),
+            );
             y += 6.0;
         }
         if world.slips.len() > SLIPS {
-            let more = format!("AND {} MORE. EVEN DETECTIVES LOOK THINGS UP", world.slips.len() - SLIPS);
-            fit(ink, letters, &more, vec2(at.x, y), &hand(15.0, hex(0x5c38b0)).light(), most);
+            let more = format!(
+                "AND {} MORE. EVEN DETECTIVES LOOK THINGS UP",
+                world.slips.len() - SLIPS
+            );
+            fit(
+                ink,
+                letters,
+                &more,
+                vec2(at.x, y),
+                &hand(15.0, hex(0x5c38b0)).light(),
+                most,
+            );
         }
     }
 }
@@ -218,6 +302,11 @@ fn stars(ink: &mut Ink, age: f32) {
         let way = Vec2::from_angle(-0.3 - 2.5 * chance(0)) * (260.0 + 420.0 * chance(1));
         let at = vec2(640.0, 560.0) + way * age + vec2(0.0, 330.0) * age * age;
         let colour = [GOLD, hex(0xff6470), hex(0x6cf0a0), hex(0x84c4ff), CREAM][k as usize % 5];
-        chip(ink, at, 9.0 + 9.0 * chance(2), fade(colour, (3.0 - age).min(1.0)));
+        chip(
+            ink,
+            at,
+            9.0 + 9.0 * chance(2),
+            fade(colour, (3.0 - age).min(1.0)),
+        );
     }
 }

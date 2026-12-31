@@ -12,4 +12,4 @@ pub mod pictures;
 mod screens;
 mod wall;
 
-pub use game::{CreatureDetective, Props, Spot, Suspect};
+pub use game::{CreatureDetective, Props, Spot};

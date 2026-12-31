@@ -91,6 +91,8 @@ pub struct Sketch<'a> {
     pub ink: &'a mut Ink,
     pub eyes: &'a mut Vec<Eye>,
     pub place: Place,
+    /// 1, or more for a drawing that must do with fewer corners than it would like.
+    pub coarse: f32,
 }
 
 pub type P = (f32, f32);
@@ -132,6 +134,29 @@ fn smooth(points: &[Vec2], closed: bool, pieces: impl Fn(f32) -> usize) -> Vec<V
     curve
 }
 
+/// Leaves out the points of an outline that would not be missed: those no further than this
+/// from the line between their neighbours.
+fn sparse(points: Vec<Vec2>, closed: bool, off: f32) -> Vec<Vec2> {
+    let count = points.len();
+    let mut kept: Vec<Vec2> = vec![points[0]];
+    for i in 1..count {
+        let last = kept[kept.len() - 1];
+        let next = match i + 1 {
+            next if next < count => points[next],
+            _ if closed => points[0],
+            _ => {
+                kept.push(points[i]);
+                break;
+            }
+        };
+        let along = (next - last).normalize_or_zero();
+        if (points[i] - last).perp_dot(along).abs() > off || along == Vec2::ZERO {
+            kept.push(points[i]);
+        }
+    }
+    if kept.len() < 3 { points } else { kept }
+}
+
 /// The right half of an outline, from top to bottom, made whole.
 pub fn whole(half: &[P]) -> Vec<P> {
     let mut points = half.to_vec();
@@ -146,9 +171,16 @@ impl Sketch<'_> {
         self.place.scale.y.abs()
     }
 
-    /// Whether something this long is large enough to be worth drawing.
+    /// Whether something this long is large enough to be worth drawing. A small portrait is
+    /// spared more, because it hangs among many. A coarse one is not: it may lose its shading,
+    /// but never a leg.
     pub fn shows(&self, long: f32) -> bool {
-        long * self.scale() > 2.6
+        long * self.scale() > if self.is_small() { 4.2 } else { 2.8 }
+    }
+
+    /// Whether this is one of a wall of small portraits, where a dozen hairs are only a blur.
+    pub fn is_small(&self) -> bool {
+        self.scale() < 0.5
     }
 
     pub fn tones(&self, colour: Color) -> Tones {
@@ -178,6 +210,7 @@ impl Sketch<'_> {
             },
             ink: self.ink,
             eyes: self.eyes,
+            coarse: self.coarse,
         });
     }
 
@@ -188,12 +221,18 @@ impl Sketch<'_> {
     }
 
     fn pieces(&self) -> impl Fn(f32) -> usize + use<> {
-        let scale = self.scale();
-        move |long| ((long * scale).sqrt() / 2.6).round().clamp(1.0, 5.0) as usize
+        let (scale, most) = (self.scale(), if self.is_small() { 1.0 } else { 3.0 });
+        move |long| ((long * scale).sqrt() / 2.8).round().clamp(1.0, most) as usize
     }
 
     fn outline(&self, points: &[P]) -> Vec<Vec2> {
-        smooth(&spots(points), true, self.pieces())
+        let curve = smooth(&spots(points), true, self.pieces());
+        sparse(curve, true, 0.9 * self.coarse / self.scale())
+    }
+
+    fn path(&self, points: &[P]) -> Vec<Vec2> {
+        let curve = smooth(&spots(points), false, self.pieces());
+        sparse(curve, false, self.coarse / self.scale())
     }
 
     /// A body, a head or any other solid with a soft outline through these points: its
@@ -221,31 +260,43 @@ impl Sketch<'_> {
             (high - low).max_element(),
             (high - low).min_element().min(long_cap(high - low)),
         );
-        if long > 11.0 {
+        let small = self.is_small();
+        // A coarse one is shaded as if it were smaller.
+        let long = long / self.coarse;
+        self.ink.hard = small;
+        if long > if small { 22.0 } else { 15.0 } {
             self.ink
                 .facet(&placed, -FROM, 0.4, thin * 0.34, tones.shade);
         }
-        if long > 70.0 {
+        if long > 125.0 {
             self.ink
                 .facet(&placed, -FROM, 0.18, thin * 0.13, tones.deep);
         }
-        if long > 34.0 {
+        if long > if small { 60.0 } else { 44.0 } {
             self.ink.facet(&placed, FROM, 0.24, thin * 0.2, tones.light);
         }
-        if long > 90.0 {
+        if long > 110.0 {
             self.ink.facet(&placed, FROM, 0.3, 2.6, tones.rim);
         }
+        self.ink.hard = false;
     }
 
     /// A flat marking with a soft outline.
     pub fn patch(&mut self, points: &[P], colour: Color) {
         let points = self.outline(points);
-        self.fill(&points, colour);
+        self.mark(&points, colour);
     }
 
     /// A flat marking with straight edges.
     pub fn chip(&mut self, points: &[P], colour: Color) {
-        self.fill(&spots(points), colour);
+        self.mark(&spots(points), colour);
+    }
+
+    /// A flat marking lies on something with a soft edge, and in a small picture has none.
+    fn mark(&mut self, points: &[Vec2], colour: Color) {
+        self.ink.hard = self.is_small();
+        self.fill(points, colour);
+        self.ink.hard = false;
     }
 
     fn fill(&mut self, points: &[Vec2], colour: Color) {
@@ -262,13 +313,16 @@ impl Sketch<'_> {
     }
 
     pub fn ball(&mut self, at: P, wide: f32, high: f32, colour: Color) {
-        self.pen()
-            .ball(vec2(at.0, at.1), vec2(wide, high), colour);
+        self.pen().ball(vec2(at.0, at.1), vec2(wide, high), colour);
     }
 
     /// A flat round spot.
     pub fn dot(&mut self, at: P, wide: f32, high: f32, colour: Color) {
-        self.pen().dot(vec2(at.0, at.1), vec2(wide, high), colour);
+        if self.shows(wide.max(high) * 2.0) {
+            self.ink.hard = self.is_small();
+            self.pen().dot(vec2(at.0, at.1), vec2(wide, high), colour);
+            self.ink.hard = false;
+        }
     }
 
     /// A soft line, as thick all along.
@@ -278,30 +332,26 @@ impl Sketch<'_> {
 
     /// A soft line that is thicker at one end.
     pub fn taper(&mut self, points: &[P], from: f32, to: f32, colour: Color) {
-        if !self.shows(from.max(to) * 3.5) {
+        if !self.shows(from.max(to) * if self.is_small() { 2.0 } else { 3.2 }) {
             return;
         }
-        let points = smooth(&spots(points), false, self.pieces());
+        let points = self.path(points);
         self.pen()
             .ribbon(&points, |t| from + (to - from) * t, colour);
     }
 
     /// A tail, a trunk, a neck or an arm: a soft line with a lit side and a round end.
     pub fn tube(&mut self, points: &[P], from: f32, to: f32, colour: Color) {
-        let line = smooth(&spots(points), false, self.pieces());
+        let line = self.path(points);
         let wide = move |t: f32| from + (to - from) * t;
         let tones = self.tones(colour);
-        for (end, size) in [(line[0], from), (line[line.len() - 1], to)] {
-            if size * self.scale() > 3.0 {
-                self.dot(
-                    (end.x, end.y),
-                    size / 2.0,
-                    size / 2.0,
-                    mix(tones.base, tones.shade, 0.5),
-                );
-            }
+        // Its other end is always inside something.
+        if to * self.scale() > if self.is_small() { 8.0 } else { 6.0 } {
+            let end = line[line.len() - 1];
+            let paint = mix(tones.base, tones.shade, 0.5);
+            self.dot((end.x, end.y), to / 2.0, to / 2.0, paint);
         }
-        if from.max(to) * self.scale() < 5.0 {
+        if from.max(to) * self.scale() < if self.is_small() { 9.0 } else { 5.0 } {
             self.pen()
                 .ribbon(&line, wide, mix(tones.base, tones.shade, 0.3));
             return;
@@ -313,19 +363,31 @@ impl Sketch<'_> {
             let near = |(i, at): (usize, &Vec2)| *at + way * wide(i as f32 / last) * share;
             line.iter().enumerate().map(near).collect()
         };
+        // In a small picture its inner edges are hard.
+        self.ink.hard = self.is_small();
         self.pen()
             .ribbon(&shifted(0.13), |t| wide(t) * 0.72, tones.base);
-        if from.max(to) * self.scale() > 12.0 {
+        if from.max(to) * self.scale() > 25.0 {
             // It starts as a point, so that a trunk grows out of a face.
             let lit = |t: f32| wide(t) * 0.28 * (t * 5.0).min(1.0);
             self.pen().ribbon(&shifted(0.31), lit, tones.light);
         }
+        self.ink.hard = false;
     }
 
     /// A length of arm or leg, round at both ends.
     pub fn limb(&mut self, from: P, to: P, start: f32, end: f32, colour: Color) {
+        if self.is_small() && start.max(end) * self.scale() < 3.6 {
+            self.taper(&[from, to], start * 2.0, end * 2.0, self.tones(colour).base);
+            return;
+        }
         let points = limb(vec2(from.0, from.1), vec2(to.0, to.1), start, end);
-        self.pen().bold(&points, colour);
+        let thick = start.max(end) * self.scale() > 14.0;
+        if thick {
+            self.pen().bold(&points, colour);
+        } else {
+            self.pen().form(&points, colour);
+        }
     }
 
     /// Points of fur, spines or feathers that stand out round an ellipse, from one angle to
@@ -348,8 +410,9 @@ impl Sketch<'_> {
             vec2(outer.0, outer.1),
         );
         // Small pictures have fewer, and broader.
-        let most = ((outer.max_element() * self.scale()).sqrt() * 3.4) as usize;
-        let thinned = count.min(most.max(7));
+        let most = ((outer.max_element() * self.scale()).sqrt()
+            * if self.is_small() { 1.9 } else { 2.7 }) as usize;
+        let thinned = count.min(most.max(6));
         let step = (to - from) / thinned as f32;
         let tones = self.tones(colour);
         let whole = (to - from - TAU).abs() < 0.01;
@@ -367,7 +430,9 @@ impl Sketch<'_> {
                 f if f > -0.75 => mix(tones.base, tones.shade, 0.6),
                 _ => tones.shade,
             };
+            self.ink.hard = self.is_small();
             self.pen().flat(&[a, tip, b], paint);
+            self.ink.hard = false;
         }
     }
 
@@ -493,13 +558,30 @@ pub fn draw_eye(ink: &mut Ink, card: &Place, eye: &Eye, gaze: &Gaze, salt: f32) 
         _ => {}
     }
     let ball = vec2(way.x * side, way.y);
-    orb(&mut pen, Vec2::ZERO, Vec2::splat(1.0 + 1.1 / size.max(4.0)), DARK);
+    orb(
+        &mut pen,
+        Vec2::ZERO,
+        Vec2::splat(1.0 + 1.1 / size.max(4.0)),
+        DARK,
+    );
     let glint = |pen: &mut Pen, at: Vec2, size: f32| {
-        orb(pen, at + vec2(-0.3 * side, 0.34), Vec2::splat(size), hex(0xffffff));
+        orb(
+            pen,
+            at + vec2(-0.3 * side, 0.34),
+            Vec2::splat(size),
+            hex(0xffffff),
+        );
     };
     if look.pupil == Pupil::Bead {
-        orb(&mut pen, ball * 0.22, Vec2::splat(0.74), look.iris);
-        orb(&mut pen, ball * 0.3 + vec2(-0.05, 0.02), Vec2::splat(0.58), DARK);
+        if size > 5.0 {
+            orb(&mut pen, ball * 0.22, Vec2::splat(0.74), look.iris);
+            orb(
+                &mut pen,
+                ball * 0.3 + vec2(-0.05, 0.02),
+                Vec2::splat(0.58),
+                DARK,
+            );
+        }
         glint(&mut pen, ball * 0.34, 0.3);
     } else {
         orb(&mut pen, Vec2::ZERO, Vec2::ONE, hex(0xfffaf0));
@@ -517,28 +599,41 @@ pub fn draw_eye(ink: &mut Ink, card: &Place, eye: &Eye, gaze: &Gaze, salt: f32) 
         // The top of the ball, cut off along a sloping edge.
         let edge = |x: f32| 1.0 - 2.0 * droop + frown * x;
         let bow = |x: f32| (1.14_f32.powi(2) - x * x).max(0.0).sqrt();
-        let mut lid: Vec<Vec2> = (0..=6)
-            .map(|k| 1.14 * -(k as f32 / 6.0 * PI).cos())
+        let steps = if size < 7.0 { 4 } else { 6 };
+        let mut lid: Vec<Vec2> = (0..=steps)
+            .map(|k| 1.14 * -(k as f32 / steps as f32 * PI).cos())
             .map(|x| vec2(x, bow(x).max(edge(x))))
             .collect();
         let (left, right) = (vec2(-1.12, edge(-1.12)), vec2(1.12, edge(1.12)));
         lid.extend([right, left]);
         pen.flat(&lid, look.lid);
-        pen.ribbon(&[left, right], |_| 0.17, mix(look.lid, DARK, 0.72));
+        if size > 7.0 {
+            pen.ribbon(&[left, right], |_| 0.17, mix(look.lid, DARK, 0.72));
+        }
     }
 }
 
 /// A round part of an eye, which needs more corners than its size would give it.
 fn orb(pen: &mut Pen, at: Vec2, radii: Vec2, colour: Color) {
+    let small = pen.place.scale.y.abs() < 7.0;
     let size = radii.max_element() * pen.place.scale.y.abs();
     if size < 0.7 {
         return;
     }
-    let count = (size.sqrt() * 3.6).clamp(6.0, 22.0) as usize;
+    let least = if !small {
+        7.0
+    } else if size < 1.6 {
+        4.0
+    } else {
+        5.0
+    };
+    let count = (size.sqrt() * if small { 2.9 } else { 3.6 }).clamp(least, 22.0) as usize;
     let round: Vec<Vec2> = (0..count)
         .map(|k| at + Vec2::from_angle(k as f32 / count as f32 * TAU) * radii)
         .collect();
+    pen.ink.hard = small && colour != DARK;
     pen.flat(&round, colour);
+    pen.ink.hard = false;
 }
 
 /// A soft shadow under something that stands.

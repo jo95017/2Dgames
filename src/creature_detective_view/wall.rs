@@ -30,7 +30,13 @@ const GRIDS: [(usize, usize, f32); 5] = [
 ];
 
 /// The heights of the row of a question and of its letters.
-const ROWS: [(f32, f32); 5] = [(43.0, 22.0), (37.0, 20.0), (33.0, 20.0), (28.0, 17.5), (26.5, 17.0)];
+const ROWS: [(f32, f32); 5] = [
+    (43.0, 22.0),
+    (37.0, 20.0),
+    (33.0, 20.0),
+    (28.0, 17.5),
+    (26.5, 17.0),
+];
 
 pub const LEFT: f32 = 6.0;
 pub const TOP: f32 = 48.0;
@@ -88,11 +94,18 @@ impl Wall {
     pub fn middle(&self, card: usize) -> Vec2 {
         let place = vec2((card % self.across) as f32, (card / self.across) as f32);
         let slack = self.cell.y - self.art - self.label - 8.0;
-        let stagger = if self.cell.y > 180.0 && card % 2 == 1 { slack * 0.42 } else { 0.0 };
+        let stagger = if self.cell.y > 180.0 && card % 2 == 1 {
+            slack * 0.42
+        } else {
+            0.0
+        };
         self.corner
             + vec2(13.0, 20.0)
             + place * self.cell
-            + vec2(self.cell.x / 2.0, slack * 0.3 + self.art / 2.0 + 4.0 + stagger)
+            + vec2(
+                self.cell.x / 2.0,
+                slack * 0.3 + self.art / 2.0 + 4.0 + stagger,
+            )
     }
 
     pub fn under(&self, at: Vec2) -> Option<usize> {
@@ -117,7 +130,11 @@ impl Wall {
     /// The portrait in the bottom row, or in the top one, that is nearest to a place across.
     pub fn nearest(&self, x: f32, bottom: bool) -> usize {
         let column = ((x - self.corner.x - 13.0) / self.cell.x).max(0.0) as usize;
-        let row = if bottom { self.count / self.across - 1 } else { 0 };
+        let row = if bottom {
+            self.count / self.across - 1
+        } else {
+            0
+        };
         row * self.across + column.min(self.across - 1)
     }
 
@@ -129,7 +146,11 @@ impl Wall {
             if let Some(last) = before.filter(|last| last / self.across == card / self.across) {
                 let (a, b) = (self.pin(last), self.pin(card));
                 let middle = (a + b) / 2.0 + vec2(0.0, 5.0);
-                ink.stroke(&[a, middle, b], 1.7, paint, false);
+                if self.across < 10 {
+                    ink.stroke(&[a, middle, b], 1.7, paint, false);
+                } else {
+                    ink.line(a, b, 1.7, paint);
+                }
             }
             before = Some(card);
         }
@@ -196,24 +217,47 @@ pub fn hang(ink: &mut Ink, letters: &Lettering, wall: &Wall, card: usize, hung: 
     };
     let edge = 4.0;
     let shadow = square(edge, edge + label).map(|at| at + vec2(4.0, 6.0) * (1.0 + hung.chosen));
+    ink.hard = true;
     ink.convex(&shadow, fade(DARK, 0.45));
+    ink.hard = false;
     if hung.chosen > 0.01 {
-        ink.convex(&square(edge + 5.0, edge + label + 5.0), fade(GOLD, hung.chosen));
+        ink.convex(
+            &square(edge + 5.0, edge + label + 5.0),
+            fade(GOLD, hung.chosen),
+        );
     }
     if down {
         back(ink, &place, &square(edge, edge + label), half);
     } else {
         ink.convex(&square(edge, edge + label), CREAM);
-        hung.portrait.show(ink, &place, (open > 0.3).then_some(&hung.gaze), hash(41, card as i64));
+        hung.portrait.show(
+            ink,
+            &place,
+            (open > 0.3).then_some(&hung.gaze),
+            hash(41, card as i64),
+        );
         if let Some(name) = hung.name.filter(|_| open > 0.5 && swing.abs() < 0.05) {
-            caption(ink, letters, wall, name, place.apply(vec2(0.0, -half - 3.0)));
+            caption(
+                ink,
+                letters,
+                wall,
+                name,
+                place.apply(vec2(0.0, -half - 3.0)),
+            );
         }
     }
     let head = [RUBY, GOLD, hex(0x28a8e0), hex(0x20b070)][card % 4];
     let head = if down { mix(head, DARK, 0.4) } else { head };
-    ink.circle(pin + vec2(1.4, 2.4), 4.6, fade(DARK, 0.5));
-    ink.circle(pin, 4.6, head);
-    ink.circle(pin - vec2(1.4, 1.6), 1.5, CREAM);
+    let round = |r: f32| -> [Vec2; 7] {
+        std::array::from_fn(|k| pin + Vec2::from_angle(k as f32 / 7.0 * std::f32::consts::TAU) * r)
+    };
+    ink.convex(&round(5.0), head);
+    ink.hard = true;
+    ink.convex(
+        &round(2.0).map(|at| at - vec2(1.4, 1.6)),
+        mix(head, CREAM, 0.8),
+    );
+    ink.hard = false;
 }
 
 /// Its back: brown card, a strip of tape each way, and nobody's business.
@@ -221,31 +265,55 @@ fn back(ink: &mut Ink, place: &Place, paper: &[Vec2; 4], half: f32) {
     let card: Color = hex(0x54304c);
     ink.convex(paper, card);
     let part = |points: [(f32, f32); 4]| points.map(|(x, y)| place.apply(vec2(x, y) * half));
-    ink.convex(&part([(-0.9, 0.9), (0.9, 0.9), (0.9, -0.9), (-0.9, -0.9)]), mix(card, NIGHT, 0.4));
+    ink.convex(
+        &part([(-0.9, 0.9), (0.9, 0.9), (0.9, -0.9), (-0.9, -0.9)]),
+        mix(card, NIGHT, 0.4),
+    );
     let mark = mix(card, CREAM, 0.17);
-    ink.convex(&part([(-0.5, 0.36), (-0.36, 0.5), (0.5, -0.36), (0.36, -0.5)]), mark);
-    ink.convex(&part([(-0.5, -0.36), (-0.36, -0.5), (0.5, 0.36), (0.36, 0.5)]), mark);
+    ink.convex(
+        &part([(-0.5, 0.36), (-0.36, 0.5), (0.5, -0.36), (0.36, -0.5)]),
+        mark,
+    );
+    ink.convex(
+        &part([(-0.5, -0.36), (-0.36, -0.5), (0.5, 0.36), (0.36, 0.5)]),
+        mark,
+    );
 }
 
 fn caption(ink: &mut Ink, letters: &Lettering, wall: &Wall, name: &str, at: Vec2) {
     let most = wall.art + 4.0;
     let style = |size: f32| {
-        Style::new(size, NIGHT).weight(0.19).narrow(0.84).light().centred()
+        Style::new(size, NIGHT)
+            .weight(0.19)
+            .narrow(0.84)
+            .lightest()
+            .centred()
     };
     let tall = wall.label;
     let one = style(tall * if wall.cell.y < 180.0 { 0.54 } else { 0.7 });
     let wide = letters.width(name, &one);
     if wide <= most * 1.18 {
         let one = one.narrow((0.84 * most / wide).min(0.84));
-        letters.write(ink, name, at + vec2(0.0, (tall + 4.0 - one.size) / 2.0), &one);
+        letters.write(
+            ink,
+            name,
+            at + vec2(0.0, (tall + 4.0 - one.size) / 2.0),
+            &one,
+        );
         return;
     }
     let two = style(tall * 0.38);
     let lines = letters.lines(name, &two.narrow(0.78), most);
+    let top = if lines.len() == 1 { tall * 0.28 } else { 0.5 };
     for (k, line) in lines.iter().take(2).enumerate() {
         let wide = letters.width(line, &two);
         let two = two.narrow((0.84 * most / wide).min(0.84));
-        letters.write(ink, line, at + vec2(0.0, 0.5 + k as f32 * (two.size + 3.4)), &two);
+        letters.write(
+            ink,
+            line,
+            at + vec2(0.0, top + k as f32 * (two.size + 3.4)),
+            &two,
+        );
     }
 }
 
@@ -265,10 +333,19 @@ pub fn framed(
     let half = portrait.wide / 2.0;
     let square = |edge: f32| {
         let far = half + edge / size;
-        [vec2(-far, far), vec2(far, far), vec2(far, -far), vec2(-far, -far)].map(|at| place.apply(at))
+        [
+            vec2(-far, far),
+            vec2(far, far),
+            vec2(far, -far),
+            vec2(-far, -far),
+        ]
+        .map(|at| place.apply(at))
     };
     let edge = 6.0 + wide * 0.018;
-    ink.convex(&square(edge + 2.0).map(|at| at + vec2(7.0, 10.0)), fade(DARK, 0.5));
+    ink.convex(
+        &square(edge + 2.0).map(|at| at + vec2(7.0, 10.0)),
+        fade(DARK, 0.5),
+    );
     ink.convex(&square(edge + 2.0), DARK);
     ink.convex(&square(edge), GOLD);
     ink.crescent(&square(edge), vec2(-0.6, -0.8), 1.0, 3.0, CREAM);

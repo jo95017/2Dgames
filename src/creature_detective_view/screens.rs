@@ -16,14 +16,21 @@ use crate::shared::random::hash;
 
 fn animal(species: &str) -> usize {
     let mut all = facts::animals().iter();
-    all.position(|animal| animal.species == species).unwrap_or(0)
+    all.position(|animal| animal.species == species)
+        .unwrap_or(0)
 }
 
 /// The great window, which is the wall.
 fn outside(ink: &mut Ink, props: &Props) {
     let print = props.nights.get_or_init(|| {
         Print::new(1.5, |ink| {
-            night(ink, vec2(-20.0, -20.0), vec2(1_320.0, 640.0), vec2(830.0, 236.0), 206.0);
+            night(
+                ink,
+                vec2(-20.0, -20.0),
+                vec2(1_320.0, 640.0),
+                vec2(830.0, 236.0),
+                206.0,
+            );
             window(ink, vec2(8.0, 8.0), vec2(1_264.0, 560.0), (5, 2));
         })
     });
@@ -33,10 +40,25 @@ fn outside(ink: &mut Ink, props: &Props) {
 struct Photo(&'static str, Vec2, f32, f32);
 
 /// Portraits that hang about the window.
-fn photos(ink: &mut Ink, props: &Props, photos: &[Photo], temper: Temper, watched: Vec2, time: f32) {
+fn photos(
+    ink: &mut Ink,
+    props: &Props,
+    photos: &[Photo],
+    temper: Temper,
+    watched: Vec2,
+    time: f32,
+) {
     for Photo(species, at, wide, tilt) in photos {
         let sway = 0.02 * (time * 1.3 + at.x).sin();
-        framed(ink, &props.album, animal(species), *at, *wide, tilt + sway, &gaze(temper, watched, time));
+        framed(
+            ink,
+            &props.album,
+            animal(species),
+            *at,
+            *wide,
+            tilt + sway,
+            &gaze(temper, watched, time),
+        );
         let pin = *at - vec2(0.0, wide / 2.0 + 4.0);
         ink.circle(pin + vec2(2.0, 3.0), 7.0, fade(DARK, 0.5));
         ink.circle(pin, 7.0, hex(0xf03058));
@@ -47,7 +69,10 @@ fn photos(ink: &mut Ink, props: &Props, photos: &[Photo], temper: Temper, watche
 pub fn title(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
     outside(ink, props);
     // Somebody strolls across the roofs, and is followed by every eye in the room.
-    let watched = vec2(640.0 + 560.0 * (time * 0.5).sin(), 300.0 + 90.0 * (time * 0.9).cos());
+    let watched = vec2(
+        640.0 + 560.0 * (time * 0.5).sin(),
+        300.0 + 90.0 * (time * 0.9).cos(),
+    );
     photos(
         ink,
         props,
@@ -77,15 +102,27 @@ pub fn title(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
         let style = Style::new(86.0, colour).weight(0.215).narrow(0.9);
         raised(ink, letters, text, vec2(54.0, y), &style, DARK);
     }
-    let style = Style::new(15.5, CREAM).weight(0.19).spread(0.05).narrow(0.92);
-    letters.write(ink, "SOMEBODY ON THAT WALL DID IT.", vec2(56.0, 250.0), &style);
+    let style = Style::new(15.5, CREAM)
+        .weight(0.19)
+        .spread(0.05)
+        .narrow(0.92);
+    letters.write(
+        ink,
+        "SOMEBODY ON THAT WALL DID IT.",
+        vec2(56.0, 250.0),
+        &style,
+    );
     letters.write(ink, "ASK A GOOD QUESTION.", vec2(56.0, 276.0), &style);
 }
 
 fn sheet(ink: &mut Ink, letters: &Lettering, lines: &[(&str, f32, f32, Color)]) {
     panel(ink, vec2(36.0, 40.0), vec2(507.0, 510.0), NIGHT);
     for &(text, y, size, colour) in lines {
-        let style = Style::new(size, colour).weight(0.19).spread(0.03).narrow(0.94).centred();
+        let style = Style::new(size, colour)
+            .weight(0.19)
+            .spread(0.03)
+            .narrow(0.94)
+            .centred();
         let wide = letters.width(text, &style);
         let style = style.narrow(0.94 * (455.0 / wide).min(1.0));
         raised(ink, letters, text, vec2(289.5, y), &style, pressed());
@@ -113,7 +150,14 @@ pub fn won(ink: &mut Ink, letters: &Lettering, props: &Props, world: &World, age
     };
     droop(ink, vec2(900.0, 566.0), 1.25, &dog);
     desk(ink, 562.0);
-    wren(ink, vec2(1_110.0, 582.0), 1.6, Feel::Glad, vec2(900.0, 300.0), age);
+    wren(
+        ink,
+        vec2(1_110.0, 582.0),
+        1.6,
+        Feel::Glad,
+        vec2(900.0, 300.0),
+        age,
+    );
     for (k, x) in [610.0, 654.0, 698.0].into_iter().enumerate() {
         glass(ink, vec2(x, 574.0), 15.0, (k as u32) < world.glasses);
     }
@@ -148,7 +192,14 @@ pub fn won(ink: &mut Ink, letters: &Lettering, props: &Props, world: &World, age
 /// The animals think it the funniest thing they ever saw.
 pub fn lost(ink: &mut Ink, letters: &Lettering, props: &Props, world: &World, age: f32) {
     outside(ink, props);
-    photos(ink, props, &CROWD, Temper::Glad, vec2(900.0, 400.0), age * 2.0);
+    photos(
+        ink,
+        props,
+        &CROWD,
+        Temper::Glad,
+        vec2(900.0, 400.0),
+        age * 2.0,
+    );
     let watched = vec2(800.0 + 200.0 * (age * 0.8).sin(), 420.0);
     let dog = Droop {
         feel: Feel::Stumped,
@@ -161,7 +212,14 @@ pub fn lost(ink: &mut Ink, letters: &Lettering, props: &Props, world: &World, ag
     for (k, x) in [610.0, 654.0, 698.0].into_iter().enumerate() {
         glass(ink, vec2(x, 574.0 + 4.0 * (k % 2) as f32), 15.0, false);
     }
-    wren(ink, vec2(1_110.0, 582.0), 1.6, Feel::Calm, vec2(900.0, 300.0), age);
+    wren(
+        ink,
+        vec2(1_110.0, 582.0),
+        1.6,
+        Feel::Calm,
+        vec2(900.0, 300.0),
+        age,
+    );
     let cases = format!("CASES CLOSED: {} OF {CASES}", world.number - 1);
     sheet(
         ink,
@@ -193,13 +251,25 @@ pub fn icon(ink: &mut Ink) {
     let at = vec2(736.0, 350.0);
     let fur = hex(0xb8683c);
     ink.line(at + vec2(80.0, 90.0), at + vec2(196.0, 222.0), 56.0, DARK);
-    ink.line(at + vec2(80.0, 90.0), at + vec2(192.0, 218.0), 40.0, hex(0xd81c4c));
+    ink.line(
+        at + vec2(80.0, 90.0),
+        at + vec2(192.0, 218.0),
+        40.0,
+        hex(0xd81c4c),
+    );
     ink.circle(at, 134.0, DARK);
     ink.circle(at, 126.0, GOLD);
     ink.circle(at, 106.0, mix(fur, hex(0x78c8f0), 0.25));
     let look = iris(hex(0x9c5c28), fur).droop(0.14).frown(-0.1);
     let stare = gaze(Temper::Itself, at + vec2(-60.0, 60.0), 1.0);
-    figure(ink, at, Vec2::ONE, &stare, |p| p.eye((0.0, 0.0), 84.0, 84.0, look));
-    let gleam = [vec2(-92.0, -20.0), vec2(-40.0, -84.0), vec2(-22.0, -76.0), vec2(-80.0, 4.0)];
+    figure(ink, at, Vec2::ONE, &stare, |p| {
+        p.eye((0.0, 0.0), 84.0, 84.0, look)
+    });
+    let gleam = [
+        vec2(-92.0, -20.0),
+        vec2(-40.0, -84.0),
+        vec2(-22.0, -76.0),
+        vec2(-80.0, 4.0),
+    ];
     ink.convex(&gleam.map(|point| at + point), fade(CREAM, 0.7));
 }
