@@ -15,6 +15,7 @@ use super::rooms::Watcher;
 use super::skeleton::{Gaze, HOME, Skeleton};
 use super::{sleepers, watchers};
 use crate::museum_night::{Armour, Bumper, HALL_NAMES, HALLS, PARTS, World};
+use crate::shared::carved::museum_night;
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::random::hash;
@@ -194,29 +195,14 @@ pub fn title(ink: &mut Ink, letters: &Lettering, stages: &Stages, all: &[Skeleto
         false,
     );
 
-    poster(
-        ink,
-        letters,
-        "MUSEUM",
-        vec2(54.0, 54.0),
-        large(100.0, CREAM),
-        PINK,
-    );
-    poster(
-        ink,
-        letters,
-        "NIGHT",
-        vec2(54.0, 176.0),
-        large(118.0, GOLD),
-        PINK,
-    );
+    museum_night(ink, "III", vec2(54.0, 50.0), 500.0, [CREAM, GOLD, PINK]);
     let line = Style::new(22.0, CREAM).weight(0.2).spread(0.06);
     let line = line.light();
-    letters.write(ink, "EVERYTHING HERE IS AWAKE.", vec2(56.0, 320.0), &line);
+    letters.write(ink, "EVERYTHING HERE IS AWAKE.", vec2(56.0, 276.0), &line);
     letters.write(
         ink,
         "SO IS BONNY.",
-        vec2(56.0, 350.0),
+        vec2(56.0, 308.0),
         &Style {
             colour: TEAL,
             ..line

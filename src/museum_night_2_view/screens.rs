@@ -12,6 +12,7 @@ use super::goose::Goose;
 use super::halls::{ALL, Paper};
 use super::kid::{Doing, Kid, beam};
 use crate::museum_night::{DINOSAURS, HALLS, World};
+use crate::shared::carved::museum_night;
 use crate::shared::ink::{Ink, Print, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::poster::{chip, panel, pressed, raised};
@@ -185,10 +186,13 @@ pub fn title(ink: &mut Ink, letters: &Lettering, stages: &Stages, time: f32) {
             .centred();
         letters.write(ink, "HONK!", spot(0.0, -7.0), &style);
     }
-    for (text, y, colour) in [("MUSEUM", 40.0, CREAM), ("NIGHT", 150.0, GOLD)] {
-        let style = Style::new(96.0, colour).weight(0.215).narrow(0.92);
-        raised(ink, letters, text, vec2(54.0, y), &style, DARK);
-    }
+    museum_night(
+        ink,
+        "II",
+        vec2(48.0, 42.0),
+        470.0,
+        [CREAM, GOLD, hex(0x5fe0a0)],
+    );
     let style = Style::new(14.0, CREAM)
         .weight(0.19)
         .spread(0.05)
