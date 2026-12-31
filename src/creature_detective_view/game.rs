@@ -674,7 +674,7 @@ impl CreatureDetective {
                 ink,
                 letters,
                 &said,
-                vec2(60.0, desk + 190.0),
+                vec2(60.0, desk + 186.0),
                 &hand(15.0, mix(CREAM, JADE, 0.3)).light(),
                 800.0,
             );
