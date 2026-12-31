@@ -3,6 +3,7 @@
 //! A picture runs from -85 to 85 across and from 0 to 184 up. To add one, write a function in
 //! the file of its group and name it in [`drawing`].
 
+mod birds;
 mod creatures;
 mod famous;
 mod food;
@@ -11,6 +12,7 @@ mod sights;
 
 use macroquad::math::Vec2;
 
+use self::birds::Plumage;
 use super::kit::Art;
 use super::scenery as s;
 use crate::creature_detective_view::pictures::kit::{Eye, Gaze, Sketch, Temper, draw_eye};
@@ -30,6 +32,28 @@ pub enum Drawing {
 }
 
 use Drawing::{Animal, Poster};
+
+fn saker_falcon(a: &mut Art) {
+    let paint = Plumage {
+        head: hex(0xf4e4c8),
+        breast: hex(0xfff0d8),
+        back: hex(0x9c6848),
+        marks: Some(hex(0x7c4838)),
+        belly: hex(0xfff0d8),
+    };
+    birds::hunter(a, hex(0xe86c38), hex(0xffd870), &paint);
+}
+
+fn fish_eagle(a: &mut Art) {
+    let paint = Plumage {
+        head: hex(0xfffaf0),
+        breast: hex(0xfffaf0),
+        back: hex(0x3c2c3c),
+        marks: None,
+        belly: hex(0xa84428),
+    };
+    birds::hunter(a, hex(0x1488a0), hex(0xffe490), &paint);
+}
 
 /// Where a clue is about one kind of a kind, and there is a truer picture of it.
 fn special(code: &str, kind: &str) -> Option<Drawing> {
@@ -90,6 +114,21 @@ fn special(code: &str, kind: &str) -> Option<Drawing> {
         ("ST", "rocks") => Poster(famous::needle),
         ("MU", "bird") => Poster(famous::dodo),
         ("US", "bird") => Poster(famous::eagle),
+        ("AE", "bird") => Poster(saker_falcon),
+        ("AG", "bird") => Poster(birds::puffed_frigatebird),
+        ("CL", "bird") => Poster(birds::condor),
+        ("CU", "bird") => Poster(birds::bee_hummingbird),
+        ("DO", "bird") => Poster(birds::palmchat),
+        ("GT", "bird") => Poster(birds::quetzal),
+        ("GY", "bird") => Poster(birds::hoatzin),
+        ("KI", "bird") => Poster(|a| birds::flying_frigatebird(a, true)),
+        ("NR", "bird") => Poster(|a| birds::flying_frigatebird(a, false)),
+        ("LV", "bird") => Poster(birds::wagtail),
+        ("PG", "bird") => Poster(birds::bird_of_paradise),
+        ("SD", "bird") => Poster(birds::secretarybird),
+        ("SS", "bird") => Poster(fish_eagle),
+        ("TT", "bird") => Poster(birds::scarlet_ibis),
+        ("ZW", "bird") => Poster(birds::stone_bird),
         ("FR", "bread") => Poster(food::baguettes),
         ("DK", "bread") => Poster(food::open_sandwiches),
         ("CO", "bread") => Poster(food::flatbread),
@@ -127,7 +166,7 @@ pub fn drawing(kind: &str) -> Option<Drawing> {
     Some(match kind {
         "antelope" => Animal("impala", s::savannah),
         "bat" => Animal("common pipistrelle", s::night),
-        "bird" => Poster(creatures::bird),
+        "bird" => Poster(birds::golden_falcon),
         "camel" => Poster(creatures::camel),
         "capybara" => Animal("capybara", s::river),
         "cat" => Poster(creatures::cat),

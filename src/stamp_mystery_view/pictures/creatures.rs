@@ -8,51 +8,6 @@ use super::super::kit::{Art, INK, WHITE};
 use super::super::scenery::{disc, ground, leaf, sky, specks};
 use crate::shared::ink::{hex, mix};
 
-/// Every bird that a clue names is another one, so this is a bird of gold, as on a coat of arms.
-pub fn bird(a: &mut Art) {
-    let blue = hex(0x1c48b0);
-    sky(a, blue);
-    disc(a, blue, (0., 104.), 58., hex(0x40b8e0));
-    let (gold, dark) = (hex(0xffc030), hex(0xd87820));
-    for side in [-1., 1.] {
-        for (k, (x, y)) in [(84., 138.), (82., 114.), (72., 92.), (56., 74.)]
-            .into_iter()
-            .enumerate()
-        {
-            let colour = if k % 2 == 0 { gold } else { dark };
-            leaf(a, (side * 14., 100.), (side * x, y), 26., colour);
-        }
-        a.limb(
-            &[
-                (side * 10., 98., 26.),
-                (side * 44., 132., 20.),
-                (side * 78., 152., 6.),
-            ],
-            gold,
-        );
-    }
-    for x in [-18., -6., 6., 18.] {
-        leaf(a, (0., 62.), (x * 1.5, 14.), 15., dark);
-    }
-    a.whole(
-        &[(0., 122.), (17., 112.), (22., 84.), (13., 54.), (0., 44.)],
-        gold,
-    );
-    for (x, y) in [
-        (-8., 92.),
-        (0., 96.),
-        (8., 92.),
-        (-4., 80.),
-        (4., 80.),
-        (0., 68.),
-    ] {
-        a.line(&[(x - 4., y + 3.), (x, y), (x + 4., y + 3.)], 2., dark);
-    }
-    a.ball((-2., 134.), (16., 15.), gold);
-    a.cut(&[(-15., 140.), (-34., 131.), (-14., 127.)], hex(0xff6838));
-    a.eye((-7., 138.), 4.6, WHITE, (-0.4, 0.));
-}
-
 /// Painted by country: each has a different one. `head`, `body`, `wing`.
 pub fn parrot(a: &mut Art, [head, body, wing]: [Color; 3]) {
     let green = hex(0x0c7858);
