@@ -1337,7 +1337,8 @@ where
     let ns_app: ObjcId = msg_send![class!(NSApplication), sharedApplication];
     let () = msg_send![ns_app, setDelegate: app_delegate_instance];
     let policy = if conf.platform.macos_background {
-        NSApplicationActivationPolicy::NSApplicationActivationPolicyAccessory
+        // The system may give an accessory the keyboard when another program closes.
+        NSApplicationActivationPolicy::NSApplicationActivationPolicyProhibited
     } else {
         NSApplicationActivationPolicy::NSApplicationActivationPolicyRegular
     };
