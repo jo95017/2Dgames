@@ -6,7 +6,7 @@ use macroquad::prelude::Color;
 use super::effects::Effects;
 use super::paint::{CREAM, DANGER, GAY, GOLD, INK, NIGHT, PINK, TEAL};
 use super::skeleton::Skeleton;
-use crate::museum_night::{ARRIVING, Bumper, HALL_NAMES, HALLS, NAMES, PARTS, Phase, World};
+use crate::museum_night::{ARRIVING, Bumper, HALLS, NAMES, PARTS, Phase, World};
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 
@@ -92,7 +92,7 @@ pub fn draw(
     );
     letters.write(
         ink,
-        HALL_NAMES[world.hall - 1],
+        world.hall_name(),
         vec2(x + 26.0, 15.0),
         &small(18.0, CREAM),
     );
@@ -182,7 +182,7 @@ pub fn banner(ink: &mut Ink, letters: &Lettering, world: &World, by: Option<Bump
                 &small(19.0, GOLD),
                 ink,
             );
-            line(HALL_NAMES[world.hall - 1], -44.0, &small(58.0, CREAM), ink);
+            line(world.hall_name(), -44.0, &small(58.0, CREAM), ink);
             let name = world.dinosaur().name.to_uppercase();
             let article = if name.starts_with(['A', 'E', 'I', 'O', 'U']) {
                 "AN"

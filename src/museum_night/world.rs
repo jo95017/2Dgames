@@ -1,12 +1,12 @@
-//! A whole game: eight halls, and a dinosaur in each.
+//! A whole game in one of the museums: eight halls, and a dinosaur in each.
 
 use macroquad::math::{Vec2, vec2};
 
 use super::armour::{ARMOUR, Armour};
-use super::dinosaurs::{DINOSAURS, Dinosaur, PARTS, Part};
+use super::dinosaurs::{Dinosaur, PARTS, Part, dinosaurs};
 use super::events::{Bumper, Event};
 use super::goose::{GOOSE, Goose};
-use super::halls::{HALLS, HEIGHT, Layout};
+use super::halls::{HALLS, HEIGHT, Layout, MUSEUMS, hall_names};
 use super::keeper::{KEEPER, Keeper};
 use super::lift::Lift;
 use super::skill::Skill;
@@ -80,6 +80,8 @@ pub struct World {
     pub score: u32,
     /// Torches left, with the one in use.
     pub torches: u32,
+    /// From 1 to [`MUSEUMS`]. Each has halls and dinosaurs of its own.
+    pub museum: usize,
     /// From 1 to [`HALLS`].
     pub hall: usize,
     pub keeper: Keeper,
@@ -104,9 +106,14 @@ impl World {
         Self::at_hall(level, seed, 1)
     }
 
-    /// A game that begins at a later hall, for tests and pictures.
+    /// A game in the first museum that begins at a later hall, for tests and pictures.
     pub fn at_hall(level: u8, seed: u64, hall: usize) -> Self {
+        Self::in_museum(1, level, seed, hall)
+    }
+
+    pub fn in_museum(museum: usize, level: u8, seed: u64, hall: usize) -> Self {
         let skill = Skill::new(level);
+        let museum = museum.clamp(1, MUSEUMS);
         let hall = hall.clamp(1, HALLS);
         let mut world = Self {
             skill,
@@ -115,6 +122,7 @@ impl World {
             time: 0.0,
             score: 0,
             torches: skill.torches,
+            museum,
             hall,
             keeper: Keeper::new(Vec2::ZERO),
             bones: Vec::new(),
@@ -143,12 +151,16 @@ impl World {
 
     /// Everything in this hall that keeps still.
     pub fn layout(&self) -> &'static Layout {
-        Layout::of(self.hall, self.skill.lifts)
+        Layout::of(self.museum, self.hall, self.skill.lifts)
     }
 
     /// The one whose bones are in this hall.
     pub fn dinosaur(&self) -> &'static Dinosaur {
-        &DINOSAURS[self.hall - 1]
+        &dinosaurs(self.museum)[self.hall - 1]
+    }
+
+    pub fn hall_name(&self) -> &'static str {
+        hall_names(self.museum)[self.hall - 1]
     }
 
     /// Leaves the player alone in the hall with every bone in its place, for finding the way.
