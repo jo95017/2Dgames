@@ -4,12 +4,14 @@ use macroquad::math::{Vec2, vec2};
 
 use super::desk::{button, fit, hand, mark, note};
 use super::detective::{Droop, Feel, droop, wren};
+use super::mysteries::Mystery;
+use super::newspaper::{self, LOWERED};
 use super::office::{GOLD, JADE, NIGHT, RUBY, glass};
 use super::pictures::kit::{CREAM, DARK, Temper};
 use super::pictures::{Album, LARGE};
 use super::wall::{framed, gaze};
 use crate::creature_detective::{CASES, Phase, World, facts};
-use crate::shared::ink::{Ink, fade, hex, mix};
+use crate::shared::ink::{Ink, Place, Print, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
 use crate::shared::poster::{chip, raised};
 use crate::shared::random::hash;
@@ -25,7 +27,10 @@ pub struct Page<'a> {
     pub album: &'a Album,
     /// Points for this case.
     pub points: u32,
+    /// Seconds that the page has been up.
     pub age: f32,
+    pub mystery: &'a Mystery,
+    pub paper: &'a Print,
     pub time: f32,
     pub pointer: Vec2,
 }
@@ -118,15 +123,30 @@ impl Page<'_> {
         } else {
             Temper::Glad
         };
+        let (middle, tilt) = (vec2(268.0, 344.0 - drop), -0.018);
         framed(
             ink,
             self.album,
             animal,
-            vec2(268.0, 344.0 - drop),
+            middle,
             LARGE,
-            -0.018,
+            tilt,
             &gaze(temper, self.pointer, time),
         );
+        self.stamp(ink, letters, solved);
+        if world.phase == Phase::Missed {
+            let card = Place::new(middle).turned(tilt);
+            let shifty = gaze(Temper::Shifty, self.pointer, time);
+            newspaper::hide(ink, self.paper, &card, &shifty, age);
+            if age < LOWERED {
+                let style = Style::new(34.0, NIGHT).weight(0.19).narrow(0.88);
+                let words = "WHO IS THAT BEHIND THE EVENING PAPER?";
+                for (k, line) in letters.lines(words, &style, 350.0).iter().enumerate() {
+                    letters.write(ink, line, vec2(512.0, 150.0 + 46.0 * k as f32), &style);
+                }
+                return;
+            }
+        }
 
         let left = 512.0;
         let most = 360.0;
@@ -151,9 +171,10 @@ impl Page<'_> {
             letters.write(ink, &line, vec2(left, y), &fact);
             y += 29.0;
         }
-        self.verdict(ink, letters, vec2(left, y + 12.0), most);
-
-        self.stamp(ink, letters, solved);
+        let y = self.verdict(ink, letters, vec2(left, y + 12.0), most);
+        if world.phase != Phase::Missed {
+            self.excuse(ink, letters, vec2(left, y), most);
+        }
         if solved {
             stars(ink, age);
         }
@@ -210,8 +231,32 @@ impl Page<'_> {
         }
     }
 
-    /// The points, the broken glass, or the answers that the books do not agree with.
-    fn verdict(&self, ink: &mut Ink, letters: &Lettering, at: Vec2, most: f32) {
+    /// How the night's mystery ended, just above the button, if there is room for it.
+    fn excuse(&self, ink: &mut Ink, letters: &Lettering, below: Vec2, most: f32) {
+        let words = hand(19.0, hex(0x5c38b0)).weight(0.19);
+        let asked = hand(16.0, RUBY).weight(0.19);
+        let question = letters.lines(self.mystery.question, &asked, most);
+        let excuse = letters.lines(self.mystery.excuse, &words, most);
+        let tall = 14.0 + 22.0 * question.len() as f32 + 26.0 * excuse.len() as f32;
+        let mut y = NEXT.0.y - 8.0 - tall;
+        if y < below.y {
+            return;
+        }
+        ink.rect(below.x, y, most, 2.0, mix(CREAM, RUBY, 0.5));
+        y += 12.0;
+        for line in &question {
+            letters.write(ink, line, vec2(below.x, y), &asked);
+            y += 22.0;
+        }
+        for line in &excuse {
+            letters.write(ink, line, vec2(below.x, y), &words);
+            y += 26.0;
+        }
+    }
+
+    /// The points, the broken glass, or the answers that the books do not agree with. Gives
+    /// back where it ends.
+    fn verdict(&self, ink: &mut Ink, letters: &Lettering, at: Vec2, most: f32) -> f32 {
         let world = self.world;
         if world.phase == Phase::Missed {
             // It has just come apart.
@@ -225,7 +270,7 @@ impl Page<'_> {
             for (k, line) in letters.lines(&left, &style, most - 70.0).iter().enumerate() {
                 letters.write(ink, line, at + vec2(66.0, 6.0 + 26.0 * k as f32), &style);
             }
-            return;
+            return at.y + 60.0;
         }
         if world.slips.is_empty() {
             if self.points > 0 {
@@ -253,7 +298,7 @@ impl Page<'_> {
                     letters.write(ink, line, at + vec2(0.0, 26.0 * k as f32), &style);
                 }
             }
-            return;
+            return at.y + 78.0;
         }
         let mut y = at.y;
         let head = hand(17.0, RUBY).weight(0.19);
@@ -289,7 +334,9 @@ impl Page<'_> {
                 &hand(15.0, hex(0x5c38b0)).light(),
                 most,
             );
+            y += 22.0;
         }
+        y
     }
 }
 

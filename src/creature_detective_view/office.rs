@@ -15,7 +15,7 @@ pub const LEATHER: Color = hex(0x0c5c50);
 pub const RUBY: Color = hex(0xd81c4c);
 pub const JADE: Color = hex(0x10a068);
 const MOON: Color = hex(0xffeeb0);
-const CORK: Color = hex(0x7c3c4c);
+const CORK: Color = hex(0xa04c50);
 
 /// The night outside, inside a rectangle: rings of moonlight, a moon, and a town asleep.
 /// Whatever goes round it must cover 40 units, since the rings and the moon spill over.

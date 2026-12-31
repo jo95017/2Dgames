@@ -162,6 +162,7 @@ impl Lettering {
             };
 
         let thick = style.size * style.weight;
+        ink.slim = style.light == 2 && style.size < 13.0;
         for letter in text.chars() {
             if let Some(glyph) = self.glyph(letter, style.light) {
                 // The strokes' centre lines sit inside the letter's box.
@@ -178,6 +179,7 @@ impl Lettering {
             }
             x += self.advance(letter, style);
         }
+        ink.slim = false;
         width
     }
 }

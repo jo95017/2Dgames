@@ -278,6 +278,9 @@ pub struct Ink {
     /// Leaves the soft edges off, which halves the corners. For small markings inside a shape
     /// that has a soft edge of its own, in a drawing of which there are many.
     pub hard: bool,
+    /// Whether lines are drawn soft right to their middles, with three corners a point and
+    /// not four. It suits the smallest letters, and blurs others.
+    pub slim: bool,
     scratch: Vec<Vec2>,
     batches: usize,
     corners: usize,
@@ -302,6 +305,7 @@ impl Ink {
             },
             feather: 1.0 / render_scale,
             hard: false,
+            slim: false,
             scratch: Vec::new(),
             batches: 0,
             corners: 0,
@@ -626,7 +630,11 @@ impl Ink {
             return;
         }
 
-        let row: u16 = if self.hard { 2 } else { 4 };
+        let row: u16 = match (self.hard, self.slim) {
+            (true, _) => 2,
+            (_, true) => 3,
+            _ => 4,
+        };
         let base = self.begin(count * usize::from(row));
         for i in 0..count {
             let before = if i > 0 || closed {
@@ -651,6 +659,13 @@ impl Ink {
             if self.hard {
                 self.corner(points[i] + side * half, colour);
                 self.corner(points[i] - side * half, colour);
+                continue;
+            }
+            if self.slim {
+                // As much paint as in a line with a core, and strongest in its middle.
+                self.corner(points[i] + side * width.max(self.feather), clear);
+                self.corner(points[i], colour);
+                self.corner(points[i] - side * width.max(self.feather), clear);
                 continue;
             }
             self.corner(points[i] + side * (core + self.feather), clear);
