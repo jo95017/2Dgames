@@ -3,8 +3,9 @@
     uv run --with pyshp --with 'shapely>=2.1' --with mapbox-earcut tools/stamp_mystery_map.py GBR.shp DEFAULT.shp
 
 GBR.shp is ne_10m_admin_0_countries_gbr, which draws borders as the United Kingdom sees them.
-DEFAULT.shp is ne_10m_admin_0_countries, used only for the outline of Kosovo. Land that is not one
-of the game's countries, such as Greenland or Taiwan, is drawn without a name and never asked for.
+DEFAULT.shp is ne_10m_admin_0_countries, used only for the outlines of Kosovo and the
+Golan Heights. Land that is not one of the game's countries, such as Greenland or Taiwan, is drawn
+without a name and never asked for.
 
 The file, all little-endian: u16 charts, then for each its lands and pins, then a land for each
 country's own shape. A land is u16 country (65535 for none), u16 points, i16 pairs in tenths of a
@@ -202,13 +203,17 @@ def main():
         code = record["ISO_A2_EH"]
         key = code if code in codes else record["ADM0_A3"]
         lands[key] = unary_union([lands[key], geometry]) if key in lands else geometry
-    kosovo = next(g for record, g in read(sys.argv[2]) if record["ADM0_A3"] == "KOS")
+    default = {record["ADM0_A3"]: geometry for record, geometry in read(sys.argv[2])}
+    kosovo = default["KOS"]
     lands["RS"] = lands["RS"].difference(kosovo)
     lands["KOS"] = kosovo
     # Abyei, which both Sudans claim, is left out of the file.
     both = unary_union([lands["SD"], lands["SS"]])
     gaps = [shapely.Polygon(hole) for part in parts(both) for hole in part.interiors]
     lands["ABYEI"] = max(gaps, key=lambda gap: gap.area).difference(both)
+    # The Golan Heights are left out of it too. The other file has them.
+    around = unary_union([lands[key] for key in ("ISR", "SY", "LB", "JO", "PSX")])
+    lands["GOLAN"] = max(parts(default["ISR"].difference(around)), key=lambda part: part.area)
     del lands["ATA"]
     # A hundredth of a degree is less than a unit on every chart.
     keys = list(lands)

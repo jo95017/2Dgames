@@ -50,7 +50,7 @@ DM	Dominica	5	North America	Roseau		Caribbean Sea	1393423322
 DO	Dominican Republic	4	North America	Santo Domingo	HT		1393515587
 TL	Timor-Leste	5	Asia	Dili	ID		1393808139
 EC	Ecuador	3	South America	Quito	CO PE		1394123687
-EG	Egypt	1	Africa, Asia	Cairo	LY SD IL PS		1393082818
+EG	Egypt	1	Africa, Asia	Cairo	LY SD		1393082818
 SV	El Salvador	4	North America	San Salvador	GT HN		1394149854
 GQ	Equatorial Guinea	5	Africa	Ciudad de la Paz	CM GA		1394251275
 ER	Eritrea	5	Africa	Asmara	SD ET DJ		1393533259
@@ -80,12 +80,11 @@ ID	Indonesia	2	Asia, Oceania	Jakarta	MY PG TL		1394071974
 IR	Iran	3	Asia	Tehran	IQ TR AM AZ TM AF PK		1394098919
 IQ	Iraq	3	Asia	Baghdad	TR IR KW SA JO SY		1394094987
 IE	Republic of Ireland	1	Europe	Dublin	GB		1390206491
-IL	Israel	3	Asia	Jerusalem	LB SY JO EG PS		1393112817
 IT	Italy	1	Europe	Rome	FR CH AT SI SM VA		1394029114
 CI	Ivory Coast	4	Africa	Yamoussoukro	LR GN ML BF GH		1394209199
 JM	Jamaica	2	North America	Kingston		Caribbean Sea	1392616610
 JP	Japan	1	Asia	Tokyo		Pacific Ocean	1393608866
-JO	Jordan	3	Asia	Amman	SY IQ SA IL PS		1389646272
+JO	Jordan	3	Asia	Amman	SY IQ SA		1389646272
 KZ	Kazakhstan	3	Asia, Europe	Astana	RU CN KG UZ TM		1393713340
 KE	Kenya	1	Africa	Nairobi	ET SS UG TZ SO		1394182456
 KI	Kiribati	5	Oceania	Tarawa		Pacific Ocean	1394000353
@@ -95,7 +94,7 @@ KW	Kuwait	4	Asia	Kuwait City	IQ SA		1392810328
 KG	Kyrgyzstan	5	Asia	Bishkek	KZ UZ TJ CN		1394081389
 LA	Laos	4	Asia	Vientiane	MM CN VN KH TH		1393849212
 LV	Latvia	4	Europe	Riga	EE LT BY RU		1393880589
-LB	Lebanon	4	Asia	Beirut	SY IL		1392275233
+LB	Lebanon	4	Asia	Beirut	SY		1392275233
 LS	Lesotho	5	Africa	Maseru	ZA		1393988405
 LR	Liberia	5	Africa	Monrovia	SL GN CI		1393982267
 LY	Libya	4	Africa	Tripoli	EG SD TD NE DZ TN		1393669207
@@ -133,7 +132,6 @@ NO	Norway	2	Europe	Oslo	SE FI RU		1393292488
 OM	Oman	4	Asia	Muscat	AE SA YE		1393444371
 PK	Pakistan	2	Asia	Islamabad	IN AF IR CN		1393905378
 PW	Palau	5	Oceania	Ngerulmud		Pacific Ocean	1391523837
-PS	Palestine	4	Asia	Jerusalem and Ramallah	IL JO EG		1393590152
 PA	Panama	3	North America	Panama City	CR CO		1394145449
 PG	Papua New Guinea	4	Oceania	Port Moresby	ID		1394002885
 PY	Paraguay	4	South America	Asunción	AR BO BR		1393994636
@@ -169,7 +167,7 @@ SD	Sudan	4	Africa	Khartoum	EG LY TD CF SS ET ER		1394127170
 SR	Suriname	5	South America	Paramaribo	GY BR FR		1394246974
 SE	Sweden	1	Europe	Stockholm	NO FI		1392022203
 CH	Switzerland	1	Europe	Bern	DE FR IT AT LI		1393962089
-SY	Syria	4	Asia	Damascus	TR IQ JO IL LB		1393128518
+SY	Syria	4	Asia	Damascus	TR IQ JO LB		1393128518
 TJ	Tajikistan	5	Asia	Dushanbe	UZ KG CN AF		1393354132
 TZ	Tanzania	3	Africa	Dodoma	KE UG RW BI CD ZM MW MZ		1394070332
 TH	Thailand	2	Asia	Bangkok	MM LA KH MY		1394208025
