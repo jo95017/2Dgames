@@ -56,6 +56,11 @@ pub fn step(at: Vec2, climbs: bool, count: u32, audio: &mut Audio) {
     audio.play(name, 0.16, pan(at), 0.94 + 0.06 * (count % 3) as f32);
 }
 
+/// A suit of armour has come to the end of its walk, and stands there asleep.
+pub fn snore(at: Vec2, count: u32, audio: &mut Audio) {
+    audio.play("snore", 0.12, pan(at), 0.88 + 0.08 * (count % 4) as f32);
+}
+
 /// Taps, and then the dinosaur's own noise, as its page goes on from one time to another.
 pub fn dinosaur(hall: usize, before: f32, now: f32, audio: &mut Audio) {
     const VOICES: [&str; 8] = [
