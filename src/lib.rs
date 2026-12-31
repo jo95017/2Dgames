@@ -11,6 +11,7 @@ pub mod gem_drop_view;
 pub mod legion_bridge;
 pub mod legion_bridge_view;
 pub mod moon_cheese;
+pub mod moon_cheese_view;
 pub mod moon_guard;
 pub mod moon_guard_view;
 pub mod petrel_view;
