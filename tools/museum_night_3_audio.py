@@ -208,29 +208,42 @@ def effects():
 def voices():
     """What each finished dinosaur does, in time with its turn on the page."""
     chest = ((210, .8, 1), (520, .5, .7), (1300, .5, .2))
-    # Two polite snorts, and thank you.
     snort = noise(.16, 250, 1800) * decay(.16, 16, .02)
-    save("triceratops", reverb(layer(in_turn([snort, snort], .24),
-                                     later(.9 * throat((98, 128, 116, 88), .8, chest, .015, .1), .5)), .5, .12), .6)
-    swish = noise(.36, 500, 3600) * np.hanning(int(.36 * RATE)) ** 2
-    save("stegosaurus", reverb(layer(in_turn([swish * k for k in (1, .8, 1, .7)], .45),
-                                     later(.7 * throat((120, 105, 126), .7, chest, .02), .3)), .4, .1), .5)
-    gobble = in_turn([throat((620, 860, 560), .085, ((1100, .5, 1), (2400, .4, .6)), .01) for _ in range(9)], .085)
-    save("velociraptor", reverb(layer(gobble, later(throat((900, 1500, 1250), .2, ((1700, .6, 1),)), .95)), .4, .1), .5)
-    save("iguanodon", reverb(in_turn([throat((190, 232, 226), .3, ((480, .6, 1), (1050, .5, .6)), .008),
-                                      throat((255, 312, 300), .5, ((480, .6, 1), (1050, .5, .6)), .008)], .36), .5, .13), .55)
-    # The club comes down .98 seconds into the turn.
-    save("ankylosaurus", reverb(layer(.45 * throat((100, 150), .75, chest, .015),
-                                      later(layer(1.2 * thud(52, .5), .5 * noise(.3, 150, 1500) * decay(.3, 14)), .98)),
-                                .6, .14), .75)
-    snap = layer(clack(.7), .6 * noise(.05, 500, 3000) * decay(.05, 70))
-    save("spinosaurus", reverb(layer(in_turn([snap] * 4, .57), later(.5 * throat((150, 120, 95), .7, chest, .05, .2), .2)),
-                               .4, .1), .6)
-    save("diplodocus", reverb(throat((92, 98, 128, 122, 90), 2.2, ((190, .7, 1), (430, .5, .8), (900, .4, .2)), .004),
-                              .9, .2), .5)
-    roar = drive(throat((130, 215, 190, 82), 1.35, ((320, .8, 1), (760, .6, .9), (1900, .6, .5)), .07, .35), 2)
-    save("tyrannosaurus", reverb(layer(roar, .4 * thud(60, .6),
-                                       later(in_turn([.5 * clack(.9)] * 6, .21), 2.05)), .8, .16), .75)
+    # Two snorts, a scrape of the foot, and a low call.
+    scrape = noise(.24, 300, 1500) * np.hanning(int(.24 * RATE)) ** 1.5
+    save("styracosaurus", reverb(layer(in_turn([snort, snort], .24), later(in_turn([.4 * scrape] * 3, .4), .6),
+                                       later(.9 * throat((96, 132, 118, 84), .85, chest, .015, .1), .5)), .5, .12), .6)
+    # Feet that go very fast, and a peep like that of a large and surprised hen.
+    patter = in_turn([.7 * thud(130, .07) * (1 if k % 2 else .8) for k in range(17)], .185 * .92)
+    beak = ((1250, .5, 1), (2600, .4, .5))
+    save("gallimimus", reverb(layer(patter, later(.5 * throat((420, 640, 520), .16, beak, .01), .3),
+                                    later(.6 * throat((440, 760, 900, 620), .34, beak, .01), .56)), .3, .08), .5)
+    # A gobble, and then the great claw taps the floor while it thinks.
+    gobble = in_turn([throat((430, 620, 390), .09, ((900, .5, 1), (2000, .4, .6)), .012) for _ in range(8)], .09)
+    save("deinonychus", reverb(layer(gobble, later(throat((600, 1050, 880), .22, ((1300, .6, 1),)), .86),
+                                     later(in_turn([.45 * clack(.8)] * 3, .3), 1.9)), .4, .1), .5)
+    # "Hel-lo."
+    hoot = ((420, .6, 1), (950, .5, .55))
+    save("plateosaurus", reverb(in_turn([throat((205, 236, 228), .3, hoot, .008),
+                                         throat((172, 180, 150), .6, hoot, .008)], .36), .5, .13), .55)
+    # It charges, meets nothing, and shakes its little arms.
+    huff = throat((150, 205, 120), .5, ((300, .7, 1), (800, .5, .8), (1700, .5, .3)), .05, .3)
+    save("carnotaurus", reverb(layer(snort, later(drive(huff, 1.6), .2), later(.7 * thud(70, .3), .6),
+                                     later(in_turn([.22 * clack(1.5)] * 16, .12), 1.75)), .4, .1), .62)
+    # Three long blades, and somebody humming as they work.
+    snip = layer(noise(.2, 2200, 8000) * np.hanning(int(.2 * RATE)) ** 2, later(.5 * clack(1.9), .13))
+    hum = ((260, .7, 1), (620, .5, .5))
+    save("therizinosaurus", reverb(layer(in_turn([.7 * snip] * 3, .84),
+                                         later(in_turn([.6 * throat((n, n * 1.02), .36, hum, .003) for n in
+                                                        (165, 196, 220, 196)], .4), .3)), .5, .12), .5)
+    # Longer and rougher than any other noise in the museum.
+    roar = drive(throat((112, 178, 196, 150, 70), 1.5, ((290, .8, 1), (680, .6, .95), (1700, .6, .5)), .08, .38), 2.2)
+    save("giganotosaurus", reverb(layer(roar, .4 * thud(55, .7), later(.35 * huff, 1.9)), .9, .17), .75)
+    # A foot like a tree trunk comes down .98 seconds into the turn. Then a question, from far above.
+    boom = layer(1.3 * thud(46, .6), .5 * noise(.35, 120, 1200) * decay(.35, 12))
+    far = ((180, .7, 1), (400, .5, .8), (860, .4, .2))
+    save("argentinosaurus", reverb(layer(later(boom, .98), later(.8 * throat((84, 88, 104, 132), 1.7, far, .004), 1.7)),
+                                   1.0, .2), .7)
 
 
 # --- music -------------------------------------------------------------------

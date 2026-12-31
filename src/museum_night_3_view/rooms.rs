@@ -10,9 +10,11 @@ use macroquad::prelude::Color;
 use super::exhibits::{self as show, Sitter};
 use super::figure::{Figure, fill};
 use super::hall::Tiles;
-use super::paint::{CREAM, GOLD, INK, LEAF, Slim, rays, star, stars, still};
+use super::paint::{
+    CREAM, GAY, GOLD, INK, LEAF, PINK, SKY, Slim, TEAL, VIOLET, flower, rays, star, stars, still,
+};
 use crate::shared::ink::{Ink, Place, fade, hex, mix};
-use crate::shared::random::{hash, noise};
+use crate::shared::random::hash;
 
 pub struct Room {
     pub wall: Color,
@@ -25,52 +27,52 @@ pub struct Room {
 /// In the order of the halls.
 pub const ROOMS: [Room; 8] = [
     Room {
-        wall: hex(0x36104e),
-        tiles: (hex(0xb01c4c), hex(0xff8c2c)),
-        glow: hex(0xb02068),
-        paint: entrance,
+        wall: hex(0x520c34),
+        tiles: (hex(0x0c7c84), hex(0xffc040)),
+        glow: hex(0xd8286c),
+        paint: masks,
     },
     Room {
-        wall: hex(0x4c1622),
-        tiles: (hex(0x9c5424), hex(0xf0b050)),
-        glow: hex(0xd04c1c),
-        paint: fossils,
+        wall: hex(0x141c58),
+        tiles: (hex(0xa82c74), hex(0x7cf0a8)),
+        glow: hex(0x5c50e0),
+        paint: butterflies,
     },
     Room {
-        wall: hex(0x083c54),
-        tiles: (hex(0x1450a8), hex(0xf0b030)),
-        glow: hex(0x1488b4),
-        paint: egypt,
+        wall: hex(0x0c2c44),
+        tiles: (hex(0x5c2c9c), hex(0xf4d0ff)),
+        glow: hex(0x2890b8),
+        paint: mirrors,
     },
     Room {
-        wall: hex(0x0a3a34),
-        tiles: (hex(0x8c3424), hex(0xf4a838)),
-        glow: hex(0x109c74),
-        paint: clocks,
+        wall: hex(0x06381c),
+        tiles: (hex(0x9c3c18), hex(0xffd040)),
+        glow: hex(0x1c9c54),
+        paint: jungle,
     },
     Room {
-        wall: hex(0x1a0c36),
-        tiles: (hex(0x6c2cac), hex(0x40e0e0)),
-        glow: hex(0x7c34d8),
-        paint: gems,
+        wall: hex(0x26303c),
+        tiles: (hex(0xb84c18), hex(0x6ce8f0)),
+        glow: hex(0x4c84b0),
+        paint: robots,
     },
     Room {
-        wall: hex(0x06305e),
-        tiles: (hex(0x0c7c8c), hex(0xff8068)),
-        glow: hex(0x1494b8),
-        paint: ocean,
+        wall: hex(0x30162c),
+        tiles: (hex(0x2c6c54), hex(0xe0e078)),
+        glow: hex(0x8c3c80),
+        paint: library,
     },
     Room {
-        wall: hex(0x0c0c3a),
-        tiles: (hex(0x3448a8), hex(0xff5c9c)),
-        glow: hex(0x4c40d0),
-        paint: space,
+        wall: hex(0x440a14),
+        tiles: (hex(0x3c3058), hex(0xff8430)),
+        glow: hex(0xe04018),
+        paint: volcano,
     },
     Room {
-        wall: hex(0x4c1034),
-        tiles: (hex(0x1c7044), hex(0xffc838)),
-        glow: hex(0xd42c4c),
-        paint: dinosaurs,
+        wall: hex(0x0c1250),
+        tiles: (hex(0x2c54c0), hex(0xffdc78)),
+        glow: hex(0x3c54e0),
+        paint: dome,
     },
 ];
 
@@ -108,48 +110,6 @@ impl Wall<'_> {
             eyes: sitter.eyes.into_iter().map(there).collect(),
             mouth: sitter.mouth.map(there),
         });
-    }
-
-    /// A picture in a gold frame.
-    fn hang(&mut self, at: (f32, f32), who: fn(&mut Figure) -> Sitter, paper: Color) {
-        let (x, y) = at;
-        let far = |colour: Color| mix(colour, self.colour, 0.4);
-        let (w, h) = (48.0, 58.0);
-        let ink = &mut *self.ink;
-        ink.rect(x - w + 6.0, y - h + 8.0, w * 2.0, h * 2.0, fade(INK, 0.5));
-        ink.rect(x - w, y - h, w * 2.0, h * 2.0, mix(self.colour, INK, 0.6));
-        ink.rect(
-            x - w + 2.0,
-            y - h + 2.0,
-            w * 2.0 - 4.0,
-            h * 2.0 - 4.0,
-            far(hex(0xb87820)),
-        );
-        ink.rect(x - w + 2.0, y - h + 2.0, w * 2.0 - 4.0, 3.0, far(CREAM));
-        ink.rect(x - w + 2.0, y - h + 2.0, 3.0, h * 2.0 - 4.0, far(CREAM));
-        for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
-            star(
-                ink,
-                vec2(x + sx * (w - 4.0), y + sy * (h - 4.0)),
-                9.0,
-                8,
-                0.0,
-                far(GOLD),
-            );
-        }
-        ink.rect(
-            x - w + 9.0,
-            y - h + 9.0,
-            w * 2.0 - 18.0,
-            h * 2.0 - 18.0,
-            mix(paper, INK, 0.45),
-        );
-        ink.ellipse(
-            vec2(x, y - 6.0),
-            vec2(35.0, 40.0),
-            mix(paper, self.colour, 0.3),
-        );
-        self.put((x, y + h - 9.0), 1.0, who);
     }
 
     fn tone(&self, colour: Color, haze: f32) -> Color {
@@ -210,220 +170,6 @@ fn pillar(wall: &mut Wall, x: f32, half: f32, paint: Color) {
     }
 }
 
-fn entrance(wall: &mut Wall) {
-    // A rose window, with the moon in it.
-    let moon = vec2(640.0, 300.0);
-    rings(wall, moon, &[520.0, 400.0, 300.0], hex(0xc03c9c));
-    let far = |colour: Color| mix(colour, hex(0x36104e), 0.4);
-    wall.ink.circle(moon, 214.0, mix(hex(0x36104e), INK, 0.7));
-    wall.ink.circle(moon, 204.0, far(hex(0xa8602c)));
-    wall.ink.circle(moon, 194.0, mix(hex(0x36104e), INK, 0.7));
-    let glass = [hex(0x2838b0), hex(0x7c1c8c), hex(0x1c6cb8), hex(0xb02470)];
-    for k in 0..12 {
-        let (a, b) = (
-            (k as f32 + 0.06) / 12.0 * TAU,
-            (k as f32 + 0.94) / 12.0 * TAU,
-        );
-        let at = |turn: f32, far: f32| moon + Vec2::from_angle(turn) * far;
-        let middle = (a + b) / 2.0;
-        let paint = far(glass[k % 4]);
-        wall.ink.convex(
-            &[
-                at(a, 108.0),
-                at(a, 160.0),
-                at(middle, 186.0),
-                at(b, 160.0),
-                at(b, 108.0),
-                at(middle, 104.0),
-            ],
-            paint,
-        );
-        wall.ink
-            .circle(at(middle, 140.0), 12.0, mix(paint, CREAM, 0.3));
-    }
-    wall.ink.circle(moon, 94.0, far(hex(0xffe4a0)));
-    wall.ink.crescent(
-        &super::figure::ring(moon, 94.0, 40),
-        vec2(0.7, 0.7),
-        0.26,
-        40.0,
-        far(hex(0xe8a060)),
-    );
-    for (x, y, r) in [
-        (-30.0, -26.0, 17.0),
-        (24.0, 12.0, 22.0),
-        (-22.0, 40.0, 11.0),
-    ] {
-        wall.ink.circle(moon + vec2(x, y), r, far(hex(0xe8b878)));
-    }
-    for x in [60.0, 380.0, 900.0, 1_220.0] {
-        pillar(wall, x, 26.0, hex(0x7c3490));
-    }
-    // Curtains along the top.
-    for k in 0..11 {
-        let x = 128.0 * k as f32;
-        let paint = wall.tone(hex(0xc01c48), 0.42);
-        let dark = wall.tone(hex(0x6c1038), 0.3);
-        wall.ink.ellipse(vec2(x, 44.0), vec2(74.0, 48.0), dark);
-        wall.ink.ellipse(vec2(x, 38.0), vec2(66.0, 44.0), paint);
-        wall.ink
-            .rect(x - 60.0, 80.0, 120.0, 3.0, wall.tone(GOLD, 0.5));
-    }
-    wall.hang((150.0, 290.0), show::queen, hex(0x1c6c70));
-    wall.hang((290.0, 288.0), show::admiral, hex(0x8c3050));
-    wall.hang((1_050.0, 290.0), show::lord_cat, hex(0x30509c));
-    wall.hang((1_166.0, 286.0), show::wig, hex(0x1c7c50));
-    wall.hang((470.0, 606.0), show::admiral, hex(0x30509c));
-    wall.hang((770.0, 606.0), show::queen, hex(0x8c5020));
-    wall.put((260.0, 516.0), 1.0, show::bust);
-    wall.put((1_010.0, 516.0), -1.0, show::bust);
-    wall.put((1_170.0, 678.0), -1.05, show::lion);
-}
-
-fn fossils(wall: &mut Wall) {
-    // Layers of rock, the oldest at the foot.
-    let paints = [
-        hex(0xc0481c),
-        hex(0x8c1c50),
-        hex(0xd88418),
-        hex(0x14606c),
-        hex(0xb03424),
-        hex(0x701c60),
-    ];
-    for (k, paint) in paints.into_iter().enumerate() {
-        let top = 60.0 + 118.0 * k as f32;
-        let tops: Vec<f32> = (0..=33)
-            .map(|i| {
-                let x = i as f32 * 40.0;
-                top + 34.0 * noise(40 + k as u64, x / 330.0) + 10.0 * noise(60 + k as u64, x / 90.0)
-            })
-            .collect();
-        let paint = wall.tone(paint, 0.56);
-        wall.ink
-            .skyline(-10.0, 40.0, &tops, |_| (760.0, paint, paint));
-        let line = mix(paint, CREAM, 0.16);
-        let edge: Vec<Vec2> = tops
-            .iter()
-            .enumerate()
-            .map(|(i, &y)| vec2(i as f32 * 40.0 - 10.0, y + 3.0))
-            .collect();
-        wall.ink
-            .ribbon(&edge, |i| (3.0 + 2.0 * hash(7, i as i64), line));
-        for i in 0..14 {
-            let x = 1_280.0 * hash(80 + k as u64, i);
-            let y = top + 45.0 + 60.0 * hash(90 + k as u64, i);
-            let r = 3.0 + 7.0 * hash(95, i);
-            wall.ink
-                .ellipse(vec2(x, y), vec2(r * 1.6, r), mix(paint, INK, 0.22));
-        }
-    }
-    wall.put((640.0, 330.0), 2.0, show::sea_reptile);
-    wall.put((200.0, 300.0), 1.15, show::ammonite);
-    wall.put((1_060.0, 296.0), -1.1, show::ammonite);
-    wall.put((390.0, 124.0), 1.0, show::fish_bones);
-    wall.put((860.0, 128.0), -1.0, show::fish_bones);
-    wall.put((190.0, 450.0), 1.0, show::trilobite);
-    wall.put((940.0, 446.0), 1.05, show::trilobite);
-    wall.put((340.0, 612.0), 1.3, show::ammonite);
-    wall.put((1_060.0, 606.0), 1.25, show::trilobite);
-    wall.put((780.0, 620.0), 1.1, show::fish_bones);
-}
-
-fn egypt(wall: &mut Wall) {
-    let sun = vec2(640.0, 270.0);
-    rings(wall, sun, &[560.0, 430.0, 320.0], hex(0x20a8b0));
-    rays(wall.ink, sun, 620.0, 24, 0.0, fade(hex(0x40c8c0), 0.08));
-    let gold = wall.tone(hex(0xf0a030), 0.45);
-    let dark = wall.tone(hex(0x9c5020), 0.4);
-    for (x, half, high) in [
-        (280.0, 330.0, 340.0),
-        (1_000.0, 330.0, 340.0),
-        (640.0, 430.0, 440.0),
-    ] {
-        let foot = 740.0;
-        let paint = wall.tone(hex(0x5c2ca0), 0.42);
-        wall.shape(
-            &[(x, foot - high), (x + half, foot), (x - half, foot)],
-            paint,
-        );
-        wall.shape(
-            &[(x, foot - high), (x + half, foot), (x + half * 0.24, foot)],
-            mix(paint, INK, 0.3),
-        );
-        for k in 1..6 {
-            let t = k as f32 / 6.0;
-            wall.ink.rect(
-                x - half * t,
-                foot - high * (1.0 - t),
-                half * t * 1.24,
-                2.0,
-                mix(paint, INK, 0.25),
-            );
-        }
-    }
-    // The sun is an eye as well.
-    wall.ink.circle(sun, 104.0, dark);
-    wall.ink.circle(sun, 96.0, gold);
-    wall.put_in((640.0, 270.0), 1.0, 0.4, show::sun_eye);
-    // Pictures instead of words.
-    for (row, y) in [70.0, 92.0].into_iter().enumerate() {
-        wall.ink.rect(
-            -10.0,
-            y - 11.0,
-            1_300.0,
-            22.0,
-            wall.tone(
-                if row == 0 {
-                    hex(0x6c30b0)
-                } else {
-                    hex(0x1c5cb0)
-                },
-                0.45,
-            ),
-        );
-        for k in 0..32 {
-            let at = vec2(20.0 + 40.0 * k as f32, y);
-            let paint = wall.tone(if row == 0 { hex(0x2cc8c0) } else { GOLD }, 0.35);
-            match (k + row * 3) % 4 {
-                0 => wall.ink.circle(at, 6.0, paint),
-                1 => wall.ink.convex(
-                    &[
-                        at + vec2(-7.0, 6.0),
-                        at + vec2(7.0, 6.0),
-                        at + vec2(0.0, -7.0),
-                    ],
-                    paint,
-                ),
-                2 => {
-                    let wave: Vec<Vec2> = (0..6)
-                        .map(|i| {
-                            at + vec2(-12.0 + 5.0 * i as f32, if i % 2 == 0 { 4.0 } else { -4.0 })
-                        })
-                        .collect();
-                    wall.ink.stroke(&wave, 3.0, paint, false);
-                }
-                _ => star(wall.ink, at, 8.0, 5, -PI / 2.0, paint),
-            }
-        }
-    }
-    for x in [104.0, 1_176.0] {
-        pillar(wall, x, 24.0, hex(0x7434b4));
-        for k in 0..9 {
-            let paint = wall.tone([hex(0x1c60c0), hex(0xc83c3c), hex(0x1c9c80)][k % 3], 0.45);
-            wall.ink
-                .rect(x - 24.0, 130.0 + 58.0 * k as f32, 48.0, 13.0, paint);
-        }
-    }
-    wall.put((390.0, 358.0), 1.0, show::jackal);
-    wall.put((890.0, 358.0), -1.0, show::jackal);
-    wall.put((320.0, 516.0), 0.94, show::coffin);
-    wall.put((960.0, 516.0), 0.94, show::coffin);
-    wall.put((420.0, 676.0), 1.0, show::mummy);
-    wall.put((860.0, 676.0), -1.0, show::mummy);
-    wall.put((190.0, 676.0), 1.0, show::temple_cat);
-    wall.put((1_110.0, 676.0), -1.0, show::temple_cat);
-}
-
 /// A wheel with teeth.
 fn gear(wall: &mut Wall, at: Vec2, radius: f32, count: usize, paint: Color) {
     let colour = wall.tone(paint, 0.62);
@@ -454,363 +200,664 @@ fn gear(wall: &mut Wall, at: Vec2, radius: f32, count: usize, paint: Color) {
     wall.ink.circle(at, radius * 0.1, wall.colour);
 }
 
-fn clocks(wall: &mut Wall) {
-    let dial = vec2(640.0, 300.0);
-    rings(wall, dial, &[560.0, 440.0, 340.0], hex(0x30b890));
-    let brass = hex(0xe8a038);
-    for (x, y, r, count) in [
-        (140.0, 560.0, 96.0, 16),
-        (282.0, 640.0, 62.0, 11),
-        (1_150.0, 560.0, 104.0, 17),
-        (1_010.0, 654.0, 56.0, 10),
-        (60.0, 120.0, 88.0, 14),
-        (1_226.0, 120.0, 88.0, 14),
-        (330.0, 150.0, 50.0, 10),
-        (950.0, 150.0, 50.0, 10),
+/// A string of small flags, hung between two places.
+fn bunting(wall: &mut Wall, from: Vec2, to: Vec2, sag: f32) {
+    let count = (from.distance(to) / 34.0) as usize;
+    let at = |t: f32| from.lerp(to, t) + vec2(0.0, sag * (t * PI).sin());
+    let line: Vec<Vec2> = (0..=count).map(|k| at(k as f32 / count as f32)).collect();
+    let thread = wall.tone(CREAM, 0.6);
+    wall.ink.stroke(&line, 2.0, thread, false);
+    for k in 0..count {
+        let (a, b) = (
+            at((k as f32 + 0.14) / count as f32),
+            at((k as f32 + 0.86) / count as f32),
+        );
+        let paint = wall.tone(GAY[k % GAY.len()], 0.56);
+        wall.ink
+            .convex(&[a, b, (a + b) / 2.0 + vec2(0.0, 25.0)], paint);
+    }
+}
+
+fn masks(wall: &mut Wall) {
+    let sun = vec2(640.0, 300.0);
+    rings(wall, sun, &[600.0, 460.0, 330.0, 214.0], hex(0xff4c8c));
+    rays(wall.ink, sun, 900.0, 20, 0.0, fade(hex(0xff8c50), 0.09));
+    for (from, to, sag) in [
+        (vec2(-20.0, 66.0), vec2(500.0, 66.0), 34.0),
+        (vec2(500.0, 66.0), vec2(800.0, 66.0), 20.0),
+        (vec2(800.0, 66.0), vec2(1_300.0, 66.0), 34.0),
+        (vec2(-20.0, 396.0), vec2(400.0, 392.0), 26.0),
+        (vec2(810.0, 392.0), vec2(1_300.0, 396.0), 26.0),
     ] {
-        gear(wall, vec2(x, y), r, count, brass);
+        bunting(wall, from, to, sag);
     }
-    let far = |colour: Color| mix(colour, hex(0x0a3a34), 0.42);
-    wall.ink.circle(dial, 232.0, mix(hex(0x0a3a34), INK, 0.6));
-    wall.ink.circle(dial, 224.0, far(hex(0xb86c20)));
-    wall.ink.crescent(
-        &super::figure::ring(dial, 224.0, 60),
-        vec2(-0.6, -0.8),
-        0.1,
-        8.0,
-        far(CREAM),
+    // Each hangs on a painted shield.
+    for (x, y, r, paint) in [
+        (130.0, 282.0, 66.0, VIOLET),
+        (356.0, 286.0, 62.0, hex(0x1c7c8c)),
+        (880.0, 286.0, 62.0, hex(0x1c7c8c)),
+        (1_120.0, 282.0, 66.0, VIOLET),
+        (324.0, 446.0, 60.0, hex(0xb85c1c)),
+        (884.0, 446.0, 60.0, hex(0xb85c1c)),
+        (236.0, 612.0, 62.0, VIOLET),
+        (650.0, 612.0, 62.0, hex(0x1c7c8c)),
+        (1_050.0, 612.0, 62.0, VIOLET),
+    ] {
+        let at = vec2(x, y);
+        let (edge, inside) = (wall.tone(mix(paint, INK, 0.5), 0.3), wall.tone(paint, 0.6));
+        wall.ink.circle(at, r + 5.0, edge);
+        wall.ink.circle(at, r, inside);
+        for k in 0..12 {
+            let way = Vec2::from_angle(k as f32 / 12.0 * TAU);
+            let dot = wall.tone(GOLD, 0.5);
+            wall.ink.circle(at + way * (r - 7.0), 3.0, dot);
+        }
+    }
+    wall.put_in((640.0, 300.0), 1.45, 0.4, show::sun_mask);
+    wall.put((130.0, 284.0), 1.0, show::jaguar_mask);
+    wall.put((356.0, 290.0), 0.86, show::bird_mask);
+    wall.put((880.0, 290.0), 0.86, show::moon_mask);
+    wall.put((1_120.0, 286.0), 0.86, show::goat_mask);
+    wall.put((324.0, 446.0), 1.0, show::comedy);
+    wall.put((884.0, 446.0), 1.0, show::tragedy);
+    wall.put((236.0, 612.0), 0.84, show::goat_mask);
+    wall.put((650.0, 612.0), 1.0, show::jaguar_mask);
+    wall.put((1_050.0, 612.0), 0.9, show::bird_mask);
+}
+
+/// A leaf with a rib, from its stalk to its tip.
+fn leaf(wall: &mut Wall, at: Vec2, turn: f32, long: f32, paint: Color) {
+    let way = Vec2::from_angle(turn);
+    let side = way.perp() * long * 0.17;
+    let place = |along: f32, out: f32| at + way * long * along + side * out;
+    let (lit, dark) = (wall.tone(paint, 0.42), wall.tone(mix(paint, INK, 0.4), 0.3));
+    wall.ink.convex(
+        &[at, place(0.3, 0.9), place(0.62, 1.0), place(1.0, 0.0)],
+        lit,
     );
-    wall.ink.circle(dial, 200.0, far(hex(0xd8c8a0)));
-    for k in 0..12 {
-        let way = Vec2::from_angle(k as f32 / 12.0 * TAU);
-        let long = if k % 3 == 0 { 34.0 } else { 20.0 };
-        wall.ink.line(
-            dial + way * 186.0,
-            dial + way * (186.0 - long),
-            if k % 3 == 0 { 11.0 } else { 6.0 },
-            far(hex(0x402040)),
-        );
-    }
-    wall.put_in((640.0, 300.0), 1.0, 0.42, show::dial_face);
-    wall.put((180.0, 358.0), 1.0, show::tall_clock);
-    wall.put((1_100.0, 358.0), -1.0, show::tall_clock);
-    wall.put((340.0, 300.0), 1.0, show::cuckoo);
-    wall.put((940.0, 300.0), -1.0, show::cuckoo);
-    wall.put((300.0, 516.0), 1.0, show::alarm);
-    wall.put((1_000.0, 516.0), -1.0, show::alarm);
-    wall.put((420.0, 678.0), 1.0, show::tall_clock);
-    wall.put((820.0, 678.0), 1.0, show::tall_clock);
-}
-
-fn gems(wall: &mut Wall) {
-    // The great round door of the vault.
-    let door = vec2(640.0, 330.0);
-    rings(wall, door, &[560.0, 450.0, 350.0], hex(0x9c40f0));
-    let steel = wall.tone(hex(0x7c78d0), 0.55);
-    wall.ink.circle(door, 250.0, mix(wall.colour, INK, 0.7));
-    wall.ink.circle(door, 240.0, steel);
-    wall.ink.crescent(
-        &super::figure::ring(door, 240.0, 60),
-        vec2(-0.6, -0.8),
-        0.1,
-        10.0,
-        mix(steel, CREAM, 0.35),
+    wall.ink.convex(
+        &[at, place(0.3, -0.9), place(0.62, -1.0), place(1.0, 0.0)],
+        dark,
     );
-    wall.ink.circle(door, 204.0, mix(steel, INK, 0.45));
-    wall.ink.circle(door, 190.0, mix(steel, INK, 0.15));
-    for k in 0..16 {
-        let way = Vec2::from_angle(k as f32 / 16.0 * TAU);
+    let rib = wall.tone(mix(paint, CREAM, 0.4), 0.4);
+    wall.ink.line(at, place(0.98, 0.0), 3.0, rib);
+    for k in 1..5 {
+        let t = 0.17 * k as f32 + 0.05;
         wall.ink
-            .circle(door + way * 222.0, 8.0, mix(steel, CREAM, 0.3));
+            .line(place(t, 0.0), place(t + 0.13, 0.72), 1.8, dark);
     }
-    for k in 0..6 {
-        let way = Vec2::from_angle(k as f32 / 6.0 * TAU + 0.3);
-        wall.ink
-            .line(door, door + way * 120.0, 16.0, mix(steel, INK, 0.5));
-        wall.ink
-            .circle(door + way * 124.0, 17.0, mix(steel, CREAM, 0.2));
-    }
-    // Crystals grow from every side.
-    let paints = [
-        hex(0x28d0c8),
-        hex(0xe83c94),
-        hex(0x5c6cff),
-        hex(0xf0a030),
-        hex(0x38c868),
-    ];
-    for k in 0..22_i64 {
-        let left = k % 2 == 0;
-        let y = 90.0 + 62.0 * (k / 2) as f32 + 20.0 * hash(5, k);
-        let long = 70.0 + 100.0 * hash(6, k);
-        let x = if left { -10.0 } else { 1_290.0 };
-        let turn = (hash(7, k) - 0.5) * 0.9 + if left { 0.0 } else { PI };
-        let (way, wide) = (Vec2::from_angle(turn), 14.0 + 12.0 * hash(8, k));
-        let (at, side) = (vec2(x, y), way.perp() * wide);
-        let paint = wall.tone(paints[(k % 5) as usize], 0.55);
-        let shoulder = at + way * long * 0.78;
-        wall.ink.convex(
-            &[
-                at + side,
-                shoulder + side,
-                at + way * long,
-                shoulder - side,
-                at - side,
-            ],
-            paint,
-        );
-        wall.ink.convex(
-            &[
-                at + side * 0.1,
-                shoulder + side * 0.2,
-                at + way * long,
-                shoulder - side,
-                at - side,
-            ],
-            mix(paint, INK, 0.35),
-        );
-        wall.ink
-            .line(shoulder + side * 0.2, at, 2.0, mix(paint, CREAM, 0.4));
-    }
-    wall.put((310.0, 292.0), 1.1, show::diamond);
-    wall.put((884.0, 292.0), 1.0, show::ruby);
-    wall.put((640.0, 330.0), 1.25, show::emerald);
-    wall.put((214.0, 440.0), 0.95, show::sapphire);
-    wall.put((1_064.0, 440.0), 0.95, show::amber);
-    wall.put((470.0, 676.0), 1.0, show::crown);
-    wall.put((840.0, 676.0), 1.0, show::crown);
-    wall.put((120.0, 620.0), 1.0, show::ruby);
-    wall.put((1_150.0, 616.0), 1.1, show::diamond);
-    wall.put((640.0, 122.0), 0.75, show::sapphire);
 }
 
-fn ocean(wall: &mut Wall) {
-    for (k, half) in [420.0, 300.0, 180.0].into_iter().enumerate() {
-        let paint = wall.tone(hex(0x20a8d8), 0.84 - 0.08 * k as f32);
-        wall.shape(
-            &[
-                (640.0 - half * 0.4, -20.0),
-                (640.0 + half * 0.4, -20.0),
-                (640.0 + half * 1.6, 740.0),
-                (640.0 - half * 1.6, 740.0),
-            ],
-            paint,
-        );
+/// A clump of leaves, spread from one angle to another.
+fn clump(
+    wall: &mut Wall,
+    at: (f32, f32),
+    turns: (f32, f32),
+    count: usize,
+    long: f32,
+    paints: &[Color],
+) {
+    for k in 0..count {
+        let turn = turns.0 + (turns.1 - turns.0) * k as f32 / (count - 1) as f32;
+        let long = long * (0.85 + 0.3 * hash(9, k as i64));
+        leaf(wall, vec2(at.0, at.1), turn, long, paints[k % paints.len()]);
     }
-    // Weed and coral from the floor of the sea.
-    for k in 0..15_i64 {
-        let x = 40.0 + 88.0 * k as f32 + 30.0 * hash(3, k);
-        let high = 90.0 + 150.0 * hash(4, k);
-        let paint = wall.tone(
-            [hex(0x18a070), hex(0xd84c78), hex(0x0c7c80), hex(0xe88040)][(k % 4) as usize],
-            0.62,
-        );
-        let lean = 40.0 * (hash(5, k) - 0.5);
-        let stem: Vec<Vec2> = (0..=8)
-            .map(|i| {
-                let t = i as f32 / 8.0;
-                vec2(
-                    x + lean * t + 13.0 * (t * 7.0 + k as f32).sin(),
-                    700.0 - high * t,
-                )
-            })
-            .collect();
-        wall.ink.ribbon(&stem, |i| (17.0 - 1.7 * i as f32, paint));
-    }
-    for k in 0..36_i64 {
-        let at = vec2(1_280.0 * hash(11, k), 70.0 + 600.0 * hash(12, k));
-        let r = 3.0 + 8.0 * hash(13, k);
-        wall.ink.ring(at, r, 1.8, wall.tone(hex(0x80e8f8), 0.66));
-    }
-    wall.put((620.0, 296.0), 2.3, show::whale);
-    wall.put((190.0, 292.0), 1.2, show::octopus);
-    wall.put((1_096.0, 300.0), 1.1, show::jellyfish);
-    wall.put((240.0, 446.0), 1.05, show::puffer);
-    wall.put((1_076.0, 436.0), -0.9, show::angler);
-    wall.put((640.0, 456.0), 1.0, show::turtle);
-    wall.put((290.0, 612.0), 1.1, show::angler);
-    wall.put((790.0, 616.0), 1.1, show::octopus);
-    wall.put((1_130.0, 616.0), -1.05, show::puffer);
-    wall.put((420.0, 126.0), 0.9, show::jellyfish);
 }
 
-fn space(wall: &mut Wall) {
+fn butterflies(wall: &mut Wall) {
+    // The evening sky, through a house of glass.
+    let foot = vec2(640.0, 700.0);
+    for (k, radius) in [640.0, 520.0, 400.0, 280.0].into_iter().enumerate() {
+        let paint = wall.tone(hex(0xb050d8), 0.88 - 0.1 * k as f32);
+        wall.ink.circle(foot, radius, paint);
+    }
     stars(
         wall.ink,
         vec2(0.0, 60.0),
-        vec2(1_280.0, 620.0),
-        130,
-        21,
-        wall.tone(CREAM, 0.35),
+        vec2(1_280.0, 260.0),
+        40,
+        5,
+        wall.tone(CREAM, 0.5),
     );
-    let far = |colour: Color, much: f32| mix(colour, hex(0x0c0c3a), much);
-    // A great planet, with its rings.
-    let at = vec2(640.0, 380.0);
-    rings(wall, at, &[430.0, 350.0], hex(0x7048e0));
-    let tilt = |t: f32, wide: f32, high: f32| {
-        at + Vec2::from_angle(-0.28).rotate(vec2(t.cos() * wide, t.sin() * high))
-    };
-    let half = |from: f32, wide: f32| -> Vec<Vec2> {
-        (0..=30)
-            .map(|k| tilt(from + PI * k as f32 / 30.0, wide, wide * 0.26))
-            .collect()
-    };
-    for (wide, paint) in [(388.0, hex(0xff9c4c)), (346.0, hex(0xe84c8c))] {
-        wall.ink
-            .stroke(&half(PI, wide), 24.0, far(paint, 0.58), false);
+    let iron = wall.tone(hex(0x50c8b8), 0.62);
+    for radius in [640.0, 480.0] {
+        let arch: Vec<Vec2> = (0..=36)
+            .map(|k| foot + Vec2::from_angle(PI + PI * k as f32 / 36.0) * radius)
+            .collect();
+        wall.ink.stroke(&arch, 6.0, iron, false);
     }
-    let globe = super::figure::ring(at, 230.0, 60);
-    wall.ink.convex(&globe, far(hex(0xc8407c), 0.52));
-    for (y, high, paint) in [
-        (-120.0, 26.0, hex(0xf08c50)),
-        (-40.0, 34.0, hex(0xa0308c)),
-        (60.0, 30.0, hex(0xf08c50)),
-        (130.0, 20.0, hex(0xa0308c)),
-    ] {
-        let edge = |y: f32| (228.0_f32 * 228.0 - y * y).max(0.0).sqrt();
-        let (a, b) = (y - high / 2.0, y + high / 2.0);
-        wall.ink.convex(
-            &[
-                at + vec2(-edge(a), a),
-                at + vec2(edge(a), a),
-                at + vec2(edge(b), b),
-                at + vec2(-edge(b), b),
-            ],
-            far(paint, 0.52),
+    for k in 1..12 {
+        let way = Vec2::from_angle(PI + PI * k as f32 / 12.0);
+        wall.ink.line(
+            foot + way * 120.0,
+            foot + way * 900.0,
+            if k % 3 == 0 { 7.0 } else { 3.6 },
+            iron,
         );
     }
-    wall.ink
-        .crescent(&globe, vec2(0.6, 0.8), 0.32, 130.0, far(hex(0x5c1c6c), 0.4));
-    wall.ink.crescent(
-        &globe,
-        vec2(-0.6, -0.8),
-        0.08,
-        12.0,
-        far(hex(0xffc8a0), 0.5),
+    let greens = [LEAF, hex(0x1c8c7c), hex(0x4cb87c)];
+    clump(wall, (-20.0, 720.0), (-1.4, -0.1), 5, 190.0, &greens);
+    clump(
+        wall,
+        (1_300.0, 720.0),
+        (-PI + 0.1, -PI + 1.4),
+        5,
+        190.0,
+        &greens,
     );
-    for (wide, paint) in [(388.0, hex(0xff9c4c)), (346.0, hex(0xe84c8c))] {
+    // Flowers along the foot of the glass.
+    for k in 0..12_i64 {
+        let x = 60.0 + 106.0 * k as f32 + 26.0 * hash(31, k);
+        let high = 24.0 + 34.0 * hash(32, k);
+        let stem = wall.tone(LEAF, 0.5);
         wall.ink
-            .stroke(&half(0.0, wide), 24.0, far(paint, 0.52), false);
+            .line(vec2(x, 700.0), vec2(x, 690.0 - high), 4.0, stem);
+        let paint = wall.tone([PINK, GOLD, SKY][(k % 3) as usize], 0.5);
+        let heart = wall.tone(CREAM, 0.4);
+        flower(wall.ink, vec2(x, 688.0 - high), 17.0, 6, hash(33, k), paint);
+        wall.ink.circle(vec2(x, 688.0 - high), 5.0, heart);
     }
-    wall.put_in((640.0, 330.0), 1.4, 0.5, show::planet_face);
-    wall.put((110.0, 290.0), 1.3, show::moon_face);
-    wall.put((1_100.0, 292.0), 1.0, show::saucer);
-    wall.put((330.0, 516.0), 0.95, show::rocket);
-    wall.put((906.0, 516.0), 0.95, show::astronaut);
-    wall.put((430.0, 676.0), 1.0, show::astronaut);
-    wall.put((880.0, 676.0), 1.0, show::rocket);
-    wall.put((1_190.0, 440.0), 1.0, show::satellite);
-    wall.put((90.0, 446.0), -0.95, show::satellite);
-    wall.put((1_190.0, 124.0), 0.7, show::moon_face);
-    wall.put((130.0, 126.0), 0.72, show::saucer);
+    wall.put((640.0, 308.0), 1.95, show::butterfly);
+    wall.put((210.0, 290.0), 1.0, show::blue_butterfly);
+    wall.put((950.0, 290.0), 0.95, show::green_butterfly);
+    wall.put((1_190.0, 270.0), 0.86, show::butterfly);
+    wall.put((330.0, 124.0), 0.72, show::green_butterfly);
+    wall.put((900.0, 124.0), 0.7, show::blue_butterfly);
+    wall.put((260.0, 452.0), 0.94, show::chrysalis);
+    wall.put((1_050.0, 442.0), 0.94, show::chrysalis);
+    wall.put((566.0, 446.0), 0.92, show::blue_butterfly);
+    wall.put((744.0, 446.0), 0.86, show::green_butterfly);
+    wall.put((462.0, 678.0), 1.0, show::caterpillar);
+    wall.put((330.0, 678.0), 1.0, show::daisy);
+    wall.put((760.0, 678.0), 1.0, show::daisy);
+    wall.put((1_140.0, 678.0), 1.0, show::daisy);
 }
 
-fn dinosaurs(wall: &mut Wall) {
-    let sun = vec2(640.0, 330.0);
-    rings(wall, sun, &[620.0, 500.0, 390.0, 290.0], hex(0xff5c3c));
-    wall.ink.circle(sun, 190.0, wall.tone(hex(0xffb040), 0.5));
-    // A volcano, and what comes out of it.
-    let hill = wall.tone(hex(0x7c2460), 0.45);
+fn mirrors(wall: &mut Wall) {
+    // Diamonds on the wall, and lamps between them.
+    for row in 0..7 {
+        for column in 0..13 {
+            let at = vec2(
+                110.0 * column as f32 - if row % 2 == 0 { 0.0 } else { 55.0 },
+                40.0 + 104.0 * row as f32,
+            );
+            let paint = [hex(0x5cc8e8), hex(0x9c6cf0)][(row + column) % 2];
+            let paint = wall.tone(paint, 0.86 - 0.08 * ((row + column) % 3) as f32);
+            let (x, y) = (vec2(52.0, 0.0), vec2(0.0, 98.0));
+            wall.ink.convex(&[at - y, at + x, at + y, at - x], paint);
+        }
+    }
+    let middle = vec2(640.0, 280.0);
+    // The largest mirror shows more mirrors, and those show more.
+    let gold = wall.tone(GOLD, 0.45);
+    let glass = wall.tone(hex(0x38a8c8), 0.55);
+    for (k, share) in [1.0, 0.72, 0.5, 0.33].into_iter().enumerate() {
+        let size = vec2(172.0, 206.0) * share;
+        wall.ink.ellipse(
+            middle,
+            size + vec2(13.0, 13.0) * share,
+            mix(wall.colour, INK, 0.6),
+        );
+        wall.ink
+            .ellipse(middle, size + vec2(9.0, 9.0) * share, gold);
+        wall.ink
+            .ellipse(middle, size, mix(glass, INK, 0.1 + 0.16 * k as f32));
+    }
+    for k in 0..20 {
+        let way = Vec2::from_angle(k as f32 / 20.0 * TAU);
+        let bulb = wall.tone(hex(0xfff0a8), 0.25);
+        wall.ink
+            .circle(middle + way * vec2(186.0, 220.0), 7.0, bulb);
+    }
+    for x in [62.0, 1_218.0] {
+        pillar(wall, x, 22.0, hex(0x8c6ce0));
+    }
+    wall.put_in((640.0, 280.0), 1.0, 0.4, show::plain_mirror);
+    wall.put((250.0, 284.0), 1.0, show::wrong_mirror);
+    wall.put((1_024.0, 284.0), 1.0, show::leaning_mirror);
+    wall.put((220.0, 446.0), 1.0, show::tall_mirror);
+    wall.put((560.0, 446.0), 1.0, show::plain_mirror);
+    wall.put((740.0, 446.0), 1.0, show::wrong_mirror);
+    wall.put((1_070.0, 446.0), 1.0, show::tall_mirror);
+    wall.put((264.0, 612.0), 1.0, show::leaning_mirror);
+    wall.put((524.0, 626.0), 0.8, show::wide_mirror);
+    wall.put((986.0, 612.0), 1.0, show::plain_mirror);
+}
+
+fn jungle(wall: &mut Wall) {
+    let sun = vec2(640.0, 260.0);
+    rings(wall, sun, &[600.0, 470.0, 350.0, 240.0], hex(0xa8e040));
+    // Trunks, a long way off and then nearer.
+    for (x, wide, haze) in [
+        (210.0, 40.0, 0.78),
+        (520.0, 34.0, 0.78),
+        (800.0, 38.0, 0.78),
+        (1_080.0, 42.0, 0.78),
+        (60.0, 62.0, 0.62),
+        (1_226.0, 62.0, 0.62),
+    ] {
+        let bark = wall.tone(hex(0x7c4c30), haze);
+        wall.shape(
+            &[
+                (x - wide * 0.4, -20.0),
+                (x + wide * 0.4, -20.0),
+                (x + wide * 0.5, 600.0),
+                (x + wide, 740.0),
+                (x - wide, 740.0),
+                (x - wide * 0.5, 600.0),
+            ],
+            bark,
+        );
+        wall.ink.rect(
+            x + wide * 0.14,
+            -20.0,
+            wide * 0.24,
+            640.0,
+            mix(bark, INK, 0.3),
+        );
+    }
+    // Creepers.
+    for k in 0..7_i64 {
+        let (from, long) = (
+            vec2(90.0 + 180.0 * k as f32, 50.0),
+            90.0 + 180.0 * hash(21, k),
+        );
+        let paint = wall.tone(hex(0x58a838), 0.56);
+        let line: Vec<Vec2> = (0..=10)
+            .map(|i| {
+                let t = i as f32 / 10.0;
+                from + vec2(16.0 * (t * 6.0 + k as f32).sin(), long * t)
+            })
+            .collect();
+        wall.ink.stroke(&line, 4.0, paint, false);
+        for (i, &at) in line.iter().enumerate().skip(2).step_by(2) {
+            leaf(wall, at, if i % 4 == 0 { 0.5 } else { 2.6 }, 30.0, LEAF);
+        }
+    }
+    let greens = [LEAF, hex(0x1c8c5c), hex(0x74b02c)];
+    for (at, turns, count, long) in [
+        ((-20.0, 730.0), (-1.5, -0.1), 5, 260.0),
+        ((1_300.0, 730.0), (-PI + 0.1, -PI + 1.5), 5, 260.0),
+        ((-20.0, 60.0), (-0.1, 1.4), 5, 210.0),
+        ((1_300.0, 60.0), (PI - 1.4, PI + 0.1), 5, 210.0),
+        ((450.0, 740.0), (-2.4, -0.7), 5, 160.0),
+        ((840.0, 740.0), (-2.4, -0.7), 5, 160.0),
+    ] {
+        clump(wall, at, turns, count, long, &greens);
+    }
+    for (x, y, paint) in [
+        (300.0, 640.0, PINK),
+        (640.0, 650.0, hex(0xff7a28)),
+        (1_010.0, 640.0, PINK),
+        (240.0, 96.0, hex(0xff7a28)),
+        (1_040.0, 96.0, PINK),
+    ] {
+        let (petal, heart) = (wall.tone(paint, 0.42), wall.tone(GOLD, 0.4));
+        flower(wall.ink, vec2(x, y), 30.0, 7, 0.4, petal);
+        wall.ink.circle(vec2(x, y), 9.0, heart);
+    }
+    wall.put((640.0, 280.0), 1.5, show::sloth);
+    wall.put((230.0, 290.0), 1.05, show::toucan);
+    wall.put((1_120.0, 290.0), 0.95, show::snake);
+    wall.put((410.0, 446.0), 1.05, show::chameleon);
+    wall.put((880.0, 440.0), -1.0, show::toucan);
+    wall.put((1_160.0, 518.0), 1.05, show::monkey);
+    wall.put((282.0, 518.0), 1.05, show::monkey);
+    wall.put((250.0, 678.0), 1.15, show::tree_frog);
+    wall.put((760.0, 678.0), 1.15, show::tree_frog);
+    wall.put((1_014.0, 610.0), -0.86, show::chameleon);
+}
+
+fn robots(wall: &mut Wall) {
+    // Panels, pipes and wheels.
+    for row in 0..6 {
+        for column in 0..9 {
+            let at = vec2(150.0 * column as f32 - 34.0, 56.0 + 116.0 * row as f32);
+            let shade = [0.9, 0.84, 0.87][(row * 2 + column) % 3];
+            let paint = wall.tone(hex(0x88c0e0), shade);
+            wall.ink.rect(at.x, at.y, 144.0, 110.0, paint);
+            let bolt = wall.tone(hex(0xa8d0e8), 0.7);
+            for (x, y) in [(9.0, 9.0), (135.0, 9.0), (9.0, 101.0), (135.0, 101.0)] {
+                wall.ink
+                    .rect(at.x + x - 2.5, at.y + y - 2.5, 5.0, 5.0, bolt);
+            }
+        }
+    }
+    for (x, y, r, count) in [
+        (110.0, 130.0, 74.0, 13),
+        (1_176.0, 134.0, 74.0, 13),
+        (250.0, 640.0, 54.0, 10),
+        (1_030.0, 640.0, 54.0, 10),
+    ] {
+        gear(wall, vec2(x, y), r, count, hex(0xe07c30));
+    }
+    let copper = wall.tone(hex(0xe87840), 0.5);
+    for pipe in [
+        &[(-20.0, 408.0), (90.0, 408.0), (90.0, 740.0)][..],
+        &[(1_300.0, 408.0), (1_190.0, 408.0), (1_190.0, 740.0)],
+        &[(330.0, 40.0), (330.0, 180.0), (420.0, 180.0)],
+        &[(950.0, 40.0), (950.0, 180.0), (860.0, 180.0)],
+    ] {
+        let line: Vec<Vec2> = pipe.iter().map(|&(x, y)| vec2(x, y)).collect();
+        wall.ink.stroke(&line, 20.0, mix(copper, INK, 0.45), false);
+        wall.ink.stroke(&line, 14.0, copper, false);
+        for &at in &line {
+            wall.ink.circle(at, 13.0, mix(copper, CREAM, 0.18));
+        }
+    }
+    // Lights that say nothing in particular.
+    for k in 0..30_i64 {
+        let at = vec2(1_260.0 * hash(51, k) + 10.0, 74.0 + 590.0 * hash(52, k));
+        let paint = [TEAL, hex(0xff5c4c), GOLD][(k % 3) as usize];
+        let (edge, light) = (mix(wall.colour, INK, 0.4), wall.tone(paint, 0.35));
+        wall.ink.circle(at, 6.5, edge);
+        wall.ink.circle(at, 4.0, light);
+    }
+    wall.put_in((640.0, 318.0), 1.0, 0.42, show::giant_robot);
+    wall.put((200.0, 358.0), 1.05, show::wheel_robot);
+    wall.put((1_080.0, 358.0), 1.05, show::box_robot);
+    wall.put((160.0, 518.0), 1.0, show::robot_dog);
+    wall.put((1_120.0, 518.0), -1.0, show::robot_dog);
+    wall.put((400.0, 484.0), 0.8, show::drone);
+    wall.put((880.0, 484.0), 0.8, show::drone);
+    wall.put((380.0, 678.0), 1.05, show::box_robot);
+    wall.put((880.0, 678.0), 1.05, show::wheel_robot);
+}
+
+/// Shelves of books, from one side to the other.
+fn shelves(wall: &mut Wall, left: f32, right: f32, top: f32, rows: usize, seed: u64) {
+    let wood = wall.tone(hex(0x9c5838), 0.6);
+    let dark = mix(wall.colour, INK, 0.5);
+    let high = 74.0;
+    wall.ink.rect(
+        left - 9.0,
+        top - 14.0,
+        right - left + 18.0,
+        high * rows as f32 + 22.0,
+        wood,
+    );
+    let books = [
+        hex(0xb83c50),
+        hex(0x2c7c74),
+        hex(0xc88830),
+        hex(0x5c48a8),
+        hex(0x7c9c40),
+        hex(0xa04880),
+    ];
+    for row in 0..rows {
+        let y = top + high * row as f32;
+        wall.ink.rect(left, y, right - left, high - 9.0, dark);
+        let mut x = left + 3.0;
+        let mut k = 100 * row as i64;
+        while x < right - 20.0 {
+            k += 1;
+            let wide = 9.0 + 11.0 * hash(seed, k);
+            let tall = 40.0 + 20.0 * hash(seed + 1, k);
+            // Here and there is a gap, for whoever has taken a book.
+            if hash(seed + 2, k) > 0.1 {
+                let paint = wall.tone(books[(hash(seed + 3, k) * 5.99) as usize], 0.64);
+                let foot = y + high - 9.0;
+                wall.ink.rect(x, foot - tall, wide, tall, paint);
+                wall.ink
+                    .rect(x, foot - tall + 7.0, wide, 3.0, mix(paint, GOLD, 0.35));
+            }
+            x += wide + 1.6;
+        }
+    }
+}
+
+fn library(wall: &mut Wall) {
+    wall.ink.hard = true;
+    shelves(wall, -20.0, 220.0, 74.0, 8, 71);
+    shelves(wall, 1_060.0, 1_300.0, 74.0, 8, 75);
+    shelves(wall, 380.0, 520.0, 74.0, 8, 79);
+    shelves(wall, 760.0, 900.0, 74.0, 8, 83);
+    wall.ink.hard = false;
+    // A tall window, with the moon in it.
+    let moon = vec2(640.0, 220.0);
+    let edge = wall.tone(hex(0x9c5838), 0.45);
+    let sky = wall.tone(hex(0x2c78a0), 0.42);
+    wall.ink.circle(moon, 96.0, edge);
+    wall.ink.rect(544.0, 220.0, 192.0, 300.0, edge);
+    wall.ink.circle(moon, 85.0, sky);
+    wall.ink.rect(555.0, 220.0, 170.0, 290.0, sky);
+    wall.ink.circle(moon, 50.0, wall.tone(hex(0xe8ffc8), 0.2));
+    for (x, y, r) in [(-14.0, -12.0, 10.0), (16.0, 8.0, 13.0), (-12.0, 22.0, 7.0)] {
+        wall.ink
+            .circle(moon + vec2(x, y), r, wall.tone(hex(0xb8d8a0), 0.25));
+    }
+    wall.ink.rect(636.0, 134.0, 8.0, 380.0, edge);
+    wall.ink.rect(550.0, 300.0, 180.0, 8.0, edge);
+    wall.ink.rect(550.0, 410.0, 180.0, 8.0, edge);
+    // Cobwebs in the corners.
+    for (x, way) in [(0.0, 1.0), (1_280.0, -1.0)] {
+        let web = wall.tone(CREAM, 0.6);
+        let at = vec2(x, 60.0);
+        let ray = |k: usize, long: f32| {
+            let turn = Vec2::from_angle(k as f32 / 4.0 * PI / 2.0);
+            at + turn * vec2(way, 1.0) * long
+        };
+        for k in 0..=4 {
+            wall.ink.line(at, ray(k, 118.0), 1.8, web);
+        }
+        for long in [44.0, 76.0, 106.0] {
+            let ring: Vec<Vec2> = (0..=4).map(|k| ray(k, long)).collect();
+            wall.ink.stroke(&ring, 1.8, web, false);
+        }
+    }
+    wall.put_in((640.0, 440.0), 1.2, 0.36, show::ghost);
+    wall.put((240.0, 358.0), 1.05, show::owl);
+    wall.put((1_020.0, 358.0), 1.05, show::armchair);
+    wall.put((450.0, 358.0), 1.0, show::candle);
+    wall.put((830.0, 358.0), 1.0, show::biting_book);
+    wall.put((190.0, 446.0), 1.0, show::reader);
+    wall.put((1_060.0, 446.0), 1.0, show::ghost);
+    wall.put((430.0, 678.0), 1.05, show::armchair);
+    wall.put((180.0, 678.0), 1.0, show::biting_book);
+    wall.put((842.0, 678.0), 1.0, show::owl);
+    wall.put((1_060.0, 678.0), 1.05, show::candle);
+}
+
+fn volcano(wall: &mut Wall) {
+    let top = vec2(640.0, 230.0);
+    rings(wall, top, &[640.0, 500.0, 370.0, 250.0], hex(0xff6030));
+    // What comes out of it.
+    for (k, (reach, paint)) in [
+        (170.0, hex(0xff5c20)),
+        (120.0, hex(0xff9c30)),
+        (66.0, hex(0xffe080)),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let paint = wall.tone(paint, 0.4 - 0.04 * k as f32);
+        for i in 0..7 {
+            let turn = -PI * (0.2 + 0.6 * i as f32 / 6.0);
+            let way = Vec2::from_angle(turn);
+            let long = reach * [0.7, 1.0, 0.8, 1.15, 0.8, 1.0, 0.7][i];
+            let side = way.perp() * reach * 0.13;
+            let base = top + vec2(0.0, 26.0);
+            wall.ink.convex(
+                &[
+                    base - side,
+                    base + way * long * 0.7 - side,
+                    base + way * long,
+                    base + way * long * 0.7 + side,
+                    base + side,
+                ],
+                paint,
+            );
+        }
+    }
+    let hill = wall.tone(hex(0xa03c5c), 0.42);
     wall.shape(
         &[
-            (550.0, 330.0),
-            (730.0, 330.0),
-            (1_010.0, 740.0),
-            (270.0, 740.0),
+            (550.0, 236.0),
+            (600.0, 250.0),
+            (680.0, 246.0),
+            (730.0, 236.0),
+            (850.0, 440.0),
+            (1_040.0, 740.0),
+            (240.0, 740.0),
+            (430.0, 440.0),
         ],
         hill,
     );
     wall.shape(
         &[
-            (670.0, 330.0),
-            (730.0, 330.0),
-            (1_010.0, 740.0),
-            (770.0, 740.0),
+            (692.0, 244.0),
+            (730.0, 236.0),
+            (850.0, 440.0),
+            (1_040.0, 740.0),
+            (830.0, 740.0),
+            (740.0, 440.0),
         ],
-        mix(hill, INK, 0.35),
+        mix(hill, INK, 0.32),
     );
-    wall.ink.ellipse(
-        vec2(640.0, 330.0),
-        vec2(90.0, 16.0),
-        wall.tone(hex(0xffb838), 0.4),
-    );
-    for (x, long) in [(590.0, 150.0), (640.0, 260.0), (690.0, 120.0)] {
-        let run = [
-            vec2(x, 330.0),
-            vec2(x - 8.0, 330.0 + long * 0.5),
-            vec2(x + 6.0, 330.0 + long),
-        ];
-        let lava = wall.tone(hex(0xff6a28), 0.4);
-        wall.ink.ribbon(&run, |k| (20.0 - 7.0 * k as f32, lava));
-    }
-    for (x, y, r) in [
-        (640.0, 280.0, 44.0),
-        (596.0, 236.0, 38.0),
-        (668.0, 214.0, 50.0),
-        (610.0, 170.0, 44.0),
-        (690.0, 140.0, 58.0),
+    let lava = wall.tone(hex(0xff7a24), 0.3);
+    let hot = wall.tone(hex(0xffd060), 0.3);
+    for run in [
+        [
+            (566.0, 240.0),
+            (520.0, 330.0),
+            (500.0, 430.0),
+            (420.0, 560.0),
+            (400.0, 740.0),
+        ],
+        [
+            (716.0, 240.0),
+            (770.0, 340.0),
+            (800.0, 450.0),
+            (880.0, 570.0),
+            (890.0, 740.0),
+        ],
     ] {
+        let line: Vec<Vec2> = run.iter().map(|&(x, y)| vec2(x, y)).collect();
+        wall.ink.ribbon(&line, |k| (18.0 + 9.0 * k as f32, lava));
+        wall.ink.ribbon(&line, |k| (6.0 + 3.0 * k as f32, hot));
+    }
+    // Cracks in the rock on both sides, with fire in them.
+    for (k, crack) in [
+        [
+            (-10.0, 470.0),
+            (70.0, 440.0),
+            (110.0, 480.0),
+            (190.0, 450.0),
+        ],
+        [
+            (1_290.0, 470.0),
+            (1_210.0, 440.0),
+            (1_170.0, 480.0),
+            (1_100.0, 446.0),
+        ],
+        [
+            (-10.0, 640.0),
+            (90.0, 610.0),
+            (150.0, 650.0),
+            (240.0, 620.0),
+        ],
+        [
+            (1_290.0, 640.0),
+            (1_200.0, 606.0),
+            (1_130.0, 650.0),
+            (1_060.0, 620.0),
+        ],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let line: Vec<Vec2> = crack.iter().map(|&(x, y)| vec2(x, y)).collect();
         wall.ink
-            .circle(vec2(x, y), r, wall.tone(hex(0x8c3468), 0.45));
-        wall.ink.circle(
-            vec2(x - r * 0.2, y - r * 0.2),
-            r * 0.7,
-            wall.tone(hex(0xc04c70), 0.5),
-        );
+            .ribbon(&line, |i| (15.0 - 4.0 * i as f32 + k as f32, lava));
     }
-    // Leaves as large as boats.
-    let leaf = |wall: &mut Wall, at: Vec2, turn: f32, long: f32, paint: Color| {
-        let way = Vec2::from_angle(turn);
-        let side = way.perp() * long * 0.17;
-        let place = |along: f32, out: f32| at + way * long * along + side * out;
-        let (lit, dark) = (wall.tone(paint, 0.42), wall.tone(mix(paint, INK, 0.4), 0.3));
-        wall.ink.convex(
-            &[at, place(0.3, 0.9), place(0.62, 1.0), place(1.0, 0.0)],
-            lit,
-        );
-        wall.ink.convex(
-            &[at, place(0.3, -0.9), place(0.62, -1.0), place(1.0, 0.0)],
-            dark,
-        );
-        wall.ink.line(
-            at,
-            place(0.98, 0.0),
-            3.0,
-            wall.tone(mix(paint, CREAM, 0.4), 0.4),
-        );
-        for k in 1..5 {
-            let t = 0.17 * k as f32 + 0.05;
-            wall.ink
-                .line(place(t, 0.0), place(t + 0.13, 0.72), 1.8, dark);
-        }
-    };
-    for (x, y, from, to, count, long) in [
-        (-20.0, 720.0, -1.5, -0.1, 5, 270.0),
-        (1_300.0, 720.0, -PI + 0.1, -PI + 1.5, 5, 270.0),
-        (-20.0, 60.0, -0.1, 1.4, 5, 220.0),
-        (1_300.0, 60.0, PI - 1.4, PI + 0.1, 5, 220.0),
-        (430.0, 740.0, -2.3, -0.8, 5, 150.0),
-        (860.0, 740.0, -2.3, -0.8, 5, 150.0),
+    for k in 0..26_i64 {
+        let at = vec2(1_280.0 * hash(61, k), 70.0 + 430.0 * hash(62, k));
+        let spark = wall.tone(hex(0xffb040), 0.3);
+        wall.ink.circle(at, 2.0 + 3.0 * hash(63, k), spark);
+    }
+    wall.put_in((640.0, 440.0), 1.05, 0.3, show::mountain);
+    wall.put((160.0, 290.0), 1.05, show::lava_bomb);
+    wall.put((1_120.0, 290.0), -1.05, show::lava_bomb);
+    wall.put((430.0, 296.0), 0.8, show::lava_bomb);
+    wall.put((200.0, 128.0), 0.95, show::smoke);
+    wall.put((1_060.0, 128.0), 0.95, show::smoke);
+    wall.put((120.0, 518.0), 1.05, show::columns);
+    wall.put((1_170.0, 518.0), -1.05, show::columns);
+    wall.put((372.0, 678.0), -1.1, show::fire_lizard);
+    wall.put((908.0, 678.0), 1.1, show::fire_lizard);
+    wall.put((740.0, 678.0), 1.05, show::columns);
+}
+
+fn dome(wall: &mut Wall) {
+    // The inside of a painted roof, seen from below, with a window at the top.
+    let eye = vec2(640.0, 240.0);
+    let gold = wall.tone(GOLD, 0.45);
+    rings(wall, eye, &[640.0, 520.0], hex(0x5078ff));
+    for (radius, paint) in [
+        (436.0, hex(0x7c50e0)),
+        (330.0, hex(0x3c70f0)),
+        (214.0, hex(0x8c5cf0)),
     ] {
-        for k in 0..count {
-            let turn = from + (to - from) * k as f32 / (count - 1) as f32;
-            let paint = [LEAF, hex(0x1c8c5c), hex(0x64a82c)][k % 3];
-            leaf(
-                wall,
-                vec2(x, y),
-                turn,
-                long * (0.85 + 0.3 * hash(9, k as i64)),
-                paint,
-            );
-        }
+        let paint = wall.tone(paint, 0.64);
+        wall.ink.circle(eye, radius + 7.0, gold);
+        wall.ink.circle(eye, radius, paint);
     }
-    wall.put((262.0, 366.0), 1.15, show::long_neck);
-    wall.put((1_018.0, 366.0), -1.15, show::long_neck);
-    wall.put((390.0, 462.0), 1.1, show::tyrant);
-    wall.put((890.0, 462.0), -1.1, show::tyrant);
-    wall.put((450.0, 126.0), 1.0, show::flier);
-    wall.put((830.0, 130.0), -1.0, show::flier);
-    wall.put((400.0, 676.0), 1.0, show::hatchling);
-    wall.put((900.0, 676.0), -1.0, show::hatchling);
-    wall.put((1_020.0, 612.0), -1.0, show::three_horns);
-    wall.put((260.0, 612.0), 1.0, show::three_horns);
+    for k in 0..24 {
+        let way = Vec2::from_angle((k as f32 + 0.5) / 24.0 * TAU);
+        wall.ink
+            .line(eye + way * 116.0, eye + way * 436.0, 4.0, gold);
+        let next = Vec2::from_angle((k as f32 + 1.0) / 24.0 * TAU);
+        let light = wall.tone(hex(0xffe8a0), 0.42);
+        star(
+            wall.ink,
+            eye + next * 384.0,
+            17.0,
+            5,
+            next.y.atan2(next.x),
+            light,
+        );
+        wall.ink.circle(eye + next * 274.0, 4.0, light);
+        wall.ink.circle(eye + next * 172.0, 6.0, light);
+    }
+    wall.ink.circle(eye, 124.0, gold);
+    wall.ink.circle(eye, 112.0, wall.tone(hex(0x081040), 0.3));
+    stars(
+        wall.ink,
+        vec2(556.0, 156.0),
+        vec2(168.0, 168.0),
+        20,
+        8,
+        wall.tone(CREAM, 0.2),
+    );
+    // The cornice that the roof stands on.
+    let marble = wall.tone(hex(0xd8d0f0), 0.62);
+    for x in [40.0, 380.0, 900.0, 1_240.0] {
+        pillar(wall, x, 24.0, hex(0x90a0e0));
+    }
+    wall.ink.rect(-20.0, 520.0, 1_320.0, 26.0, marble);
+    wall.ink
+        .rect(-20.0, 540.0, 1_320.0, 6.0, mix(marble, INK, 0.4));
+    for k in 0..33 {
+        wall.ink.rect(
+            40.0 * k as f32 - 10.0,
+            546.0,
+            20.0,
+            10.0,
+            mix(marble, INK, 0.2),
+        );
+    }
+    wall.put_in((500.0, 256.0), 0.9, 0.4, show::chandelier);
+    wall.put_in((780.0, 256.0), 0.9, 0.4, show::chandelier);
+    wall.put((300.0, 290.0), 1.1, show::star_bear);
+    wall.put((980.0, 290.0), -1.1, show::star_bear);
+    wall.put((130.0, 126.0), 0.9, show::comet);
+    wall.put((1_150.0, 126.0), -0.9, show::comet);
+    wall.put((180.0, 518.0), 1.0, show::atlas);
+    wall.put((1_100.0, 518.0), 1.0, show::atlas);
+    wall.put((480.0, 518.0), 1.05, show::globe);
+    wall.put((800.0, 518.0), 1.05, show::globe);
+    wall.put((280.0, 678.0), 1.0, show::telescope);
+    wall.put((1_010.0, 678.0), -1.0, show::telescope);
+    wall.put((480.0, 678.0), 0.96, show::atlas);
+    wall.put((790.0, 678.0), 0.96, show::atlas);
 }

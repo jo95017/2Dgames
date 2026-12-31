@@ -2,7 +2,7 @@
 
 use macroquad::math::Vec2;
 use retro2d::museum_night::{Armour, Bumper, Goose, HALLS, Input, Keeper, PARTS, Phase, World};
-use retro2d::museum_night_3_view::{MuseumNight, Props};
+use retro2d::museum_night_3_view::{MUSEUM, MuseumNight, Props};
 use retro2d::shared::arcade::{Act, Shell};
 use retro2d::shared::audio::Audio;
 use retro2d::shared::ink::Print;
@@ -74,7 +74,7 @@ fn playing(skill: u8) -> Shell<MuseumNight> {
 
 /// A game with nobody about but the player, and one bone left if `last`.
 fn quiet(skill: u8, hall: usize, last: bool) -> MuseumNight {
-    let mut world = World::at_hall(skill, 1, hall);
+    let mut world = World::in_museum(MUSEUM, skill, 1, hall);
     while world.phase != Phase::Playing {
         world.step(&Input::default(), STEP);
     }
@@ -265,7 +265,7 @@ fn nor_is_the_busiest_moment_there_could_be() {
     let kit = Kit::new();
     for hall in 1..=HALLS {
         for bumped in [false, true] {
-            let mut world = World::at_hall(5, 1, hall);
+            let mut world = World::in_museum(MUSEUM, 5, 1, hall);
             while world.phase != Phase::Playing {
                 world.step(&Input::default(), STEP);
             }
@@ -353,9 +353,9 @@ fn whatever_bumps_her_she_is_drawn_and_wakes_at_the_door() {
                 .push(Armour::new(at, at.x - 9.0, at.x + 9.0, 1.0)),
             Bumper::Goose => world.goose = Some(Goose::charging(at, 1.0, 100.0)),
             Bumper::Fall => {
-                // Down the middle of the Egyptian Room, where nothing is in the way.
-                world = World::at_hall(5, 1, 3);
-                world.keeper = Keeper::new(Vec2::new(580.0, 180.0));
+                // Down two storeys of the Mask Room, where nothing is in the way.
+                world = World::in_museum(MUSEUM, 5, 1, 1);
+                world.keeper = Keeper::new(Vec2::new(600.0, 180.0));
             }
             Bumper::Clock => world.clock = Some(0.01),
         }
@@ -394,7 +394,7 @@ fn every_sound_that_the_code_names_has_its_file() {
 /// A person's game never makes the autopilot learn a hall, which would stop it for a moment.
 #[test]
 fn a_game_that_a_person_plays_is_quick_to_open() {
-    let world = World::at_hall(3, 1, 3);
+    let world = World::in_museum(MUSEUM, 3, 1, 3);
     let began = std::time::Instant::now();
     let mut game = MuseumNight::going_on(world, 1);
     press(&mut game, &across(1.0), 1.0);

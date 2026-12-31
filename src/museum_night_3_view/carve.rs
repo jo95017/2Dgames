@@ -81,6 +81,8 @@ pub struct Rig {
     pub hinges: [Vec2; 12],
     /// Which joint an eye is on, where, and its size.
     pub eye: (P, f32),
+    /// How far it is along the spine so far, without the head.
+    pub long: f32,
     /// Whether there is room for every rib and tooth.
     pub fine: bool,
     /// Whether it is so small that every bone must be thicker than it was.
@@ -101,6 +103,7 @@ impl Rig {
             flesh: empty(),
             hinges: [Vec2::ZERO; 12],
             eye: ((0.0, 0.0), 1.0),
+            long: 0.0,
             fine,
             stout: false,
             coat,
@@ -133,6 +136,13 @@ impl Rig {
         (thick, up, down): (Along, Along, Along),
     ) {
         let (fine, stout) = (self.fine, self.stout);
+        self.long += (0..24)
+            .map(|k| {
+                along(path, k as f32 / 24.0)
+                    .0
+                    .distance(along(path, (k + 1) as f32 / 24.0).0)
+            })
+            .sum::<f32>();
         let f = self.on(joint);
         if !fine && !stout {
             f.rope(path, thick(0.0) * 1.2, thick(1.0) * 1.2, IVORY);

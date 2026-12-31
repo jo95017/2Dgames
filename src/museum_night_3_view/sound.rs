@@ -64,14 +64,14 @@ pub fn snore(at: Vec2, count: u32, audio: &mut Audio) {
 /// Taps, and then the dinosaur's own noise, as its page goes on from one time to another.
 pub fn dinosaur(hall: usize, before: f32, now: f32, audio: &mut Audio) {
     const VOICES: [&str; 8] = [
-        "triceratops",
-        "stegosaurus",
-        "velociraptor",
-        "iguanodon",
-        "ankylosaurus",
-        "spinosaurus",
-        "diplodocus",
-        "tyrannosaurus",
+        "styracosaurus",
+        "gallimimus",
+        "deinonychus",
+        "plateosaurus",
+        "carnotaurus",
+        "therizinosaurus",
+        "giganotosaurus",
+        "argentinosaurus",
     ];
     if page::clicks(before, now) {
         audio.play("click", 0.6, 0.0, 0.9 + 0.1 * now);

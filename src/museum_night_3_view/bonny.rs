@@ -38,6 +38,9 @@ pub enum Mood {
     Dizzy,
 }
 
+/// From the ground to the top of her head, at a size of 1. She is a metre tall.
+pub const TALL: f32 = 54.0;
+
 #[derive(Debug, Clone, Copy)]
 pub struct Bonny {
     pub doing: Doing,

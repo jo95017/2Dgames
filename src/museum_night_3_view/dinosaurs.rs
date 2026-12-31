@@ -1,11 +1,11 @@
-//! The eight dinosaurs, bone by bone. Each is about 950 units long.
+//! The eight dinosaurs of the third museum, bone by bone. Each is about 950 units long.
 
-use macroquad::math::{Vec2, vec2};
+use macroquad::math::Vec2;
 use macroquad::prelude::Color;
 
 use super::carve::Joint::*;
 use super::carve::{FAR, Foot, Rig, claw, teeth};
-use super::figure::{Figure, P, along};
+use super::figure::{Figure, P};
 use super::paint::{GOLD, INK, IVORY, LEAF, PINK, SKY, TEAL};
 use crate::shared::ink::{hex, mix};
 
@@ -14,8 +14,12 @@ pub struct Breed {
     /// The paint of the animal, and its markings.
     pub coat: Color,
     pub hot: Color,
-    /// How large it is on its page, against the others. All fill the page but one.
+    /// How long the real one was from snout to tail tip, in metres, as Wikipedia has it.
+    pub metres: f32,
+    /// How large it is on its page, against the others.
     pub size: f32,
+    /// How far to the left of its middle Bonny stands, on the page.
+    pub beside: f32,
     /// Whether bones stand out of the hide all along its back.
     pub plated: bool,
 }
@@ -23,59 +27,75 @@ pub struct Breed {
 /// In the order of the halls.
 pub const BREEDS: [Breed; 8] = [
     Breed {
-        build: triceratops,
-        coat: hex(0x0c7468),
+        build: styracosaurus,
+        coat: hex(0x0c6c80),
         hot: hex(0xff7a28),
-        size: 1.0,
+        metres: 5.5,
+        size: 0.9,
+        beside: 545.0,
         plated: false,
     },
     Breed {
-        build: stegosaurus,
-        coat: hex(0x9c2c4c),
-        hot: GOLD,
-        size: 1.0,
-        plated: true,
-    },
-    Breed {
-        build: velociraptor,
-        coat: hex(0xb0501c),
+        build: gallimimus,
+        coat: hex(0xa83c70),
         hot: TEAL,
-        size: 0.72,
+        metres: 6.0,
+        size: 0.9,
+        beside: 470.0,
         plated: false,
     },
     Breed {
-        build: iguanodon,
+        build: deinonychus,
+        coat: hex(0xb0501c),
+        hot: SKY,
+        metres: 3.4,
+        size: 0.8,
+        beside: 470.0,
+        plated: false,
+    },
+    Breed {
+        build: plateosaurus,
         coat: hex(0x4c7c1c),
         hot: PINK,
+        metres: 8.0,
         size: 1.0,
+        beside: 560.0,
         plated: false,
     },
     Breed {
-        build: ankylosaurus,
-        coat: hex(0x8c3c94),
+        build: carnotaurus,
+        coat: hex(0x9c2c4c),
+        hot: GOLD,
+        metres: 7.75,
+        size: 0.9,
+        beside: 440.0,
+        plated: false,
+    },
+    Breed {
+        build: therizinosaurus,
+        coat: hex(0x6c48b0),
         hot: hex(0xffa030),
-        size: 1.08,
-        plated: true,
-    },
-    Breed {
-        build: spinosaurus,
-        coat: hex(0x14588c),
-        hot: hex(0xff4c50),
-        size: 1.0,
+        metres: 9.5,
+        size: 0.88,
+        beside: 420.0,
         plated: false,
     },
     Breed {
-        build: diplodocus,
-        coat: hex(0x5c48b0),
+        build: giganotosaurus,
+        coat: hex(0x14707c),
+        hot: hex(0xff7c30),
+        metres: 12.5,
+        size: 1.0,
+        beside: 530.0,
+        plated: false,
+    },
+    Breed {
+        build: argentinosaurus,
+        coat: hex(0x2c58b0),
         hot: LEAF,
+        metres: 35.0,
         size: 1.05,
-        plated: false,
-    },
-    Breed {
-        build: tyrannosaurus,
-        coat: hex(0xa82c2c),
-        hot: SKY,
-        size: 1.0,
+        beside: 330.0,
         plated: false,
     },
 ];
@@ -105,562 +125,6 @@ fn spots(f: &mut Figure, rows: &[(P, P, usize, f32)], paint: Color) {
     }
 }
 
-fn triceratops(r: &mut Rig) {
-    let fine = r.fine;
-    let hot = r.hot;
-    r.hang(Back, (30.0, 250.0));
-    r.spine(
-        Back,
-        &[
-            (-120.0, 246.0),
-            (-40.0, 276.0),
-            (50.0, 284.0),
-            (150.0, 264.0),
-        ],
-        13,
-        (&blend(25.0, 27.0), &|t| 20.0 + 12.0 * hump(t), &|_| 0.0),
-    );
-    r.pelvis((144.0, 246.0), 112.0, true);
-    r.hang(Tail, (170.0, 256.0));
-    r.spine(
-        Tail,
-        &[(166.0, 258.0), (240.0, 234.0), (322.0, 192.0)],
-        9,
-        (&blend(25.0, 17.0), &blend(24.0, 15.0), &blend(28.0, 16.0)),
-    );
-    r.hang(Whip, (322.0, 192.0));
-    r.spine(
-        Whip,
-        &[(322.0, 192.0), (390.0, 156.0), (462.0, 138.0)],
-        10,
-        (&blend(17.0, 7.0), &blend(12.0, 2.0), &blend(14.0, 2.0)),
-    );
-    r.ribs(
-        &[(-112.0, 240.0), (-20.0, 270.0), (100.0, 272.0)],
-        11,
-        &|t| 78.0 + 78.0 * hump(0.12 + t * 0.8),
-        11.0,
-    );
-    r.hang(Neck, (-120.0, 242.0));
-    r.spine(
-        Neck,
-        &[(-200.0, 226.0), (-160.0, 232.0), (-120.0, 246.0)],
-        5,
-        (&|_| 25.0, &|_| 16.0, &|_| 0.0),
-    );
-    r.leg(
-        FarLeg,
-        (170.0, 236.0),
-        &[(172.0, 236.0), (150.0, 146.0), (194.0, 52.0), (182.0, 6.0)],
-        20.0,
-        Foot::Pillar,
-    );
-    r.leg(
-        Leg,
-        (140.0, 246.0),
-        &[(140.0, 246.0), (100.0, 150.0), (142.0, 50.0), (126.0, 0.0)],
-        22.0,
-        Foot::Pillar,
-    );
-    r.leg(
-        FarArm,
-        (-70.0, 190.0),
-        &[(-72.0, 192.0), (-38.0, 120.0), (-60.0, 46.0), (-70.0, 6.0)],
-        17.0,
-        Foot::Pillar,
-    );
-    r.leg(
-        Arm,
-        (-104.0, 192.0),
-        &[
-            (-104.0, 194.0),
-            (-66.0, 118.0),
-            (-104.0, 44.0),
-            (-116.0, 0.0),
-        ],
-        19.0,
-        Foot::Pillar,
-    );
-    r.shoulder(Arm, (-100.0, 200.0), 108.0, 0.72);
-
-    // The skull is a third of the whole.
-    let at = (-198.0, 214.0);
-    let f = r.hang(Skull, at);
-    f.within(at, 0.06, Vec2::ONE, |f| {
-        f.rope(
-            &[(-104.0, 40.0), (-160.0, 104.0), (-246.0, 142.0)],
-            28.0,
-            3.0,
-            FAR,
-        );
-        // Small bones like teeth round the edge of a solid frill.
-        let edge = [
-            (-34.0, 98.0),
-            (-6.0, 136.0),
-            (32.0, 166.0),
-            (78.0, 184.0),
-            (116.0, 164.0),
-            (128.0, 120.0),
-            (118.0, 70.0),
-            (98.0, 26.0),
-            (68.0, -12.0),
-        ];
-        for (x, y) in edge {
-            let way = vec2(x - 30.0, y - 50.0).normalize();
-            let side = way.perp() * 14.0;
-            let tip = way * 17.0;
-            f.coat(
-                &[
-                    (x + side.x, y + side.y),
-                    (x + tip.x, y + tip.y),
-                    (x - side.x, y - side.y),
-                ],
-                mix(IVORY, hot, 0.5),
-            );
-        }
-        f.coat(
-            &[
-                (-66.0, 32.0),
-                (-40.0, 94.0),
-                (0.0, 142.0),
-                (46.0, 176.0),
-                (94.0, 182.0),
-                (122.0, 154.0),
-                (126.0, 106.0),
-                (108.0, 48.0),
-                (72.0, -10.0),
-                (24.0, -44.0),
-                (-24.0, -34.0),
-            ],
-            IVORY,
-        );
-        if fine {
-            // Painted for the night, as the best exhibits are.
-            f.mark(
-                &[
-                    (2.0, 100.0),
-                    (46.0, 140.0),
-                    (88.0, 142.0),
-                    (96.0, 106.0),
-                    (74.0, 50.0),
-                    (40.0, 6.0),
-                ],
-                4.0,
-                hot,
-            );
-            spots(
-                f,
-                &[
-                    ((-2.0, 70.0), (62.0, 112.0), 5, 5.0),
-                    ((22.0, 40.0), (74.0, 88.0), 4, 4.0),
-                ],
-                hex(0x0c7468),
-            );
-        }
-        f.coat(
-            &[
-                (6.0, 22.0),
-                (-44.0, 50.0),
-                (-96.0, 50.0),
-                (-142.0, 24.0),
-                (-188.0, 10.0),
-                (-222.0, -10.0),
-                (-246.0, -46.0),
-                (-240.0, -92.0),
-                (-216.0, -74.0),
-                (-168.0, -64.0),
-                (-108.0, -64.0),
-                (-62.0, -58.0),
-                (-38.0, -100.0),
-                (-14.0, -56.0),
-                (12.0, -20.0),
-            ],
-            IVORY,
-        );
-        hole(f, (-90.0, 12.0), 17.0, 16.0);
-        f.patch(
-            &[
-                (-196.0, -20.0),
-                (-184.0, -34.0),
-                (-206.0, -46.0),
-                (-226.0, -40.0),
-                (-220.0, -20.0),
-            ],
-            INK,
-        );
-        hole(f, (-34.0, -10.0), 8.0, 14.0);
-        f.coat(
-            &[
-                (-226.0, -14.0),
-                (-232.0, 46.0),
-                (-208.0, 28.0),
-                (-180.0, 10.0),
-            ],
-            mix(IVORY, hot, 0.2),
-        );
-        f.rope(
-            &[(-84.0, 36.0), (-128.0, 108.0), (-216.0, 170.0)],
-            33.0,
-            3.0,
-            IVORY,
-        );
-    });
-    r.eye = ((-288.0, 220.0), 11.0);
-    let hinge = (-222.0, 150.0);
-    let f = r.hang(Jaw, hinge);
-    f.within(at, 0.06, Vec2::ONE, |f| {
-        f.coat(
-            &[
-                (-14.0, -56.0),
-                (-18.0, -92.0),
-                (-70.0, -114.0),
-                (-140.0, -120.0),
-                (-196.0, -126.0),
-                (-230.0, -98.0),
-                (-206.0, -92.0),
-                (-150.0, -84.0),
-                (-70.0, -76.0),
-            ],
-            IVORY,
-        );
-    });
-
-    let coat = r.coat;
-    r.skin(Skull).within(at, 0.06, Vec2::ONE, |f| {
-        f.coat(
-            &[
-                (-86.0, 58.0),
-                (-54.0, 108.0),
-                (-8.0, 160.0),
-                (44.0, 200.0),
-                (104.0, 206.0),
-                (146.0, 168.0),
-                (150.0, 104.0),
-                (128.0, 40.0),
-                (86.0, -30.0),
-                (24.0, -70.0),
-                (-60.0, -124.0),
-                (-150.0, -136.0),
-                (-222.0, -128.0),
-                (-262.0, -80.0),
-                (-250.0, -14.0),
-                (-180.0, 30.0),
-            ],
-            coat,
-        );
-    });
-    let f = r.skin(Back);
-    f.coat(
-        &[
-            (-190.0, 262.0),
-            (-100.0, 300.0),
-            (40.0, 326.0),
-            (170.0, 306.0),
-            (250.0, 262.0),
-            (236.0, 186.0),
-            (150.0, 134.0),
-            (40.0, 98.0),
-            (-70.0, 106.0),
-            (-160.0, 150.0),
-        ],
-        coat,
-    );
-    spots(
-        f,
-        &[
-            ((-60.0, 296.0), (140.0, 304.0), 9, 8.0),
-            ((-20.0, 124.0), (110.0, 134.0), 7, 6.0),
-        ],
-        hot,
-    );
-    r.skin(Tail).rope(
-        &[(170.0, 240.0), (250.0, 222.0), (330.0, 186.0)],
-        130.0,
-        62.0,
-        coat,
-    );
-    r.skin(Whip).rope(
-        &[(318.0, 192.0), (392.0, 154.0), (488.0, 134.0)],
-        66.0,
-        5.0,
-        coat,
-    );
-    r.haunch(
-        FarLeg,
-        &[(172.0, 236.0), (150.0, 146.0), (194.0, 52.0), (182.0, 6.0)],
-        [60.0, 38.0, 26.0],
-    );
-    r.haunch(
-        Leg,
-        &[(140.0, 236.0), (100.0, 150.0), (142.0, 50.0), (126.0, 0.0)],
-        [68.0, 44.0, 28.0],
-    );
-    r.haunch(
-        FarArm,
-        &[(-72.0, 192.0), (-38.0, 120.0), (-60.0, 46.0), (-70.0, 6.0)],
-        [40.0, 30.0, 22.0],
-    );
-    r.haunch(
-        Arm,
-        &[
-            (-104.0, 194.0),
-            (-66.0, 118.0),
-            (-104.0, 44.0),
-            (-116.0, 0.0),
-        ],
-        [46.0, 33.0, 24.0],
-    );
-}
-
-fn stegosaurus(r: &mut Rig) {
-    let hot = r.hot;
-    let fine = r.fine;
-    let back: [P; 5] = [
-        (-214.0, 190.0),
-        (-120.0, 256.0),
-        (-10.0, 300.0),
-        (80.0, 304.0),
-        (156.0, 282.0),
-    ];
-    let tail: [P; 3] = [(152.0, 284.0), (246.0, 246.0), (340.0, 216.0)];
-    let neck: [P; 3] = [(-352.0, 128.0), (-290.0, 142.0), (-214.0, 190.0)];
-    r.hang(Back, (0.0, 260.0));
-    // The plates stand in two rows, and those of one row show between those of the other.
-    let plate = |f: &mut Figure, at: P, high: f32, lean: f32, far: bool| {
-        let wide = high * 0.42;
-        let paint = if far {
-            mix(hot, INK, 0.36)
-        } else {
-            mix(IVORY, hot, 0.62)
-        };
-        f.turned(at, -lean, |f| {
-            f.coat(
-                &[
-                    (-wide * 0.34, -6.0),
-                    (-wide * 0.96, high * 0.36),
-                    (-wide * 0.62, high * 0.72),
-                    (0.0, high),
-                    (wide * 0.7, high * 0.66),
-                    (wide * 0.94, high * 0.32),
-                    (wide * 0.36, -6.0),
-                ],
-                paint,
-            );
-            if fine && !far && high > 40.0 {
-                for x in [-0.34, 0.0, 0.34] {
-                    f.mark(
-                        &[
-                            (x * wide * 0.5, high * 0.12),
-                            (x * wide * 1.3, high * (0.62 - x.abs() * 0.5)),
-                        ],
-                        3.0,
-                        hex(0x9c2c4c),
-                    );
-                }
-            }
-        });
-    };
-    for far in [true, false] {
-        let off = if far { 0.5 } else { 0.0 };
-        for k in 0..6 {
-            let t = (k as f32 + 0.35 + off) / 6.2;
-            let (at, way) = along(&back, t);
-            let high = 66.0 + 72.0 * hump(0.1 + t * 0.62);
-            plate(r.on(Back), (at.x, at.y + 26.0), high, -way.y * 0.8, far);
-        }
-    }
-    r.spine(
-        Back,
-        &back,
-        15,
-        (&blend(20.0, 27.0), &|t| 18.0 + 14.0 * t, &|_| 0.0),
-    );
-    r.pelvis((140.0, 262.0), 116.0, true);
-    r.hang(Tail, (160.0, 280.0));
-    for (t, high, far) in [
-        (0.2, 96.0, true),
-        (0.0, 112.0, false),
-        (0.62, 70.0, true),
-        (0.42, 84.0, false),
-        (0.86, 54.0, false),
-    ] {
-        let (at, way) = along(&tail, t);
-        plate(r.on(Tail), (at.x, at.y + 20.0), high, -way.y * 0.8, far);
-    }
-    r.spine(
-        Tail,
-        &tail,
-        10,
-        (&blend(25.0, 16.0), &blend(22.0, 12.0), &blend(24.0, 14.0)),
-    );
-    // Four spikes, in two pairs.
-    let f = r.hang(Whip, (340.0, 216.0));
-    for (from, tip, far) in [
-        ((404.0, 208.0), (424.0, 316.0), true),
-        ((440.0, 206.0), (498.0, 290.0), true),
-        ((394.0, 204.0), (380.0, 312.0), false),
-        ((432.0, 204.0), (466.0, 308.0), false),
-    ] {
-        let paint = if far {
-            mix(hot, INK, 0.36)
-        } else {
-            mix(IVORY, hot, 0.62)
-        };
-        let (x, y) = ((from.0 + tip.0) / 2.0 - 6.0, (from.1 + tip.1) / 2.0);
-        f.rope(&[from, (x, y), tip], 21.0, 0.5, paint);
-    }
-    r.spine(
-        Whip,
-        &[(338.0, 217.0), (394.0, 206.0), (452.0, 204.0)],
-        9,
-        (&blend(16.0, 8.0), &blend(9.0, 2.0), &blend(12.0, 2.0)),
-    );
-    r.ribs(
-        &[(-200.0, 200.0), (-110.0, 260.0), (90.0, 300.0)],
-        13,
-        &|t| 66.0 + 112.0 * hump(0.08 + t * 0.78),
-        11.0,
-    );
-    r.hang(Neck, (-214.0, 190.0));
-    r.spine(
-        Neck,
-        &neck,
-        9,
-        (&blend(15.0, 21.0), &blend(8.0, 15.0), &|_| 0.0),
-    );
-    for (t, high, far) in [
-        (0.36, 28.0, true),
-        (0.2, 24.0, false),
-        (0.82, 50.0, true),
-        (0.56, 38.0, false),
-        (1.0, 58.0, false),
-    ] {
-        let (at, way) = along(&neck, t);
-        plate(r.on(Neck), (at.x, at.y + 14.0), high, -way.y * 0.8, far);
-    }
-    let far_leg = [(166.0, 252.0), (146.0, 146.0), (184.0, 44.0), (172.0, 6.0)];
-    let leg = [(136.0, 262.0), (98.0, 150.0), (134.0, 42.0), (120.0, 0.0)];
-    let far_arm = [
-        (-158.0, 158.0),
-        (-122.0, 98.0),
-        (-146.0, 34.0),
-        (-154.0, 6.0),
-    ];
-    let arm = [
-        (-190.0, 158.0),
-        (-150.0, 94.0),
-        (-184.0, 32.0),
-        (-194.0, 0.0),
-    ];
-    r.leg(FarLeg, far_leg[0], &far_leg, 20.0, Foot::Pillar);
-    r.leg(Leg, leg[0], &leg, 22.0, Foot::Pillar);
-    r.leg(FarArm, far_arm[0], &far_arm, 16.0, Foot::Pillar);
-    r.leg(Arm, arm[0], &arm, 18.0, Foot::Pillar);
-    r.shoulder(Arm, (-188.0, 164.0), 96.0, 0.8);
-
-    let at = (-350.0, 126.0);
-    r.hang(Skull, at).turned(at, 0.14, |f| {
-        f.coat(
-            &[
-                (4.0, 10.0),
-                (-16.0, 26.0),
-                (-46.0, 28.0),
-                (-84.0, 17.0),
-                (-116.0, 6.0),
-                (-136.0, -14.0),
-                (-128.0, -26.0),
-                (-98.0, -20.0),
-                (-40.0, -20.0),
-                (-14.0, -36.0),
-                (8.0, -14.0),
-            ],
-            IVORY,
-        );
-        hole(f, (-42.0, 9.0), 10.0, 10.0);
-        hole(f, (-108.0, -3.0), 10.0, 6.0);
-        hole(f, (-14.0, -4.0), 6.0, 11.0);
-    });
-    r.eye = ((-392.0, 129.0), 7.0);
-    let hinge = (-360.0, 94.0);
-    r.hang(Jaw, hinge).turned(at, 0.14, |f| {
-        f.coat(
-            &[
-                (-6.0, -34.0),
-                (-16.0, -52.0),
-                (-62.0, -48.0),
-                (-112.0, -42.0),
-                (-132.0, -30.0),
-                (-98.0, -28.0),
-                (-40.0, -28.0),
-            ],
-            IVORY,
-        );
-    });
-
-    let coat = r.coat;
-    let f = r.skin(Back);
-    f.coat(
-        &[
-            (-250.0, 200.0),
-            (-130.0, 292.0),
-            (0.0, 338.0),
-            (100.0, 338.0),
-            (200.0, 300.0),
-            (240.0, 220.0),
-            (150.0, 134.0),
-            (20.0, 92.0),
-            (-120.0, 84.0),
-            (-226.0, 120.0),
-        ],
-        coat,
-    );
-    spots(
-        f,
-        &[
-            ((-150.0, 116.0), (60.0, 112.0), 9, 7.0),
-            ((-130.0, 268.0), (-20.0, 318.0), 5, 7.0),
-        ],
-        hot,
-    );
-    r.skin(Neck).rope(
-        &[(-368.0, 120.0), (-290.0, 142.0), (-200.0, 190.0)],
-        48.0,
-        116.0,
-        coat,
-    );
-    r.skin(Skull).turned(at, 0.14, |f| {
-        f.coat(
-            &[
-                (24.0, 22.0),
-                (-20.0, 40.0),
-                (-84.0, 30.0),
-                (-146.0, -8.0),
-                (-138.0, -36.0),
-                (-70.0, -58.0),
-                (0.0, -52.0),
-            ],
-            coat,
-        );
-    });
-    r.skin(Tail).rope(
-        &[(150.0, 262.0), (246.0, 240.0), (344.0, 214.0)],
-        138.0,
-        52.0,
-        coat,
-    );
-    r.skin(Whip).rope(
-        &[(336.0, 216.0), (394.0, 206.0), (478.0, 204.0)],
-        54.0,
-        12.0,
-        coat,
-    );
-    r.haunch(FarLeg, &far_leg, [58.0, 38.0, 24.0]);
-    r.haunch(Leg, &leg, [66.0, 42.0, 26.0]);
-    r.haunch(FarArm, &far_arm, [34.0, 26.0, 20.0]);
-    r.haunch(Arm, &arm, [40.0, 30.0, 22.0]);
-}
-
-/// Long feathers from a line of places, all leaning one way.
 fn feathers(f: &mut Figure, from: P, to: P, tip: P, count: usize, long: f32, paints: [Color; 2]) {
     for k in 0..count {
         let t = k as f32 / (count - 1) as f32;
@@ -681,7 +145,523 @@ fn feathers(f: &mut Figure, from: P, to: P, tip: P, count: usize, long: f32, pai
     }
 }
 
-fn velociraptor(r: &mut Rig) {
+/// Fingers from a wrist, each to a place beside it, and each with a claw.
+fn fingers(f: &mut Figure, wrist: P, tips: &[P], thick: f32, long: f32, paint: Color, hot: Color) {
+    for &(x, y) in tips {
+        let tip = (wrist.0 + x, wrist.1 + y);
+        let bend = (wrist.0 + x * 0.5, wrist.1 + y * 0.5 + thick * 0.7);
+        f.rope(&[wrist, bend, tip], thick, thick * 0.8, paint);
+        claw(f, tip, long, 0.6, mix(paint, hot, 0.5));
+    }
+}
+
+/// An arm and its hand, given by the shoulder, the elbow and the wrist.
+struct Reach<'a> {
+    far: [P; 3],
+    near: [P; 3],
+    tips: &'a [P],
+    thick: f32,
+    claw: f32,
+}
+
+impl Reach<'_> {
+    fn build(&self, r: &mut Rig) {
+        let hot = r.hot;
+        let thick = if r.stout {
+            self.thick * 1.3
+        } else {
+            self.thick
+        };
+        let [shoulder, elbow, wrist] = self.far;
+        let f = r.hang(FarArm, shoulder);
+        fingers(f, wrist, self.tips, thick * 0.8, self.claw, FAR, hot);
+        f.bone(elbow, wrist, thick * 0.75, FAR);
+        f.bone(shoulder, elbow, thick * 0.95, FAR);
+        let [shoulder, elbow, wrist] = self.near;
+        r.hang(Arm, shoulder).bone(shoulder, elbow, thick, IVORY);
+        let f = r.hang(Hand, elbow);
+        fingers(f, wrist, self.tips, thick * 0.8, self.claw, IVORY, hot);
+        f.bone(elbow, wrist, thick * 0.78, IVORY);
+    }
+
+    /// The same of the painted animal, with half its width at the shoulder, elbow and wrist.
+    fn skin(&self, r: &mut Rig, wide: [f32; 3]) {
+        let (coat, dark) = (r.coat, mix(r.coat, INK, 0.45));
+        let [shoulder, elbow, wrist] = self.far;
+        let f = r.skin(FarArm);
+        f.limb(shoulder, elbow, wide[0] * 0.9, wide[1] * 0.9, dark);
+        f.limb(elbow, wrist, wide[1] * 0.9, wide[2] * 0.9, dark);
+        let [shoulder, elbow, wrist] = self.near;
+        r.skin(Arm).limb(shoulder, elbow, wide[0], wide[1], coat);
+        r.skin(Hand).limb(elbow, wrist, wide[1], wide[2], coat);
+    }
+}
+
+fn styracosaurus(r: &mut Rig) {
+    let fine = r.fine;
+    let hot = r.hot;
+    r.hang(Back, (30.0, 250.0));
+    r.spine(
+        Back,
+        &[
+            (-120.0, 252.0),
+            (-30.0, 286.0),
+            (60.0, 290.0),
+            (150.0, 262.0),
+        ],
+        13,
+        (&blend(25.0, 27.0), &|t| 22.0 + 14.0 * hump(t), &|_| 0.0),
+    );
+    r.pelvis((144.0, 244.0), 112.0, true);
+    // Its tail was rather short.
+    r.hang(Tail, (170.0, 252.0));
+    r.spine(
+        Tail,
+        &[(164.0, 254.0), (226.0, 226.0), (286.0, 186.0)],
+        8,
+        (&blend(25.0, 16.0), &blend(24.0, 13.0), &blend(28.0, 14.0)),
+    );
+    r.hang(Whip, (286.0, 186.0));
+    r.spine(
+        Whip,
+        &[(286.0, 186.0), (336.0, 152.0), (392.0, 132.0)],
+        8,
+        (&blend(16.0, 7.0), &blend(11.0, 2.0), &blend(12.0, 2.0)),
+    );
+    r.ribs(
+        &[(-112.0, 244.0), (-20.0, 278.0), (100.0, 274.0)],
+        11,
+        &|t| 82.0 + 82.0 * hump(0.12 + t * 0.8),
+        11.0,
+    );
+    r.hang(Neck, (-120.0, 248.0));
+    r.spine(
+        Neck,
+        &[(-196.0, 228.0), (-160.0, 236.0), (-120.0, 252.0)],
+        5,
+        (&|_| 25.0, &|_| 14.0, &|_| 0.0),
+    );
+    let far_leg = [(172.0, 234.0), (150.0, 146.0), (194.0, 52.0), (182.0, 6.0)];
+    let leg = [(140.0, 244.0), (100.0, 150.0), (142.0, 50.0), (126.0, 0.0)];
+    let far_arm = [(-72.0, 192.0), (-36.0, 120.0), (-54.0, 46.0), (-64.0, 6.0)];
+    let arm = [
+        (-104.0, 194.0),
+        (-64.0, 118.0),
+        (-100.0, 44.0),
+        (-112.0, 0.0),
+    ];
+    r.leg(FarLeg, (170.0, 234.0), &far_leg, 20.0, Foot::Pillar);
+    r.leg(Leg, (140.0, 244.0), &leg, 22.0, Foot::Pillar);
+    r.leg(FarArm, (-70.0, 190.0), &far_arm, 17.0, Foot::Pillar);
+    r.leg(Arm, (-104.0, 192.0), &arm, 19.0, Foot::Pillar);
+    r.shoulder(Arm, (-100.0, 200.0), 108.0, 0.72);
+
+    let at = (-194.0, 212.0);
+    let behind = mix(r.coat, INK, 0.35);
+    let f = r.hang(Skull, at);
+    f.within(at, 0.1, Vec2::splat(0.96), |f| {
+        // Three long spikes on each side of the frill, the middle ones the longest.
+        let spikes: [(P, P, f32); 3] = [
+            ((38.0, 118.0), (34.0, 272.0), 31.0),
+            ((82.0, 98.0), (158.0, 236.0), 32.0),
+            ((100.0, 54.0), (216.0, 128.0), 29.0),
+        ];
+        for (from, to, wide) in spikes {
+            let bend = ((from.0 + to.0) / 2.0 - 4.0, (from.1 + to.1) / 2.0 + 4.0);
+            let by = |(x, y): P| (x - 27.0, y + 9.0);
+            f.rope(&[by(from), by(bend), by(to)], wide * 0.85, 2.5, FAR);
+        }
+        for (from, to, wide) in spikes {
+            let bend = ((from.0 + to.0) / 2.0 - 4.0, (from.1 + to.1) / 2.0 + 4.0);
+            f.rope(&[from, bend, to], wide, 2.5, mix(IVORY, hot, 0.36));
+        }
+        // Small ones below them, down to the cheek.
+        for (x, y, turn) in [
+            (104.0, 14.0, -0.1),
+            (84.0, -24.0, -0.5),
+            (54.0, -52.0, -0.9),
+        ] {
+            let way = Vec2::from_angle(turn);
+            let side = way.perp() * 13.0;
+            f.coat(
+                &[
+                    (x + side.x, y + side.y),
+                    (x + way.x * 30.0, y + way.y * 30.0),
+                    (x - side.x, y - side.y),
+                ],
+                mix(IVORY, hot, 0.36),
+            );
+        }
+        f.coat(
+            &[
+                (-62.0, 32.0),
+                (-34.0, 84.0),
+                (6.0, 124.0),
+                (50.0, 136.0),
+                (90.0, 116.0),
+                (110.0, 72.0),
+                (108.0, 18.0),
+                (76.0, -36.0),
+                (24.0, -58.0),
+                (-24.0, -36.0),
+            ],
+            IVORY,
+        );
+        // There is a large opening in the frill.
+        f.patch(
+            &[
+                (14.0, 86.0),
+                (50.0, 100.0),
+                (76.0, 74.0),
+                (76.0, 32.0),
+                (50.0, 14.0),
+                (24.0, 40.0),
+            ],
+            if fine { behind } else { INK },
+        );
+        f.coat(
+            &[
+                (6.0, 18.0),
+                (-34.0, 50.0),
+                (-78.0, 52.0),
+                (-118.0, 34.0),
+                (-176.0, 30.0),
+                (-212.0, 8.0),
+                (-232.0, -34.0),
+                (-230.0, -84.0),
+                (-206.0, -68.0),
+                (-160.0, -62.0),
+                (-104.0, -62.0),
+                (-60.0, -56.0),
+                (-32.0, -92.0),
+                (-10.0, -54.0),
+                (14.0, -20.0),
+            ],
+            IVORY,
+        );
+        // Only a small lump over the eye.
+        f.ball((-78.0, 48.0), 15.0, 10.0, IVORY);
+        hole(f, (-78.0, 18.0), 17.0, 16.0);
+        f.patch(
+            &[
+                (-176.0, -4.0),
+                (-166.0, -24.0),
+                (-188.0, -42.0),
+                (-212.0, -36.0),
+                (-206.0, -8.0),
+            ],
+            INK,
+        );
+        hole(f, (-28.0, -8.0), 8.0, 13.0);
+        // One great horn on its nose.
+        f.rope(
+            &[(-172.0, 14.0), (-184.0, 88.0), (-190.0, 172.0)],
+            45.0,
+            3.0,
+            mix(IVORY, hot, 0.3),
+        );
+    });
+    r.eye = ((-269.0, 221.0), 11.0);
+    let hinge = (-216.0, 148.0);
+    r.hang(Jaw, hinge).within(at, 0.1, Vec2::splat(0.96), |f| {
+        f.coat(
+            &[
+                (-12.0, -54.0),
+                (-16.0, -88.0),
+                (-66.0, -110.0),
+                (-132.0, -114.0),
+                (-186.0, -118.0),
+                (-218.0, -92.0),
+                (-196.0, -86.0),
+                (-144.0, -80.0),
+                (-68.0, -74.0),
+            ],
+            IVORY,
+        );
+    });
+
+    let coat = r.coat;
+    r.skin(Skull).within(at, 0.1, Vec2::splat(0.96), |f| {
+        f.coat(
+            &[
+                (-84.0, 62.0),
+                (-48.0, 102.0),
+                (0.0, 146.0),
+                (52.0, 160.0),
+                (108.0, 138.0),
+                (134.0, 80.0),
+                (130.0, 10.0),
+                (90.0, -62.0),
+                (20.0, -92.0),
+                (-60.0, -122.0),
+                (-146.0, -130.0),
+                (-212.0, -124.0),
+                (-250.0, -76.0),
+                (-236.0, 10.0),
+                (-180.0, 46.0),
+            ],
+            coat,
+        );
+        spots(f, &[((-10.0, 126.0), (96.0, 128.0), 5, 7.0)], hot);
+    });
+    let f = r.skin(Back);
+    f.coat(
+        &[
+            (-190.0, 262.0),
+            (-100.0, 306.0),
+            (40.0, 334.0),
+            (170.0, 308.0),
+            (246.0, 254.0),
+            (232.0, 184.0),
+            (150.0, 134.0),
+            (40.0, 96.0),
+            (-70.0, 104.0),
+            (-160.0, 150.0),
+        ],
+        coat,
+    );
+    // Stripes down its sides.
+    for k in 0..6 {
+        let x = -70.0 + 46.0 * k as f32;
+        let top = 306.0 + 14.0 * hump((k as f32 + 0.6) / 6.0);
+        f.mark(
+            &[(x, top), (x + 15.0, top - 30.0), (x + 4.0, top - 60.0)],
+            10.0,
+            mix(coat, hot, 0.62),
+        );
+    }
+    r.skin(Tail).rope(
+        &[(166.0, 236.0), (230.0, 214.0), (294.0, 180.0)],
+        126.0,
+        58.0,
+        coat,
+    );
+    r.skin(Whip).rope(
+        &[(282.0, 186.0), (340.0, 150.0), (416.0, 126.0)],
+        62.0,
+        5.0,
+        coat,
+    );
+    r.haunch(FarLeg, &far_leg, [60.0, 38.0, 26.0]);
+    r.haunch(Leg, &leg, [68.0, 44.0, 28.0]);
+    r.haunch(FarArm, &far_arm, [40.0, 30.0, 22.0]);
+    r.haunch(Arm, &arm, [46.0, 33.0, 24.0]);
+}
+
+fn gallimimus(r: &mut Rig) {
+    let hot = r.hot;
+    r.hang(Back, (60.0, 300.0));
+    r.spine(
+        Back,
+        &[(-96.0, 300.0), (-10.0, 314.0), (76.0, 304.0)],
+        12,
+        (&|_| 19.0, &|_| 15.0, &|_| 0.0),
+    );
+    r.pelvis((66.0, 290.0), 96.0, false);
+    r.hang(Tail, (90.0, 300.0));
+    r.spine(
+        Tail,
+        &[(80.0, 304.0), (170.0, 292.0), (270.0, 286.0)],
+        12,
+        (&blend(18.0, 12.0), &blend(17.0, 8.0), &blend(20.0, 10.0)),
+    );
+    r.hang(Whip, (270.0, 286.0));
+    r.spine(
+        Whip,
+        &[(270.0, 286.0), (370.0, 290.0), (476.0, 306.0)],
+        15,
+        (&blend(12.0, 5.0), &blend(7.0, 2.0), &blend(8.0, 2.0)),
+    );
+    r.ribs(
+        &[(-88.0, 294.0), (-10.0, 306.0), (44.0, 302.0)],
+        10,
+        &|t| 62.0 + 40.0 * hump(0.1 + t * 0.7),
+        7.5,
+    );
+    // A long neck, as an ostrich has.
+    r.hang(Neck, (-96.0, 300.0));
+    let neck: [P; 5] = [
+        (-244.0, 446.0),
+        (-206.0, 420.0),
+        (-196.0, 364.0),
+        (-164.0, 312.0),
+        (-96.0, 300.0),
+    ];
+    r.spine(
+        Neck,
+        &neck,
+        13,
+        (&blend(11.0, 18.0), &blend(3.0, 11.0), &|_| 0.0),
+    );
+    // And legs to match, longest below the knee.
+    let far_leg = [(84.0, 286.0), (8.0, 214.0), (84.0, 112.0), (62.0, 6.0)];
+    let leg = [(62.0, 288.0), (-24.0, 212.0), (44.0, 108.0), (10.0, 0.0)];
+    r.leg(FarLeg, far_leg[0], &far_leg, 14.0, Foot::Talons);
+    r.leg(Leg, leg[0], &leg, 15.5, Foot::Talons);
+    let reach = Reach {
+        far: [(-76.0, 246.0), (-44.0, 180.0), (-104.0, 146.0)],
+        near: [(-104.0, 246.0), (-72.0, 172.0), (-140.0, 138.0)],
+        tips: &[(-30.0, 2.0), (-36.0, -14.0), (-28.0, -28.0)],
+        thick: 9.0,
+        claw: 17.0,
+    };
+    reach.build(r);
+    r.shoulder(Arm, (-102.0, 248.0), 88.0, 0.36);
+
+    // A small head, with a beak and no teeth.
+    let at = (-242.0, 448.0);
+    r.hang(Skull, at).within(at, 0.12, Vec2::splat(1.06), |f| {
+        f.coat(
+            &[
+                (4.0, 6.0),
+                (-8.0, 25.0),
+                (-32.0, 31.0),
+                (-54.0, 20.0),
+                (-80.0, 6.0),
+                (-106.0, -7.0),
+                (-110.0, -17.0),
+                (-80.0, -15.0),
+                (-44.0, -13.0),
+                (-18.0, -22.0),
+                (2.0, -20.0),
+                (9.0, -6.0),
+            ],
+            IVORY,
+        );
+        // The horny part of the beak.
+        f.patch(
+            &[
+                (-80.0, 6.0),
+                (-106.0, -7.0),
+                (-112.0, -18.0),
+                (-82.0, -14.0),
+            ],
+            mix(IVORY, hot, 0.55),
+        );
+        hole(f, (-29.0, 9.0), 14.0, 14.0);
+        f.patch(
+            &[(-50.0, 9.0), (-68.0, 1.0), (-74.0, -7.0), (-52.0, -7.0)],
+            INK,
+        );
+        hole(f, (-88.0, -5.0), 6.0, 2.6);
+        hole(f, (-6.0, 1.0), 4.0, 8.0);
+    });
+    r.eye = ((-274.0, 454.0), 9.5);
+    r.hang(Jaw, (-240.0, 426.0))
+        .within(at, 0.12, Vec2::splat(1.06), |f| {
+            f.coat(
+                &[
+                    (0.0, -22.0),
+                    (-10.0, -34.0),
+                    (-46.0, -31.0),
+                    (-84.0, -29.0),
+                    (-107.0, -23.0),
+                    (-80.0, -20.0),
+                    (-40.0, -20.0),
+                ],
+                IVORY,
+            );
+        });
+
+    let coat = r.coat;
+    let paints = [coat, mix(coat, hot, 0.55)];
+    let f = r.skin(Whip);
+    feathers(
+        f,
+        (330.0, 290.0),
+        (486.0, 308.0),
+        (0.9, 0.42),
+        7,
+        74.0,
+        paints,
+    );
+    feathers(
+        f,
+        (330.0, 286.0),
+        (486.0, 304.0),
+        (0.93, -0.3),
+        7,
+        74.0,
+        paints,
+    );
+    f.rope(
+        &[(262.0, 286.0), (370.0, 290.0), (486.0, 308.0)],
+        42.0,
+        10.0,
+        coat,
+    );
+    r.skin(Tail).rope(
+        &[(76.0, 288.0), (170.0, 284.0), (274.0, 286.0)],
+        104.0,
+        42.0,
+        coat,
+    );
+    let f = r.skin(Back);
+    f.coat(
+        &[
+            (-150.0, 312.0),
+            (-90.0, 336.0),
+            (20.0, 348.0),
+            (116.0, 332.0),
+            (140.0, 274.0),
+            (70.0, 214.0),
+            (-30.0, 184.0),
+            (-116.0, 198.0),
+            (-156.0, 252.0),
+        ],
+        coat,
+    );
+    spots(
+        f,
+        &[
+            ((-86.0, 322.0), (100.0, 320.0), 9, 6.0),
+            ((-60.0, 300.0), (80.0, 300.0), 7, 4.5),
+        ],
+        hot,
+    );
+    r.skin(Neck).rope(
+        &[
+            (-242.0, 448.0),
+            (-204.0, 418.0),
+            (-192.0, 362.0),
+            (-158.0, 306.0),
+            (-84.0, 276.0),
+        ],
+        38.0,
+        112.0,
+        coat,
+    );
+    r.skin(Skull).within(at, 0.12, Vec2::splat(1.06), |f| {
+        feathers(f, (-30.0, 30.0), (8.0, 12.0), (0.72, 0.72), 5, 34.0, paints);
+        f.coat(
+            &[
+                (18.0, 8.0),
+                (-8.0, 37.0),
+                (-40.0, 41.0),
+                (-70.0, 20.0),
+                (-100.0, 2.0),
+                (-96.0, -34.0),
+                (-40.0, -44.0),
+                (10.0, -38.0),
+            ],
+            coat,
+        );
+    });
+    feathers(
+        r.skin(Hand),
+        (-74.0, 172.0),
+        (-138.0, 138.0),
+        (0.62, -0.72),
+        7,
+        72.0,
+        paints,
+    );
+    reach.skin(r, [27.0, 17.0, 10.0]);
+    r.haunch(FarLeg, &far_leg, [44.0, 25.0, 11.0]);
+    r.haunch(Leg, &leg, [52.0, 28.0, 12.0]);
+}
+
+fn deinonychus(r: &mut Rig) {
     let hot = r.hot;
     let fine = r.fine;
     let back: [P; 3] = [(-112.0, 262.0), (-20.0, 272.0), (72.0, 262.0)];
@@ -723,11 +703,11 @@ fn velociraptor(r: &mut Rig) {
     );
     let far_leg = [(76.0, 240.0), (16.0, 178.0), (88.0, 92.0), (52.0, 6.0)];
     let leg = [(58.0, 244.0), (-14.0, 180.0), (50.0, 88.0), (6.0, 0.0)];
-    r.leg(FarLeg, far_leg[0], &far_leg, 14.0, Foot::Sickle);
-    r.leg(Leg, leg[0], &leg, 15.0, Foot::Sickle);
+    r.leg(FarLeg, far_leg[0], &far_leg, 15.5, Foot::Sickle);
+    r.leg(Leg, leg[0], &leg, 17.0, Foot::Sickle);
     // Three long fingers on each hand.
     let hand = |f: &mut Figure, at: P, paint: Color| {
-        for (x, y) in [(-46.0, -6.0), (-54.0, -28.0), (-38.0, -44.0)] {
+        for (x, y) in [(-50.0, -4.0), (-60.0, -28.0), (-42.0, -48.0)] {
             let tip = (at.0 + x, at.1 + y);
             f.rope(
                 &[at, (at.0 + x * 0.5, at.1 + y * 0.5 + 6.0), tip],
@@ -735,7 +715,7 @@ fn velociraptor(r: &mut Rig) {
                 6.0,
                 paint,
             );
-            claw(f, tip, 21.0, 0.6, mix(paint, hot, 0.5));
+            claw(f, tip, 25.0, 0.6, mix(paint, hot, 0.5));
         }
     };
     let f = r.hang(FarArm, (-84.0, 214.0));
@@ -750,62 +730,72 @@ fn velociraptor(r: &mut Rig) {
     f.rope(&[(-76.0, 146.0), (-138.0, 120.0)], 6.0, 5.0, IVORY);
     f.bone((-76.0, 152.0), (-138.0, 128.0), 7.0, IVORY);
 
-    // Long and low, with a snout that turns up.
+    // A strong skull with a straight nose.
     let at = (-212.0, 366.0);
-    r.hang(Skull, at).within(at, 0.1, Vec2::splat(1.08), |f| {
+    r.hang(Skull, at).within(at, 0.08, Vec2::splat(1.12), |f| {
+        teeth(
+            f,
+            (-164.0, -16.0),
+            (-70.0, -18.0),
+            if fine { 12 } else { 5 },
+            13.0,
+            IVORY,
+        );
         f.coat(
             &[
                 (4.0, 10.0),
-                (-18.0, 34.0),
-                (-48.0, 38.0),
-                (-76.0, 27.0),
-                (-106.0, 15.0),
-                (-138.0, 15.0),
-                (-162.0, 18.0),
-                (-176.0, 6.0),
-                (-168.0, -8.0),
-                (-112.0, -16.0),
-                (-60.0, -14.0),
-                (-30.0, -30.0),
-                (-4.0, -26.0),
+                (-16.0, 36.0),
+                (-46.0, 42.0),
+                (-74.0, 38.0),
+                (-104.0, 32.0),
+                (-138.0, 25.0),
+                (-164.0, 14.0),
+                (-174.0, -4.0),
+                (-168.0, -17.0),
+                (-112.0, -18.0),
+                (-60.0, -18.0),
+                (-30.0, -34.0),
+                (-4.0, -30.0),
                 (10.0, -8.0),
             ],
             IVORY,
         );
-        if fine {
-            teeth(f, (-166.0, -8.0), (-74.0, -14.0), 12, 10.0, IVORY);
-        }
-        hole(f, (-46.0, 13.0), 15.0, 15.0);
+        hole(f, (-44.0, 15.0), 15.0, 16.0);
         f.patch(
-            &[(-74.0, 12.0), (-90.0, 11.0), (-112.0, -4.0), (-76.0, -5.0)],
+            &[(-72.0, 22.0), (-94.0, 19.0), (-116.0, -4.0), (-74.0, -6.0)],
             INK,
         );
-        hole(f, (-128.0, 2.0), 8.0, 4.0);
-        hole(f, (-152.0, 6.0), 9.0, 4.0);
-        hole(f, (-13.0, 0.0), 7.0, 14.0);
+        hole(f, (-128.0, 5.0), 8.0, 5.0);
+        hole(f, (-153.0, 7.0), 9.0, 5.0);
+        hole(f, (-13.0, 0.0), 7.0, 15.0);
     });
-    r.eye = ((-263.0, 375.0), 10.0);
-    r.hang(Jaw, (-216.0, 338.0))
-        .within(at, 0.1, Vec2::splat(1.08), |f| {
-            if fine {
-                teeth(f, (-158.0, -24.0), (-74.0, -30.0), 10, -8.0, IVORY);
-            }
+    r.eye = ((-262.0, 379.0), 10.0);
+    r.hang(Jaw, (-216.0, 334.0))
+        .within(at, 0.08, Vec2::splat(1.12), |f| {
+            teeth(
+                f,
+                (-160.0, -36.0),
+                (-72.0, -40.0),
+                if fine { 10 } else { 5 },
+                -9.0,
+                IVORY,
+            );
             f.coat(
                 &[
-                    (-4.0, -28.0),
-                    (-14.0, -46.0),
-                    (-62.0, -46.0),
-                    (-122.0, -36.0),
-                    (-164.0, -22.0),
-                    (-160.0, -17.0),
-                    (-110.0, -24.0),
-                    (-50.0, -32.0),
+                    (-4.0, -32.0),
+                    (-14.0, -54.0),
+                    (-62.0, -56.0),
+                    (-122.0, -50.0),
+                    (-168.0, -38.0),
+                    (-164.0, -31.0),
+                    (-110.0, -36.0),
+                    (-50.0, -38.0),
                 ],
                 IVORY,
             );
         });
 
-    // The real one had feathers.
+    // Its family had feathers.
     let coat = r.coat;
     let paints = [coat, mix(coat, hot, 0.55)];
     let f = r.skin(Whip);
@@ -854,7 +844,10 @@ fn velociraptor(r: &mut Rig) {
         ],
         coat,
     );
-    spots(f, &[((-90.0, 292.0), (90.0, 294.0), 9, 5.0)], hot);
+    for k in 0..7 {
+        let x = -80.0 + 26.0 * k as f32;
+        f.mark(&[(x, 302.0), (x + 8.0, 282.0), (x, 262.0)], 6.0, hot);
+    }
     let f = r.skin(Neck);
     feathers(
         f,
@@ -911,194 +904,392 @@ fn velociraptor(r: &mut Rig) {
     r.haunch(Leg, &leg, [47.0, 26.0, 11.0]);
 }
 
-fn iguanodon(r: &mut Rig) {
+fn plateosaurus(r: &mut Rig) {
     let hot = r.hot;
     let fine = r.fine;
-    r.hang(Back, (90.0, 268.0));
+    r.hang(Back, (60.0, 270.0));
     r.spine(
         Back,
-        &[
-            (-130.0, 268.0),
-            (-40.0, 292.0),
-            (40.0, 292.0),
-            (120.0, 272.0),
-        ],
+        &[(-104.0, 268.0), (-20.0, 290.0), (84.0, 278.0)],
         14,
-        (&blend(22.0, 25.0), &|t| 26.0 + 14.0 * hump(t), &|_| 0.0),
+        (&|_| 24.0, &|_| 17.0, &|_| 0.0),
     );
-    r.pelvis((108.0, 254.0), 112.0, true);
-    r.hang(Tail, (130.0, 270.0));
+    r.pelvis((70.0, 260.0), 106.0, false);
+    // A long and heavy tail.
+    r.hang(Tail, (96.0, 272.0));
     r.spine(
         Tail,
-        &[(120.0, 272.0), (220.0, 258.0), (310.0, 252.0)],
-        11,
-        (&blend(24.0, 15.0), &blend(32.0, 17.0), &blend(32.0, 18.0)),
+        &[(88.0, 276.0), (190.0, 252.0), (290.0, 232.0)],
+        13,
+        (&blend(25.0, 17.0), &blend(25.0, 13.0), &blend(32.0, 17.0)),
     );
-    r.hang(Whip, (310.0, 252.0));
+    r.hang(Whip, (290.0, 232.0));
     r.spine(
         Whip,
-        &[(310.0, 252.0), (390.0, 250.0), (478.0, 260.0)],
-        12,
-        (&blend(15.0, 6.0), &blend(14.0, 2.0), &blend(15.0, 2.0)),
+        &[(290.0, 232.0), (386.0, 222.0), (486.0, 240.0)],
+        15,
+        (&blend(17.0, 7.0), &blend(12.0, 2.0), &blend(15.0, 2.0)),
     );
     r.ribs(
-        &[(-122.0, 262.0), (-40.0, 286.0), (70.0, 286.0)],
-        12,
-        &|t| 82.0 + 62.0 * hump(0.1 + t * 0.76),
-        10.0,
+        &[(-96.0, 260.0), (-14.0, 282.0), (48.0, 276.0)],
+        11,
+        &|t| 88.0 + 52.0 * hump(0.12 + t * 0.76),
+        9.5,
     );
-    r.hang(Neck, (-130.0, 268.0));
+    r.hang(Neck, (-104.0, 268.0));
     r.spine(
         Neck,
         &[
-            (-268.0, 344.0),
-            (-236.0, 318.0),
-            (-206.0, 272.0),
-            (-130.0, 268.0),
+            (-342.0, 392.0),
+            (-300.0, 380.0),
+            (-240.0, 330.0),
+            (-176.0, 280.0),
+            (-104.0, 268.0),
         ],
         10,
-        (&blend(17.0, 22.0), &blend(8.0, 16.0), &|_| 0.0),
+        (&blend(13.0, 23.0), &blend(4.0, 13.0), &|_| 0.0),
     );
-    let far_leg = [(140.0, 250.0), (100.0, 156.0), (152.0, 64.0), (128.0, 6.0)];
-    let leg = [(106.0, 254.0), (60.0, 156.0), (106.0, 60.0), (80.0, 0.0)];
-    r.leg(FarLeg, far_leg[0], &far_leg, 21.0, Foot::Pillar);
-    r.leg(Leg, leg[0], &leg, 23.0, Foot::Pillar);
-    // The great spike is its thumb.
-    let hand = |f: &mut Figure, at: P, paint: Color| {
-        for x in [18.0, 4.0, -10.0] {
-            f.limb(
-                (at.0 + x * 0.6, at.1 - 6.0),
-                (at.0 + x - 10.0, at.1 - 40.0),
-                7.0,
-                7.0,
-                paint,
-            );
-            f.block(
-                &[
-                    (at.0 + x - 18.0, at.1 - 42.0),
-                    (at.0 + x - 1.0, at.1 - 42.0),
-                    (at.0 + x - 4.0, at.1 - 60.0),
-                    (at.0 + x - 20.0, at.1 - 60.0),
-                ],
-                paint,
-            );
-        }
-        f.coat(
-            &[
-                (at.0 - 2.0, at.1 + 14.0),
-                (at.0 - 30.0, at.1 + 22.0),
-                (at.0 - 74.0, at.1 + 40.0),
-                (at.0 - 34.0, at.1 - 2.0),
-                (at.0 - 8.0, at.1 - 12.0),
-            ],
-            mix(paint, hot, 0.62),
-        );
+    let far_leg = [(92.0, 256.0), (30.0, 168.0), (98.0, 74.0), (66.0, 6.0)];
+    let leg = [(66.0, 260.0), (-6.0, 170.0), (58.0, 70.0), (20.0, 0.0)];
+    r.leg(FarLeg, far_leg[0], &far_leg, 21.0, Foot::Talons);
+    r.leg(Leg, leg[0], &leg, 23.0, Foot::Talons);
+    let reach = Reach {
+        far: [(-78.0, 206.0), (-46.0, 144.0), (-92.0, 110.0)],
+        near: [(-108.0, 206.0), (-78.0, 136.0), (-134.0, 104.0)],
+        tips: &[(-26.0, -18.0), (-12.0, -32.0)],
+        thick: 14.0,
+        claw: 18.0,
     };
-    let f = r.hang(FarArm, (-108.0, 200.0));
-    hand(f, (-122.0, 66.0), FAR);
-    f.bone((-84.0, 134.0), (-120.0, 68.0), 11.0, FAR);
-    f.bone((-108.0, 200.0), (-84.0, 134.0), 14.0, FAR);
-    r.shoulder(Arm, (-136.0, 210.0), 116.0, 0.5);
-    r.hang(Arm, (-140.0, 206.0))
-        .bone((-140.0, 206.0), (-112.0, 132.0), 16.0, IVORY);
-    let f = r.hang(Hand, (-112.0, 132.0));
-    hand(f, (-160.0, 60.0), IVORY);
-    f.rope(&[(-104.0, 128.0), (-150.0, 62.0)], 9.0, 8.0, IVORY);
-    f.bone((-112.0, 132.0), (-158.0, 64.0), 11.0, IVORY);
+    // The claw of the thumb is by far the largest, and points inwards.
+    let thumb = |f: &mut Figure, (x, y): P, paint: Color| {
+        f.rope(&[(x, y), (x - 20.0, y + 13.0)], 13.0, 12.0, paint);
+        claw(f, (x - 20.0, y + 12.0), 46.0, 0.62, mix(paint, hot, 0.62));
+    };
+    thumb(r.on(FarArm), reach.far[2], FAR);
+    reach.build(r);
+    thumb(r.on(Hand), reach.near[2], IVORY);
+    r.shoulder(Arm, (-108.0, 210.0), 106.0, 0.6);
 
-    // Long and deep, as a horse's, with a beak in front and teeth behind.
-    let at = (-266.0, 344.0);
-    r.hang(Skull, at).turned(at, 0.16, |f| {
+    // A small head, with leaf-shaped teeth.
+    let at = (-340.0, 394.0);
+    r.hang(Skull, at).within(at, 0.16, Vec2::splat(1.1), |f| {
+        teeth(
+            f,
+            (-90.0, -13.0),
+            (-38.0, -14.0),
+            if fine { 9 } else { 4 },
+            8.0,
+            IVORY,
+        );
         f.coat(
             &[
-                (4.0, 18.0),
-                (-16.0, 44.0),
-                (-58.0, 50.0),
-                (-104.0, 37.0),
-                (-154.0, 23.0),
-                (-198.0, 2.0),
-                (-216.0, -28.0),
-                (-208.0, -48.0),
-                (-188.0, -36.0),
-                (-132.0, -32.0),
-                (-72.0, -32.0),
-                (-32.0, -62.0),
-                (-6.0, -54.0),
-                (10.0, -14.0),
+                (4.0, 8.0),
+                (-10.0, 27.0),
+                (-34.0, 31.0),
+                (-58.0, 24.0),
+                (-84.0, 17.0),
+                (-101.0, 2.0),
+                (-98.0, -13.0),
+                (-60.0, -14.0),
+                (-30.0, -16.0),
+                (-4.0, -28.0),
+                (10.0, -8.0),
             ],
             IVORY,
         );
-        if fine {
-            // Flat ones, for grinding leaves.
-            for k in 0..8 {
-                let x = -136.0 + 10.0 * k as f32;
-                f.block(
-                    &[
-                        (x, -30.0),
-                        (x + 8.0, -30.0),
-                        (x + 7.0, -44.0),
-                        (x + 1.0, -44.0),
-                    ],
-                    IVORY,
-                );
-            }
-        }
-        hole(f, (-60.0, 20.0), 16.0, 16.0);
+        hole(f, (-30.0, 11.0), 12.0, 12.0);
         f.patch(
-            &[
-                (-146.0, 6.0),
-                (-170.0, 4.0),
-                (-194.0, -14.0),
-                (-184.0, -24.0),
-                (-156.0, -14.0),
-            ],
+            &[(-48.0, 12.0), (-62.0, 8.0), (-66.0, -5.0), (-48.0, -5.0)],
             INK,
         );
-        hole(f, (-22.0, 0.0), 8.0, 20.0);
-        hole(f, (-104.0, 6.0), 7.0, 4.0);
+        hole(f, (-83.0, 5.0), 9.0, 6.0);
+        hole(f, (-9.0, 2.0), 5.0, 10.0);
     });
-    r.eye = ((-328.0, 354.0), 11.0);
-    r.hang(Jaw, (-272.0, 288.0)).turned(at, 0.16, |f| {
-        f.coat(
-            &[
-                (-4.0, -52.0),
-                (-14.0, -94.0),
-                (-52.0, -96.0),
-                (-122.0, -82.0),
-                (-184.0, -80.0),
-                (-208.0, -60.0),
-                (-196.0, -48.0),
-                (-132.0, -52.0),
-                (-60.0, -56.0),
-            ],
-            IVORY,
-        );
-    });
+    r.eye = ((-375.0, 402.0), 8.5);
+    r.hang(Jaw, (-342.0, 366.0))
+        .within(at, 0.16, Vec2::splat(1.1), |f| {
+            f.coat(
+                &[
+                    (-2.0, -26.0),
+                    (-14.0, -42.0),
+                    (-54.0, -36.0),
+                    (-90.0, -34.0),
+                    (-98.0, -22.0),
+                    (-60.0, -24.0),
+                    (-30.0, -26.0),
+                ],
+                IVORY,
+            );
+        });
 
     let coat = r.coat;
     r.skin(Neck).rope(
         &[
-            (-292.0, 346.0),
-            (-240.0, 318.0),
-            (-196.0, 270.0),
-            (-100.0, 236.0),
+            (-346.0, 394.0),
+            (-300.0, 376.0),
+            (-238.0, 324.0),
+            (-168.0, 264.0),
+            (-80.0, 230.0),
         ],
-        66.0,
-        154.0,
+        46.0,
+        146.0,
         coat,
     );
-    r.skin(Skull).turned(at, 0.16, |f| {
+    let f = r.skin(Back);
+    f.coat(
+        &[
+            (-154.0, 280.0),
+            (-80.0, 314.0),
+            (30.0, 326.0),
+            (134.0, 304.0),
+            (166.0, 236.0),
+            (90.0, 166.0),
+            (-20.0, 122.0),
+            (-110.0, 134.0),
+            (-160.0, 200.0),
+        ],
+        coat,
+    );
+    for k in 0..7 {
+        let x = -100.0 + 36.0 * k as f32;
+        let y = 296.0 + 10.0 * hump(k as f32 / 6.0);
+        f.dot((x, y), 11.0, 9.0, mix(coat, hot, 0.7));
+        f.dot((x, y), 5.0, 4.0, coat);
+    }
+    r.skin(Tail).rope(
+        &[(80.0, 254.0), (190.0, 240.0), (296.0, 230.0)],
+        148.0,
+        74.0,
+        coat,
+    );
+    r.skin(Whip).rope(
+        &[(286.0, 230.0), (386.0, 220.0), (506.0, 242.0)],
+        76.0,
+        7.0,
+        coat,
+    );
+    r.skin(Skull).within(at, 0.16, Vec2::splat(1.1), |f| {
         f.coat(
             &[
-                (26.0, 26.0),
-                (-20.0, 60.0),
-                (-104.0, 52.0),
-                (-200.0, 14.0),
-                (-228.0, -32.0),
-                (-212.0, -78.0),
-                (-110.0, -100.0),
-                (-10.0, -108.0),
-                (24.0, -50.0),
+                (20.0, 12.0),
+                (-12.0, 40.0),
+                (-60.0, 35.0),
+                (-98.0, 22.0),
+                (-112.0, -6.0),
+                (-104.0, -42.0),
+                (-40.0, -50.0),
+                (12.0, -44.0),
+            ],
+            coat,
+        );
+    });
+    reach.skin(r, [34.0, 23.0, 17.0]);
+    r.haunch(FarLeg, &far_leg, [58.0, 37.0, 20.0]);
+    r.haunch(Leg, &leg, [68.0, 42.0, 22.0]);
+}
+
+fn carnotaurus(r: &mut Rig) {
+    let hot = r.hot;
+    let fine = r.fine;
+    r.hang(Back, (66.0, 290.0));
+    r.spine(
+        Back,
+        &[(-112.0, 300.0), (-20.0, 310.0), (80.0, 296.0)],
+        13,
+        (&blend(25.0, 26.0), &|_| 19.0, &|_| 0.0),
+    );
+    r.pelvis((68.0, 280.0), 120.0, false);
+    r.hang(Tail, (98.0, 290.0));
+    r.spine(
+        Tail,
+        &[(84.0, 296.0), (190.0, 284.0), (294.0, 280.0)],
+        12,
+        (&blend(26.0, 16.0), &blend(24.0, 12.0), &blend(28.0, 15.0)),
+    );
+    r.hang(Whip, (294.0, 280.0));
+    r.spine(
+        Whip,
+        &[(294.0, 280.0), (384.0, 284.0), (484.0, 304.0)],
+        14,
+        (&blend(16.0, 6.0), &blend(10.0, 2.0), &blend(12.0, 2.0)),
+    );
+    r.ribs(
+        &[(-104.0, 292.0), (-20.0, 302.0), (42.0, 294.0)],
+        11,
+        &|t| 80.0 + 48.0 * hump(0.08 + t * 0.76),
+        10.0,
+    );
+    // Its neck was thick and strong.
+    r.hang(Neck, (-112.0, 300.0));
+    r.spine(
+        Neck,
+        &[
+            (-222.0, 388.0),
+            (-196.0, 362.0),
+            (-168.0, 318.0),
+            (-112.0, 300.0),
+        ],
+        9,
+        (&blend(23.0, 27.0), &blend(17.0, 21.0), &|_| 0.0),
+    );
+    let far_leg = [(92.0, 274.0), (26.0, 192.0), (100.0, 94.0), (64.0, 6.0)];
+    let leg = [(66.0, 278.0), (-14.0, 194.0), (58.0, 90.0), (16.0, 0.0)];
+    r.leg(FarLeg, far_leg[0], &far_leg, 19.0, Foot::Talons);
+    r.leg(Leg, leg[0], &leg, 21.0, Foot::Talons);
+    // Tiny arms: hardly anything below the elbow, and four stubs of fingers.
+    let stubs = |f: &mut Figure, (x, y): P, paint: Color| {
+        for (dx, dy) in [(-13.0, 3.0), (-15.0, -4.0), (-12.0, -11.0), (-5.0, -15.0)] {
+            f.rope(&[(x, y), (x + dx, y + dy)], 6.5, 4.5, paint);
+        }
+    };
+    let f = r.hang(FarArm, (-86.0, 214.0));
+    stubs(f, (-80.0, 168.0), FAR);
+    f.bone((-86.0, 214.0), (-76.0, 176.0), 9.0, FAR);
+    r.shoulder(Arm, (-116.0, 218.0), 118.0, 0.54);
+    r.hang(Arm, (-118.0, 212.0))
+        .bone((-118.0, 212.0), (-108.0, 170.0), 11.0, IVORY);
+    let f = r.hang(Hand, (-108.0, 170.0));
+    stubs(f, (-116.0, 156.0), IVORY);
+    f.rope(&[(-107.0, 170.0), (-116.0, 156.0)], 12.0, 11.0, IVORY);
+
+    // Very short and deep, with a thick horn above each eye.
+    let at = (-216.0, 392.0);
+    r.hang(Skull, at).within(at, 0.0, Vec2::splat(1.06), |f| {
+        teeth(
+            f,
+            (-124.0, -36.0),
+            (-52.0, -40.0),
+            if fine { 8 } else { 4 },
+            17.0,
+            IVORY,
+        );
+        f.coat(
+            &[
+                (-80.0, 44.0),
+                (-98.0, 66.0),
+                (-106.0, 98.0),
+                (-78.0, 78.0),
+                (-54.0, 48.0),
+            ],
+            mix(FAR, hot, 0.3),
+        );
+        f.coat(
+            &[
+                (6.0, 20.0),
+                (-10.0, 46.0),
+                (-40.0, 58.0),
+                (-70.0, 54.0),
+                (-98.0, 45.0),
+                (-122.0, 26.0),
+                (-134.0, -4.0),
+                (-132.0, -34.0),
+                (-90.0, -40.0),
+                (-50.0, -42.0),
+                (-28.0, -62.0),
+                (-4.0, -56.0),
+                (12.0, -16.0),
+            ],
+            IVORY,
+        );
+        f.patch(
+            &[
+                (-34.0, 36.0),
+                (-56.0, 34.0),
+                (-58.0, 16.0),
+                (-46.0, -6.0),
+                (-36.0, 12.0),
+            ],
+            INK,
+        );
+        f.patch(
+            &[
+                (-68.0, 30.0),
+                (-92.0, 20.0),
+                (-102.0, -4.0),
+                (-94.0, -20.0),
+                (-66.0, -18.0),
+                (-60.0, 4.0),
+            ],
+            INK,
+        );
+        hole(f, (-117.0, 6.0), 6.0, 9.0);
+        f.patch(
+            &[
+                (-14.0, 26.0),
+                (-26.0, 18.0),
+                (-26.0, -20.0),
+                (-32.0, -38.0),
+                (-12.0, -40.0),
+                (-6.0, 0.0),
+            ],
+            INK,
+        );
+        // It leans outwards, over the eye.
+        f.coat(
+            &[
+                (-56.0, 46.0),
+                (-60.0, 74.0),
+                (-52.0, 112.0),
+                (-30.0, 84.0),
+                (-18.0, 48.0),
+                (-36.0, 40.0),
+            ],
+            mix(IVORY, hot, 0.5),
+        );
+    });
+    r.eye = ((-263.0, 417.0), 8.2);
+    r.hang(Jaw, (-226.0, 330.0))
+        .within(at, 0.0, Vec2::splat(1.06), |f| {
+            teeth(
+                f,
+                (-118.0, -72.0),
+                (-54.0, -80.0),
+                if fine { 7 } else { 4 },
+                -11.0,
+                IVORY,
+            );
+            // The lower jaw is slender beside the rest.
+            f.coat(
+                &[
+                    (-6.0, -56.0),
+                    (-14.0, -86.0),
+                    (-54.0, -98.0),
+                    (-104.0, -92.0),
+                    (-130.0, -72.0),
+                    (-118.0, -66.0),
+                    (-70.0, -76.0),
+                    (-34.0, -66.0),
+                ],
+                IVORY,
+            );
+            hole(f, (-42.0, -82.0), 9.0, 4.5);
+        });
+
+    let coat = r.coat;
+    r.skin(Neck).rope(
+        &[
+            (-236.0, 388.0),
+            (-196.0, 358.0),
+            (-156.0, 306.0),
+            (-76.0, 270.0),
+        ],
+        106.0,
+        166.0,
+        coat,
+    );
+    r.skin(Skull).within(at, 0.0, Vec2::splat(1.06), |f| {
+        f.coat(
+            &[
+                (26.0, 24.0),
+                (-8.0, 54.0),
+                (-46.0, 65.0),
+                (-102.0, 53.0),
+                (-132.0, 30.0),
+                (-145.0, -6.0),
+                (-143.0, -66.0),
+                (-126.0, -90.0),
+                (-54.0, -106.0),
+                (22.0, -78.0),
             ],
             coat,
         );
@@ -1106,718 +1297,668 @@ fn iguanodon(r: &mut Rig) {
     let f = r.skin(Back);
     f.coat(
         &[
-            (-190.0, 280.0),
-            (-100.0, 326.0),
-            (20.0, 344.0),
+            (-166.0, 316.0),
+            (-90.0, 342.0),
+            (30.0, 346.0),
             (140.0, 324.0),
-            (220.0, 284.0),
-            (200.0, 196.0),
-            (100.0, 128.0),
-            (-30.0, 116.0),
-            (-140.0, 138.0),
-            (-196.0, 206.0),
+            (172.0, 262.0),
+            (90.0, 194.0),
+            (-20.0, 154.0),
+            (-116.0, 160.0),
+            (-170.0, 224.0),
         ],
         coat,
     );
-    for k in 0..7 {
-        let x = -110.0 + 40.0 * k as f32;
-        f.mark(
-            &[
-                (x, 318.0 + 12.0 * hump(k as f32 / 6.0)),
-                (x + 14.0, 290.0),
-                (x + 6.0, 262.0),
-            ],
-            9.0,
-            mix(coat, hot, 0.62),
-        );
-    }
+    // Rows of large bumps along its sides.
+    spots(
+        f,
+        &[
+            ((-110.0, 326.0), (120.0, 322.0), 9, 8.0),
+            ((-120.0, 186.0), (60.0, 196.0), 7, 6.5),
+        ],
+        hot,
+    );
     r.skin(Tail).rope(
-        &[(120.0, 250.0), (220.0, 246.0), (316.0, 250.0)],
-        146.0,
+        &[(76.0, 276.0), (190.0, 274.0), (300.0, 278.0)],
+        140.0,
         62.0,
         coat,
     );
     r.skin(Whip).rope(
-        &[(306.0, 251.0), (390.0, 250.0), (500.0, 262.0)],
+        &[(288.0, 278.0), (384.0, 284.0), (506.0, 308.0)],
         64.0,
         6.0,
         coat,
     );
-    r.haunch(FarLeg, &far_leg, [62.0, 40.0, 25.0]);
-    r.haunch(Leg, &leg, [72.0, 46.0, 27.0]);
+    r.haunch(FarLeg, &far_leg, [60.0, 36.0, 17.0]);
+    r.haunch(Leg, &leg, [70.0, 41.0, 19.0]);
     r.skin(FarArm).limb(
-        (-108.0, 200.0),
-        (-84.0, 134.0),
-        30.0,
-        23.0,
-        mix(coat, INK, 0.45),
-    );
-    r.skin(FarArm).limb(
-        (-84.0, 134.0),
-        (-128.0, 30.0),
-        23.0,
-        19.0,
+        (-86.0, 214.0),
+        (-78.0, 172.0),
+        20.0,
+        12.0,
         mix(coat, INK, 0.45),
     );
     r.skin(Arm)
-        .limb((-140.0, 206.0), (-112.0, 132.0), 37.0, 26.0, coat);
+        .limb((-118.0, 212.0), (-108.0, 170.0), 23.0, 14.0, coat);
     r.skin(Hand)
-        .limb((-112.0, 132.0), (-166.0, 22.0), 26.0, 23.0, coat);
+        .limb((-108.0, 170.0), (-117.0, 154.0), 13.0, 10.0, coat);
 }
 
-fn ankylosaurus(r: &mut Rig) {
+fn therizinosaurus(r: &mut Rig) {
     let hot = r.hot;
-    let fine = r.fine;
+    // It stands almost upright.
     let back: [P; 4] = [
-        (-176.0, 176.0),
-        (-80.0, 204.0),
-        (30.0, 212.0),
-        (130.0, 190.0),
+        (-66.0, 330.0),
+        (-14.0, 316.0),
+        (50.0, 272.0),
+        (112.0, 224.0),
     ];
-    r.hang(Back, (0.0, 180.0));
-    r.spine(Back, &back, 12, (&|_| 22.0, &|_| 16.0, &|_| 0.0));
-    r.pelvis((130.0, 178.0), 116.0, true);
-    r.ribs(
-        &[(-168.0, 174.0), (-70.0, 202.0), (90.0, 202.0)],
-        12,
-        &|t| 62.0 + 58.0 * hump(0.12 + t * 0.76),
-        11.0,
-    );
-    // Plates of armour set in its back, in rows, the lowest in front.
-    let scute = |f: &mut Figure, at: P, size: f32, lean: f32, paint: Color| {
-        f.turned(at, -lean, |f| {
-            f.coat(
-                &[
-                    (-size, 0.0),
-                    (-size * 0.66, size * 0.5),
-                    (size * 0.12, size * 1.06),
-                    (size * 0.72, size * 0.52),
-                    (size, 0.0),
-                    (size * 0.5, -size * 0.34),
-                    (-size * 0.5, -size * 0.34),
-                ],
-                paint,
-            );
-            f.chip(
-                &[
-                    (-size * 0.5, size * 0.1),
-                    (size * 0.1, size * 0.8),
-                    (size * 0.12, size * 0.08),
-                ],
-                mix(paint, IVORY, 0.6),
-            );
-        });
-    };
-    let rows: &[(f32, usize, f32)] = if fine {
-        &[(30.0, 10, 20.0), (4.0, 9, 21.0), (-26.0, 8, 19.0)]
-    } else {
-        &[(24.0, 6, 32.0)]
-    };
-    for &(out, count, size) in rows {
-        for k in 0..count {
-            let t = (k as f32 + 0.5) / count as f32;
-            let (at, way) = along(&back, t);
-            let lean = -way.y * 0.9;
-            let paint = mix(IVORY, hot, if out > 10.0 { 0.72 } else { 0.5 });
-            scute(r.on(Ribs), (at.x + 8.0, at.y + out), size, lean, paint);
-        }
-    }
-    let tail: [P; 3] = [(140.0, 190.0), (220.0, 172.0), (300.0, 160.0)];
-    r.hang(Tail, (150.0, 186.0));
+    r.hang(Back, (100.0, 230.0));
+    r.spine(Back, &back, 14, (&|_| 24.0, &|_| 15.0, &|_| 0.0));
+    r.pelvis((106.0, 214.0), 124.0, true);
+    r.hang(Tail, (124.0, 218.0));
     r.spine(
         Tail,
-        &tail,
+        &[(116.0, 222.0), (188.0, 186.0), (256.0, 162.0)],
+        10,
+        (&blend(24.0, 15.0), &blend(20.0, 9.0), &blend(24.0, 11.0)),
+    );
+    r.hang(Whip, (256.0, 162.0));
+    r.spine(
+        Whip,
+        &[(256.0, 162.0), (308.0, 152.0), (368.0, 162.0)],
         9,
-        (&blend(23.0, 17.0), &blend(16.0, 8.0), &blend(18.0, 9.0)),
+        (&blend(15.0, 7.0), &blend(8.0, 2.0), &blend(9.0, 2.0)),
     );
-    for (t, size) in [(0.12, 18.0), (0.42, 17.0), (0.72, 15.0)] {
-        let (at, _) = along(&tail, t);
-        scute(
-            r.on(Tail),
-            (at.x, at.y + 24.0),
-            size,
-            0.2,
-            mix(IVORY, hot, 0.72),
-        );
-    }
-    // The end of the tail is stiff, as a handle is, and the club is solid bone.
-    r.hang(Whip, (300.0, 160.0));
-    r.spine(
-        Whip,
-        &[(300.0, 160.0), (360.0, 154.0), (420.0, 152.0)],
-        8,
-        (&blend(19.0, 21.0), &|_| 0.0, &|_| 0.0),
-    );
-    let f = r.on(Whip);
-    f.coat(
-        &[
-            (404.0, 160.0),
-            (420.0, 196.0),
-            (456.0, 208.0),
-            (492.0, 192.0),
-            (506.0, 156.0),
-            (492.0, 118.0),
-            (454.0, 104.0),
-            (418.0, 118.0),
-        ],
-        mix(IVORY, hot, 0.34),
-    );
-    f.ball((432.0, 178.0), 24.0, 22.0, mix(IVORY, hot, 0.62));
-    f.ball((434.0, 134.0), 23.0, 21.0, mix(IVORY, hot, 0.62));
-    f.ball((482.0, 156.0), 20.0, 24.0, mix(IVORY, hot, 0.5));
-    r.hang(Neck, (-176.0, 176.0));
-    r.spine(
-        Neck,
-        &[(-262.0, 150.0), (-220.0, 160.0), (-172.0, 178.0)],
-        5,
-        (&|_| 21.0, &|_| 8.0, &|_| 0.0),
-    );
-    // Half rings of armour round the neck.
-    for (x, y, size) in [(-236.0, 178.0, 19.0), (-196.0, 194.0, 22.0)] {
-        scute(r.on(Neck), (x, y), size, -0.3, mix(IVORY, hot, 0.72));
-        scute(
-            r.on(Neck),
-            (x + 5.0, y - 36.0),
-            size * 0.8,
-            -0.3,
-            mix(IVORY, hot, 0.5),
-        );
-    }
-    let far_leg = [(160.0, 172.0), (134.0, 106.0), (170.0, 38.0), (158.0, 6.0)];
-    let leg = [(130.0, 176.0), (92.0, 108.0), (128.0, 36.0), (114.0, 0.0)];
-    let far_arm = [
-        (-134.0, 142.0),
-        (-98.0, 88.0),
-        (-122.0, 34.0),
-        (-132.0, 6.0),
-    ];
-    let arm = [
-        (-166.0, 142.0),
-        (-124.0, 88.0),
-        (-158.0, 34.0),
-        (-170.0, 0.0),
-    ];
-    r.leg(FarLeg, far_leg[0], &far_leg, 19.0, Foot::Pillar);
-    r.leg(Leg, leg[0], &leg, 21.0, Foot::Pillar);
-    r.leg(FarArm, far_arm[0], &far_arm, 18.0, Foot::Pillar);
-    r.leg(Arm, arm[0], &arm, 20.0, Foot::Pillar);
-    r.shoulder(Arm, (-160.0, 146.0), 84.0, 0.5);
-
-    // Broad and low, tiled all over, with a horn at each corner behind.
-    let at = (-262.0, 146.0);
-    r.hang(Skull, at).within(at, 0.1, Vec2::splat(1.14), |f| {
-        f.coat(
-            &[
-                (-22.0, 34.0),
-                (6.0, 40.0),
-                (40.0, 62.0),
-                (22.0, 14.0),
-                (-4.0, 6.0),
-            ],
-            mix(IVORY, hot, 0.62),
-        );
-        f.coat(
-            &[
-                (12.0, 10.0),
-                (-8.0, 40.0),
-                (-50.0, 48.0),
-                (-94.0, 36.0),
-                (-128.0, 14.0),
-                (-144.0, -14.0),
-                (-138.0, -42.0),
-                (-112.0, -28.0),
-                (-62.0, -28.0),
-                (-24.0, -30.0),
-                (8.0, -24.0),
-            ],
-            IVORY,
-        );
-        f.coat(
-            &[
-                (-34.0, -18.0),
-                (-14.0, -30.0),
-                (12.0, -66.0),
-                (14.0, -24.0),
-                (-6.0, -8.0),
-            ],
-            mix(IVORY, hot, 0.62),
-        );
-        if fine {
-            let paint = mix(IVORY, hex(0x8c3c94), 0.5);
-            for line in [
-                [(-104.0, 28.0), (-98.0, 8.0), (-112.0, -8.0)],
-                [(-78.0, 40.0), (-76.0, 24.0), (-98.0, 8.0)],
-                [(-48.0, 45.0), (-46.0, 32.0), (-20.0, 28.0)],
-                [(-14.0, 38.0), (-20.0, 28.0), (-12.0, 8.0)],
-            ] {
-                f.mark(&line, 3.0, paint);
-            }
-        }
-        hole(f, (-56.0, 11.0), 13.0, 11.0);
-        hole(f, (-126.0, -6.0), 7.0, 6.0);
-    });
-    r.eye = ((-327.0, 152.0), 8.5);
-    r.hang(Jaw, (-278.0, 110.0))
-        .within(at, 0.1, Vec2::splat(1.14), |f| {
-            f.coat(
-                &[
-                    (-12.0, -34.0),
-                    (-26.0, -58.0),
-                    (-72.0, -58.0),
-                    (-116.0, -52.0),
-                    (-136.0, -44.0),
-                    (-110.0, -36.0),
-                    (-60.0, -36.0),
-                ],
-                IVORY,
-            );
-        });
-
-    let coat = r.coat;
-    let f = r.skin(Back);
-    f.coat(
-        &[
-            (-236.0, 186.0),
-            (-150.0, 230.0),
-            (-20.0, 254.0),
-            (110.0, 238.0),
-            (212.0, 196.0),
-            (200.0, 120.0),
-            (90.0, 74.0),
-            (-60.0, 66.0),
-            (-190.0, 86.0),
-            (-240.0, 132.0),
-        ],
-        coat,
-    );
-    // Spikes along its side.
-    for k in 0..7 {
-        let x = -150.0 + 42.0 * k as f32;
-        f.coat(
-            &[
-                (x - 18.0, 118.0),
-                (x + 6.0, 126.0),
-                (x + 22.0, 112.0),
-                (x + 12.0, 84.0),
-            ],
-            mix(coat, hot, 0.7),
-        );
-    }
-    r.skin(Neck).rope(
-        &[(-276.0, 146.0), (-222.0, 152.0), (-160.0, 158.0)],
-        78.0,
-        124.0,
-        coat,
-    );
-    r.skin(Skull).within(at, 0.1, Vec2::splat(1.14), |f| {
-        f.coat(
-            &[
-                (28.0, 24.0),
-                (-30.0, 58.0),
-                (-100.0, 46.0),
-                (-152.0, 0.0),
-                (-150.0, -50.0),
-                (-70.0, -70.0),
-                (16.0, -52.0),
-            ],
-            coat,
-        );
-    });
-    r.skin(Tail).rope(
-        &[(140.0, 172.0), (220.0, 166.0), (306.0, 159.0)],
-        124.0,
-        50.0,
-        coat,
-    );
-    r.skin(Whip).rope(
-        &[(298.0, 160.0), (360.0, 155.0), (420.0, 153.0)],
-        52.0,
-        44.0,
-        coat,
-    );
-    r.haunch(FarLeg, &far_leg, [46.0, 34.0, 25.0]);
-    r.haunch(Leg, &leg, [54.0, 38.0, 27.0]);
-    r.haunch(FarArm, &far_arm, [38.0, 30.0, 23.0]);
-    r.haunch(Arm, &arm, [43.0, 33.0, 25.0]);
-}
-
-fn spinosaurus(r: &mut Rig) {
-    let hot = r.hot;
-    let fine = r.fine;
-    let back: [P; 4] = [
-        (-160.0, 212.0),
-        (-70.0, 226.0),
-        (20.0, 224.0),
-        (116.0, 202.0),
-    ];
-    let sail = |t: f32| 34.0 + 154.0 * hump(0.06 + t * 0.9).powf(0.7);
-    r.hang(Back, (90.0, 200.0));
-    r.spine(Back, &back, 15, (&|_| 22.0, &sail, &|_| 0.0));
-    r.pelvis((112.0, 186.0), 88.0, false);
-    // The tail is a paddle.
-    let tail: [P; 3] = [(116.0, 202.0), (210.0, 186.0), (310.0, 184.0)];
-    let whip: [P; 3] = [(310.0, 184.0), (400.0, 190.0), (490.0, 208.0)];
-    r.hang(Tail, (120.0, 200.0));
-    r.spine(
-        Tail,
-        &tail,
-        12,
-        (&blend(21.0, 14.0), &blend(34.0, 66.0), &blend(28.0, 38.0)),
-    );
-    r.hang(Whip, (310.0, 184.0));
-    r.spine(
-        Whip,
-        &whip,
-        13,
-        (&blend(14.0, 6.0), &blend(66.0, 24.0), &blend(38.0, 14.0)),
-    );
+    // Room for a great deal of leaves.
     r.ribs(
-        &[(-150.0, 208.0), (-60.0, 218.0), (80.0, 206.0)],
-        13,
-        &|t| 70.0 + 46.0 * hump(0.1 + t * 0.74),
-        9.0,
+        &[(-60.0, 322.0), (-8.0, 306.0), (76.0, 250.0)],
+        12,
+        &|t| 112.0 + 62.0 * hump(0.16 + t * 0.7),
+        9.5,
     );
-    r.hang(Neck, (-160.0, 212.0));
+    r.hang(Neck, (-66.0, 330.0));
+    let neck: [P; 5] = [
+        (-216.0, 456.0),
+        (-184.0, 440.0),
+        (-164.0, 392.0),
+        (-130.0, 346.0),
+        (-66.0, 330.0),
+    ];
     r.spine(
         Neck,
-        &[
-            (-276.0, 292.0),
-            (-246.0, 262.0),
-            (-216.0, 222.0),
-            (-160.0, 212.0),
-        ],
-        9,
-        (&blend(17.0, 22.0), &blend(9.0, 24.0), &|_| 0.0),
+        &neck,
+        13,
+        (&blend(12.0, 22.0), &blend(3.0, 12.0), &|_| 0.0),
     );
-    // Short legs behind.
-    let far_leg = [(134.0, 184.0), (92.0, 124.0), (142.0, 60.0), (116.0, 6.0)];
-    let leg = [(110.0, 186.0), (62.0, 126.0), (108.0, 58.0), (78.0, 0.0)];
-    r.leg(FarLeg, far_leg[0], &far_leg, 16.0, Foot::Talons);
-    r.leg(Leg, leg[0], &leg, 17.0, Foot::Talons);
-    let hand = |f: &mut Figure, at: P, paint: Color| {
-        for (x, y, long) in [
-            (-24.0, -30.0, 40.0),
-            (-6.0, -38.0, 28.0),
-            (12.0, -36.0, 24.0),
-        ] {
-            let tip = (at.0 + x, at.1 + y);
-            f.rope(&[at, tip], 10.0, 8.0, paint);
-            f.turned(tip, 0.9, |f| {
-                claw(f, (0.0, 0.0), long, 0.45, mix(paint, hot, 0.5))
+    let far_leg = [(126.0, 210.0), (56.0, 146.0), (116.0, 62.0), (88.0, 6.0)];
+    let leg = [(100.0, 214.0), (22.0, 146.0), (78.0, 58.0), (42.0, 0.0)];
+    r.leg(FarLeg, far_leg[0], &far_leg, 21.0, Foot::Talons);
+    r.leg(Leg, leg[0], &leg, 23.0, Foot::Talons);
+
+    // Three claws like scythes on each hand: long, nearly straight, and curved at the tips.
+    let scythes = |f: &mut Figure, (x, y): P, paint: Color| {
+        for (k, (turn, long)) in [(0.06, 128.0), (0.36, 146.0), (0.7, 124.0)]
+            .into_iter()
+            .enumerate()
+        {
+            let way = Vec2::from_angle(std::f32::consts::PI + turn);
+            let knuckle = (x + way.x * 24.0, y + way.y * 24.0);
+            f.rope(&[(x, y), knuckle], 13.0, 12.0, paint);
+            f.turned(knuckle, turn, |f| {
+                f.coat(
+                    &[
+                        (8.0, 9.0),
+                        (-long * 0.42, 12.0),
+                        (-long * 0.8, 4.0),
+                        (-long, -17.0),
+                        (-long * 0.76, -6.0),
+                        (-long * 0.4, -1.0),
+                        (8.0, -8.0),
+                    ],
+                    mix(paint, hot, [0.62, 0.5, 0.62][k]),
+                );
             });
         }
     };
-    let f = r.hang(FarArm, (-126.0, 164.0));
-    hand(f, (-150.0, 88.0), FAR);
-    f.bone((-96.0, 122.0), (-148.0, 90.0), 11.0, FAR);
-    f.bone((-126.0, 164.0), (-96.0, 122.0), 13.0, FAR);
-    r.shoulder(Arm, (-156.0, 168.0), 96.0, 0.34);
-    r.hang(Arm, (-160.0, 164.0))
-        .bone((-160.0, 164.0), (-126.0, 112.0), 15.0, IVORY);
-    let f = r.hang(Hand, (-126.0, 106.0));
-    hand(f, (-186.0, 82.0), IVORY);
-    f.bone((-126.0, 112.0), (-184.0, 84.0), 12.0, IVORY);
+    let f = r.hang(FarArm, (-34.0, 268.0));
+    scythes(f, (-128.0, 234.0), FAR);
+    f.bone((-34.0, 268.0), (-52.0, 196.0), 14.0, FAR);
+    f.bone((-52.0, 196.0), (-126.0, 232.0), 11.0, FAR);
+    r.shoulder(Arm, (-66.0, 264.0), 104.0, 0.36);
+    r.hang(Arm, (-68.0, 260.0))
+        .bone((-68.0, 260.0), (-66.0, 172.0), 16.0, IVORY);
+    let f = r.hang(Hand, (-66.0, 172.0));
+    scythes(f, (-144.0, 158.0), IVORY);
+    f.bone((-66.0, 172.0), (-142.0, 158.0), 12.0, IVORY);
 
-    // As long and narrow as a crocodile's.
-    let at = (-274.0, 294.0);
+    // A small head, with a beak.
+    let at = (-214.0, 458.0);
     r.hang(Skull, at).within(at, 0.1, Vec2::splat(1.06), |f| {
-        if fine {
-            teeth(f, (-206.0, -16.0), (-176.0, -11.0), 5, 17.0, IVORY);
-            teeth(f, (-156.0, -14.0), (-64.0, -18.0), 10, 15.0, IVORY);
-        }
+        teeth(f, (-62.0, -13.0), (-28.0, -14.0), 6, 6.0, IVORY);
         f.coat(
             &[
-                (4.0, 12.0),
-                (-20.0, 36.0),
-                (-54.0, 42.0),
-                (-78.0, 58.0),
-                (-96.0, 36.0),
-                (-140.0, 20.0),
-                (-186.0, 14.0),
-                (-214.0, 6.0),
-                (-222.0, -10.0),
-                (-206.0, -22.0),
-                (-184.0, -16.0),
-                (-168.0, -8.0),
-                (-150.0, -17.0),
-                (-100.0, -20.0),
-                (-52.0, -20.0),
-                (-24.0, -42.0),
-                (0.0, -36.0),
-                (10.0, -10.0),
+                (4.0, 6.0),
+                (-8.0, 24.0),
+                (-32.0, 28.0),
+                (-54.0, 19.0),
+                (-78.0, 11.0),
+                (-93.0, -2.0),
+                (-96.0, -20.0),
+                (-74.0, -14.0),
+                (-40.0, -14.0),
+                (-16.0, -23.0),
+                (4.0, -20.0),
+                (9.0, -6.0),
             ],
             IVORY,
         );
-        hole(f, (-48.0, 16.0), 11.0, 13.0);
         f.patch(
-            &[(-74.0, 18.0), (-92.0, 14.0), (-116.0, -4.0), (-78.0, -4.0)],
+            &[(-70.0, 8.0), (-93.0, -2.0), (-97.0, -21.0), (-72.0, -13.0)],
+            mix(IVORY, hot, 0.62),
+        );
+        hole(f, (-29.0, 8.0), 11.0, 11.0);
+        f.patch(
+            &[(-46.0, 8.0), (-58.0, 4.0), (-60.0, -6.0), (-46.0, -6.0)],
             INK,
         );
-        hole(f, (-128.0, 8.0), 9.0, 4.0);
-        hole(f, (-16.0, -4.0), 8.0, 16.0);
+        hole(f, (-76.0, 2.0), 7.0, 3.4);
+        hole(f, (-7.0, 0.0), 4.0, 8.0);
     });
-    r.eye = ((-326.0, 306.0), 9.0);
-    r.hang(Jaw, (-280.0, 254.0))
+    r.eye = ((-245.0, 463.0), 8.0);
+    r.hang(Jaw, (-214.0, 434.0))
         .within(at, 0.1, Vec2::splat(1.06), |f| {
-            if fine {
-                teeth(f, (-210.0, -32.0), (-150.0, -34.0), 6, -15.0, IVORY);
-                teeth(f, (-140.0, -36.0), (-70.0, -38.0), 7, -11.0, IVORY);
-            }
             f.coat(
                 &[
-                    (-4.0, -40.0),
-                    (-14.0, -62.0),
-                    (-70.0, -56.0),
-                    (-140.0, -50.0),
-                    (-194.0, -52.0),
-                    (-218.0, -36.0),
-                    (-196.0, -30.0),
-                    (-140.0, -36.0),
-                    (-60.0, -38.0),
+                    (0.0, -22.0),
+                    (-10.0, -36.0),
+                    (-46.0, -34.0),
+                    (-80.0, -34.0),
+                    (-90.0, -25.0),
+                    (-60.0, -22.0),
+                    (-30.0, -22.0),
                 ],
                 IVORY,
             );
         });
 
     let coat = r.coat;
-    // The sail, and the fin of the tail, are skin between the spines.
-    let fin = |f: &mut Figure, path: &[P], up: &dyn Fn(f32) -> f32, paint: Color| {
-        let mut edge: Vec<P> = Vec::new();
-        for k in 0..=10 {
-            let t = k as f32 / 10.0;
-            let (at, _) = along(path, t);
-            edge.push((at.x + up(t) * 0.22, at.y + up(t) + 16.0));
-        }
-        for k in (0..=5).rev() {
-            let (at, _) = along(path, k as f32 / 5.0);
-            edge.push((at.x, at.y - 14.0));
-        }
-        f.coat(&edge, paint);
-    };
-    fin(
-        r.skin(Back),
-        &[
-            (-160.0, 212.0),
-            (-70.0, 226.0),
-            (20.0, 224.0),
-            (130.0, 200.0),
-        ],
-        &sail,
-        hot,
+    let paints = [coat, mix(coat, hot, 0.5)];
+    let f = r.skin(Whip);
+    feathers(
+        f,
+        (290.0, 156.0),
+        (376.0, 164.0),
+        (0.9, 0.42),
+        6,
+        70.0,
+        paints,
     );
-    let f = r.skin(Back);
-    for k in 1..8 {
-        let t = k as f32 / 8.0;
-        let (at, _) = along(&back, t);
-        f.dot(
-            (at.x + sail(t) * 0.18, at.y + sail(t) * 0.82),
-            9.0,
-            12.0,
-            GOLD,
-        );
-        if sail(t) > 110.0 {
-            f.dot((at.x + sail(t) * 0.1, at.y + sail(t) * 0.5), 6.0, 9.0, GOLD);
-        }
-    }
-    f.coat(
-        &[
-            (-206.0, 224.0),
-            (-120.0, 252.0),
-            (20.0, 252.0),
-            (150.0, 224.0),
-            (170.0, 170.0),
-            (90.0, 116.0),
-            (-40.0, 88.0),
-            (-150.0, 100.0),
-            (-206.0, 160.0),
-        ],
-        coat,
-    );
-    let shrink = |up: f32, down: f32| move |t: f32| up + (down - up) * t;
-    fin(r.skin(Tail), &tail, &shrink(32.0, 74.0), hot);
-    r.skin(Tail).rope(
-        &[(110.0, 190.0), (210.0, 180.0), (316.0, 180.0)],
-        104.0,
+    feathers(
+        f,
+        (290.0, 152.0),
+        (376.0, 160.0),
+        (0.93, -0.3),
+        6,
         60.0,
-        coat,
+        paints,
     );
-    fin(r.skin(Whip), &whip, &shrink(74.0, 26.0), hot);
-    r.skin(Whip).rope(
-        &[(306.0, 180.0), (400.0, 184.0), (500.0, 208.0)],
-        78.0,
+    f.rope(
+        &[(248.0, 162.0), (308.0, 152.0), (380.0, 164.0)],
+        62.0,
         12.0,
         coat,
     );
-    r.skin(Neck).rope(
+    r.skin(Tail).rope(
+        &[(106.0, 210.0), (184.0, 178.0), (264.0, 160.0)],
+        140.0,
+        64.0,
+        coat,
+    );
+    let f = r.skin(Back);
+    f.coat(
         &[
-            (-300.0, 296.0),
-            (-252.0, 268.0),
-            (-208.0, 226.0),
-            (-130.0, 194.0),
+            (-110.0, 352.0),
+            (-50.0, 366.0),
+            (10.0, 344.0),
+            (90.0, 284.0),
+            (162.0, 234.0),
+            (168.0, 170.0),
+            (110.0, 116.0),
+            (20.0, 96.0),
+            (-66.0, 122.0),
+            (-116.0, 200.0),
+            (-128.0, 290.0),
         ],
-        54.0,
-        122.0,
+        coat,
+    );
+    spots(
+        f,
+        &[
+            ((-40.0, 346.0), (130.0, 230.0), 8, 7.0),
+            ((-70.0, 132.0), (60.0, 112.0), 7, 6.0),
+        ],
+        hot,
+    );
+    let f = r.skin(Neck);
+    feathers(
+        f,
+        (-186.0, 462.0),
+        (-92.0, 356.0),
+        (0.8, 0.5),
+        8,
+        40.0,
+        paints,
+    );
+    f.rope(
+        &[
+            (-216.0, 456.0),
+            (-182.0, 436.0),
+            (-160.0, 388.0),
+            (-122.0, 336.0),
+            (-50.0, 296.0),
+        ],
+        42.0,
+        140.0,
         coat,
     );
     r.skin(Skull).within(at, 0.1, Vec2::splat(1.06), |f| {
         f.coat(
             &[
-                (24.0, 16.0),
-                (-20.0, 50.0),
-                (-76.0, 68.0),
-                (-104.0, 44.0),
-                (-190.0, 26.0),
-                (-232.0, 4.0),
-                (-226.0, -50.0),
-                (-140.0, -62.0),
-                (-10.0, -72.0),
-                (22.0, -40.0),
+                (18.0, 8.0),
+                (-8.0, 34.0),
+                (-40.0, 37.0),
+                (-76.0, 20.0),
+                (-86.0, -8.0),
+                (-80.0, -40.0),
+                (-40.0, -46.0),
+                (12.0, -38.0),
             ],
             coat,
         );
     });
-    r.haunch(FarLeg, &far_leg, [42.0, 26.0, 15.0]);
-    r.haunch(Leg, &leg, [48.0, 29.0, 16.0]);
     let dark = mix(coat, INK, 0.45);
     r.skin(FarArm)
-        .limb((-126.0, 164.0), (-96.0, 114.0), 28.0, 20.0, dark);
+        .limb((-34.0, 268.0), (-52.0, 196.0), 32.0, 20.0, dark);
     r.skin(FarArm)
-        .limb((-96.0, 114.0), (-156.0, 62.0), 20.0, 16.0, dark);
-    r.skin(Arm)
-        .limb((-160.0, 164.0), (-126.0, 106.0), 33.0, 23.0, coat);
+        .limb((-52.0, 196.0), (-128.0, 234.0), 20.0, 15.0, dark);
+    feathers(
+        r.skin(Hand),
+        (-66.0, 170.0),
+        (-140.0, 156.0),
+        (0.5, -0.86),
+        7,
+        62.0,
+        paints,
+    );
     r.skin(Hand)
-        .limb((-126.0, 112.0), (-192.0, 72.0), 23.0, 18.0, coat);
+        .limb((-66.0, 172.0), (-144.0, 158.0), 22.0, 16.0, coat);
+    r.skin(Arm)
+        .limb((-68.0, 260.0), (-66.0, 172.0), 36.0, 23.0, coat);
+    r.haunch(FarLeg, &far_leg, [60.0, 36.0, 20.0]);
+    r.haunch(Leg, &leg, [70.0, 41.0, 22.0]);
 }
 
-fn diplodocus(r: &mut Rig) {
+fn giganotosaurus(r: &mut Rig) {
     let hot = r.hot;
     let fine = r.fine;
-    r.hang(Back, (40.0, 236.0));
+    r.hang(Back, (70.0, 270.0));
     r.spine(
         Back,
-        &[(-84.0, 226.0), (-10.0, 246.0), (70.0, 246.0)],
-        9,
-        (&|_| 21.0, &|t| 18.0 + 14.0 * t, &|_| 0.0),
+        &[(-112.0, 284.0), (-24.0, 296.0), (82.0, 280.0)],
+        13,
+        (&blend(26.0, 28.0), &|t| 32.0 + 10.0 * hump(t), &|_| 0.0),
     );
-    r.pelvis((60.0, 230.0), 86.0, false);
-    let tail: [P; 4] = [
-        (70.0, 246.0),
-        (150.0, 236.0),
-        (230.0, 206.0),
-        (300.0, 180.0),
-    ];
-    let whip: [P; 5] = [
-        (300.0, 180.0),
-        (360.0, 166.0),
-        (420.0, 172.0),
-        (468.0, 206.0),
-        (486.0, 262.0),
-    ];
-    r.hang(Tail, (76.0, 244.0));
+    r.pelvis((70.0, 262.0), 124.0, false);
+    r.hang(Tail, (100.0, 274.0));
     r.spine(
         Tail,
-        &tail,
-        14,
-        (&blend(20.0, 13.0), &blend(26.0, 6.0), &blend(18.0, 10.0)),
+        &[(84.0, 280.0), (190.0, 268.0), (294.0, 266.0)],
+        11,
+        (&blend(27.0, 17.0), &blend(32.0, 15.0), &blend(32.0, 17.0)),
     );
-    if fine {
-        // The double beams that it is named after: each runs both forward and back.
-        for k in 4..14 {
-            let t = (k as f32 + 0.5) / 14.0;
-            let (at, way) = along(&tail, t);
-            let low = at - vec2(-way.y, way.x) * (24.0 - 9.0 * t);
-            let (a, b) = (low - way * 9.0, low + way * 11.0);
-            r.on(Tail)
-                .limb((a.x, a.y), (b.x, b.y), 3.0, 3.0, mix(IVORY, hot, 0.62));
-        }
-    }
-    r.hang(Whip, (300.0, 180.0));
+    r.hang(Whip, (294.0, 266.0));
     r.spine(
         Whip,
-        &whip,
-        24,
-        (&blend(12.0, 4.0), &|_| 0.0, &|t| {
-            if t < 0.3 { 5.0 } else { 0.0 }
-        }),
+        &[(294.0, 266.0), (386.0, 272.0), (488.0, 296.0)],
+        13,
+        (&blend(17.0, 7.0), &blend(12.0, 2.0), &blend(14.0, 2.0)),
     );
     r.ribs(
-        &[(-78.0, 222.0), (0.0, 238.0), (44.0, 238.0)],
-        9,
-        &|t| 84.0 + 34.0 * hump(0.1 + t * 0.8),
-        8.5,
+        &[(-104.0, 276.0), (-24.0, 288.0), (42.0, 276.0)],
+        11,
+        &|t| 80.0 + 54.0 * hump(0.08 + t * 0.76),
+        10.5,
     );
-    // Fifteen bones in its neck.
-    r.hang(Neck, (-84.0, 226.0));
+    r.hang(Neck, (-112.0, 284.0));
     r.spine(
         Neck,
         &[
-            (-438.0, 376.0),
-            (-370.0, 362.0),
-            (-280.0, 316.0),
-            (-180.0, 258.0),
-            (-84.0, 226.0),
+            (-222.0, 344.0),
+            (-196.0, 328.0),
+            (-166.0, 294.0),
+            (-112.0, 284.0),
         ],
-        15,
-        (&blend(12.0, 23.0), &blend(4.0, 17.0), &blend(3.0, 6.0)),
+        8,
+        (&blend(22.0, 27.0), &blend(15.0, 24.0), &|_| 0.0),
     );
-    let far_leg = [(84.0, 226.0), (70.0, 126.0), (92.0, 36.0), (82.0, 6.0)];
-    let leg = [(56.0, 230.0), (34.0, 126.0), (54.0, 34.0), (42.0, 0.0)];
-    let far_arm = [(-54.0, 176.0), (-34.0, 106.0), (-50.0, 32.0), (-56.0, 6.0)];
-    let arm = [(-82.0, 176.0), (-56.0, 104.0), (-80.0, 30.0), (-88.0, 0.0)];
-    r.leg(FarLeg, far_leg[0], &far_leg, 16.0, Foot::Pillar);
-    r.leg(Leg, leg[0], &leg, 18.0, Foot::Pillar);
-    r.leg(FarArm, far_arm[0], &far_arm, 14.0, Foot::Pillar);
-    r.leg(Arm, arm[0], &arm, 16.0, Foot::Pillar);
-    r.shoulder(Arm, (-82.0, 180.0), 84.0, 0.86);
+    let far_leg = [(94.0, 256.0), (28.0, 174.0), (104.0, 86.0), (66.0, 6.0)];
+    let leg = [(66.0, 260.0), (-8.0, 178.0), (64.0, 84.0), (20.0, 0.0)];
+    r.leg(FarLeg, far_leg[0], &far_leg, 22.0, Foot::Talons);
+    r.leg(Leg, leg[0], &leg, 24.0, Foot::Talons);
+    // Three fingers on each hand.
+    let reach = Reach {
+        far: [(-86.0, 200.0), (-62.0, 152.0), (-104.0, 126.0)],
+        near: [(-116.0, 200.0), (-90.0, 146.0), (-138.0, 118.0)],
+        tips: &[(-26.0, 3.0), (-30.0, -14.0), (-20.0, -28.0)],
+        thick: 11.5,
+        claw: 21.0,
+    };
+    reach.build(r);
+    r.shoulder(Arm, (-114.0, 204.0), 104.0, 0.56);
 
-    let at = (-436.0, 378.0);
-    r.hang(Skull, at).within(at, 0.34, Vec2::splat(0.84), |f| {
+    // A long, low skull.
+    let at = (-212.0, 346.0);
+    r.hang(Skull, at).within(at, 0.06, Vec2::splat(1.12), |f| {
+        teeth(
+            f,
+            (-230.0, -24.0),
+            (-90.0, -30.0),
+            if fine { 14 } else { 6 },
+            23.0,
+            IVORY,
+        );
+        f.coat(
+            &[
+                (6.0, 16.0),
+                (-14.0, 40.0),
+                (-46.0, 42.0),
+                (-64.0, 56.0),
+                (-84.0, 46.0),
+                (-112.0, 40.0),
+                (-140.0, 40.0),
+                (-168.0, 34.0),
+                (-198.0, 30.0),
+                (-226.0, 14.0),
+                (-242.0, -8.0),
+                (-240.0, -26.0),
+                (-180.0, -28.0),
+                (-90.0, -32.0),
+                (-46.0, -36.0),
+                (-28.0, -56.0),
+                (-4.0, -52.0),
+                (12.0, -14.0),
+            ],
+            IVORY,
+        );
+        // The rough bones along the top of its nose.
+        for k in 0..6 {
+            f.ball(
+                (-106.0 - 19.0 * k as f32, 37.0 - 2.2 * k as f32),
+                11.0,
+                5.5,
+                IVORY,
+            );
+        }
+        f.patch(
+            &[
+                (-46.0, 30.0),
+                (-66.0, 34.0),
+                (-72.0, 14.0),
+                (-58.0, -8.0),
+                (-50.0, 8.0),
+                (-42.0, 18.0),
+            ],
+            INK,
+        );
+        f.patch(
+            &[
+                (-90.0, 26.0),
+                (-122.0, 24.0),
+                (-160.0, 2.0),
+                (-162.0, -14.0),
+                (-96.0, -14.0),
+                (-84.0, 4.0),
+            ],
+            INK,
+        );
+        hole(f, (-178.0, 4.0), 7.0, 5.0);
+        f.patch(
+            &[(-200.0, 18.0), (-222.0, 8.0), (-226.0, -4.0), (-206.0, 0.0)],
+            INK,
+        );
+        f.patch(
+            &[
+                (-16.0, 24.0),
+                (-32.0, 20.0),
+                (-30.0, -2.0),
+                (-40.0, -22.0),
+                (-16.0, -28.0),
+                (-10.0, 0.0),
+            ],
+            INK,
+        );
+    });
+    r.eye = ((-277.0, 368.0), 9.5);
+    r.hang(Jaw, (-222.0, 292.0))
+        .within(at, 0.06, Vec2::splat(1.12), |f| {
+            teeth(
+                f,
+                (-222.0, -62.0),
+                (-92.0, -70.0),
+                if fine { 13 } else { 6 },
+                -16.0,
+                IVORY,
+            );
+            // It ends in a flat front, and a square chin that points down.
+            f.block(
+                &[
+                    (-4.0, -50.0),
+                    (-10.0, -76.0),
+                    (-50.0, -98.0),
+                    (-120.0, -94.0),
+                    (-196.0, -88.0),
+                    (-208.0, -106.0),
+                    (-238.0, -106.0),
+                    (-240.0, -60.0),
+                    (-222.0, -58.0),
+                    (-140.0, -66.0),
+                    (-80.0, -66.0),
+                    (-44.0, -56.0),
+                ],
+                IVORY,
+            );
+            hole(f, (-52.0, -76.0), 11.0, 5.5);
+        });
+
+    let coat = r.coat;
+    r.skin(Neck).rope(
+        &[
+            (-240.0, 348.0),
+            (-196.0, 326.0),
+            (-152.0, 288.0),
+            (-78.0, 256.0),
+        ],
+        92.0,
+        168.0,
+        coat,
+    );
+    r.skin(Skull).within(at, 0.06, Vec2::splat(1.12), |f| {
+        f.coat(
+            &[
+                (28.0, 20.0),
+                (-14.0, 54.0),
+                (-66.0, 70.0),
+                (-150.0, 54.0),
+                (-216.0, 40.0),
+                (-254.0, 4.0),
+                (-254.0, -60.0),
+                (-248.0, -118.0),
+                (-204.0, -118.0),
+                (-130.0, -108.0),
+                (-20.0, -106.0),
+                (28.0, -56.0),
+            ],
+            coat,
+        );
+    });
+    let f = r.skin(Back);
+    f.coat(
+        &[
+            (-170.0, 304.0),
+            (-90.0, 342.0),
+            (40.0, 346.0),
+            (150.0, 318.0),
+            (180.0, 248.0),
+            (90.0, 172.0),
+            (-20.0, 130.0),
+            (-110.0, 136.0),
+            (-168.0, 206.0),
+        ],
+        coat,
+    );
+    // Marked like cooling lava.
+    for k in 0..6 {
+        let x = -116.0 + 44.0 * k as f32;
+        let y = 326.0 + 6.0 * hump(k as f32 / 5.0);
+        f.mark(
+            &[
+                (x, y),
+                (x + 16.0, y - 24.0),
+                (x + 2.0, y - 44.0),
+                (x + 18.0, y - 72.0),
+            ],
+            8.0,
+            mix(coat, hot, 0.72),
+        );
+    }
+    r.skin(Tail).rope(
+        &[(80.0, 258.0), (190.0, 258.0), (300.0, 264.0)],
+        148.0,
+        68.0,
+        coat,
+    );
+    r.skin(Whip).rope(
+        &[(288.0, 264.0), (386.0, 272.0), (510.0, 300.0)],
+        70.0,
+        6.0,
+        coat,
+    );
+    reach.skin(r, [26.0, 18.0, 13.0]);
+    r.haunch(FarLeg, &far_leg, [62.0, 38.0, 20.0]);
+    r.haunch(Leg, &leg, [72.0, 43.0, 22.0]);
+}
+
+fn argentinosaurus(r: &mut Rig) {
+    let hot = r.hot;
+    let fine = r.fine;
+    r.hang(Back, (30.0, 226.0));
+    r.spine(
+        Back,
+        &[(-116.0, 232.0), (-30.0, 250.0), (92.0, 230.0)],
+        11,
+        (&|_| 25.0, &|_| 15.0, &|_| 0.0),
+    );
+    r.pelvis((84.0, 214.0), 92.0, false);
+    let tail: [P; 4] = [
+        (92.0, 230.0),
+        (180.0, 206.0),
+        (260.0, 172.0),
+        (330.0, 150.0),
+    ];
+    r.hang(Tail, (98.0, 228.0));
+    r.spine(
+        Tail,
+        &tail,
+        16,
+        (&blend(23.0, 13.0), &blend(17.0, 6.0), &blend(20.0, 9.0)),
+    );
+    let whip: [P; 4] = [
+        (330.0, 150.0),
+        (400.0, 140.0),
+        (460.0, 150.0),
+        (512.0, 178.0),
+    ];
+    r.hang(Whip, (330.0, 150.0));
+    r.spine(
+        Whip,
+        &whip,
+        17,
+        (&blend(12.0, 4.0), &blend(4.0, 0.0), &blend(6.0, 0.0)),
+    );
+    r.ribs(
+        &[(-108.0, 224.0), (-30.0, 240.0), (56.0, 230.0)],
+        11,
+        &|t| 98.0 + 42.0 * hump(0.14 + t * 0.76),
+        9.5,
+    );
+    r.hang(Neck, (-116.0, 232.0));
+    r.spine(
+        Neck,
+        &[
+            (-478.0, 400.0),
+            (-420.0, 396.0),
+            (-330.0, 352.0),
+            (-230.0, 284.0),
+            (-116.0, 232.0),
+        ],
+        14,
+        (&blend(12.0, 27.0), &blend(3.0, 13.0), &blend(3.0, 7.0)),
+    );
+    // Legs like pillars.
+    let far_leg = [(108.0, 208.0), (96.0, 116.0), (112.0, 34.0), (104.0, 6.0)];
+    let leg = [(76.0, 212.0), (60.0, 116.0), (74.0, 32.0), (64.0, 0.0)];
+    let far_arm = [(-70.0, 180.0), (-54.0, 108.0), (-66.0, 32.0), (-70.0, 6.0)];
+    let arm = [
+        (-104.0, 180.0),
+        (-84.0, 106.0),
+        (-102.0, 30.0),
+        (-108.0, 0.0),
+    ];
+    r.leg(FarLeg, far_leg[0], &far_leg, 20.0, Foot::Pillar);
+    r.leg(Leg, leg[0], &leg, 22.0, Foot::Pillar);
+    r.leg(FarArm, far_arm[0], &far_arm, 18.0, Foot::Pillar);
+    r.leg(Arm, arm[0], &arm, 20.0, Foot::Pillar);
+    r.shoulder(Arm, (-104.0, 186.0), 86.0, 0.8);
+
+    // The head is hardly longer than one bone of the neck.
+    let at = (-476.0, 402.0);
+    r.hang(Skull, at).within(at, 0.3, Vec2::splat(0.66), |f| {
         if fine {
-            for k in 0..5 {
-                let x = -88.0 + 6.0 * k as f32;
-                f.block(
-                    &[
-                        (x - 2.0, -20.0),
-                        (x + 2.0, -20.0),
-                        (x - 1.0, -34.0),
-                        (x - 4.0, -34.0),
-                    ],
-                    IVORY,
-                );
-            }
+            teeth(f, (-92.0, -20.0), (-58.0, -20.0), 6, 11.0, IVORY);
         }
         f.coat(
             &[
                 (4.0, 6.0),
-                (-10.0, 25.0),
-                (-34.0, 29.0),
-                (-58.0, 17.0),
-                (-82.0, 1.0),
-                (-95.0, -14.0),
-                (-88.0, -24.0),
-                (-58.0, -20.0),
+                (-8.0, 28.0),
+                (-32.0, 36.0),
+                (-54.0, 24.0),
+                (-76.0, 8.0),
+                (-98.0, -4.0),
+                (-98.0, -20.0),
+                (-60.0, -20.0),
                 (-26.0, -26.0),
                 (-4.0, -30.0),
                 (8.0, -10.0),
             ],
             IVORY,
         );
-        hole(f, (-27.0, 7.0), 9.0, 9.0);
-        hole(f, (-46.0, 14.0), 5.0, 4.0);
-        hole(f, (-52.0, -3.0), 9.0, 5.0);
-        hole(f, (-9.0, -4.0), 4.0, 8.0);
+        hole(f, (-27.0, 9.0), 11.0, 11.0);
+        hole(f, (-48.0, 17.0), 7.0, 5.0);
+        hole(f, (-56.0, -3.0), 9.0, 5.0);
     });
-    r.eye = ((-459.5, 375.5), 5.4);
-    r.hang(Jaw, (-436.0, 354.0))
-        .within(at, 0.34, Vec2::splat(0.84), |f| {
+    r.eye = ((-495.0, 402.0), 5.6);
+    r.hang(Jaw, (-474.0, 384.0))
+        .within(at, 0.3, Vec2::splat(0.66), |f| {
             f.coat(
                 &[
                     (-4.0, -28.0),
                     (-12.0, -44.0),
                     (-46.0, -40.0),
-                    (-80.0, -46.0),
-                    (-94.0, -34.0),
-                    (-60.0, -30.0),
+                    (-84.0, -44.0),
+                    (-98.0, -30.0),
+                    (-60.0, -28.0),
                     (-30.0, -32.0),
                 ],
                 IVORY,
@@ -1825,325 +1966,85 @@ fn diplodocus(r: &mut Rig) {
         });
 
     let coat = r.coat;
-    r.skin(Neck).rope(
+    let f = r.skin(Neck);
+    f.rope(
         &[
-            (-440.0, 378.0),
-            (-370.0, 360.0),
-            (-280.0, 312.0),
-            (-180.0, 252.0),
-            (-60.0, 200.0),
+            (-482.0, 402.0),
+            (-420.0, 392.0),
+            (-326.0, 342.0),
+            (-222.0, 268.0),
+            (-84.0, 204.0),
         ],
-        36.0,
-        122.0,
+        32.0,
+        138.0,
         coat,
     );
+    for k in 0..8 {
+        let t = k as f32 / 7.0;
+        let at = (-424.0 + 250.0 * t, 396.0 - 116.0 * t - 24.0 * t * t);
+        f.dot(at, 4.0 + 4.0 * t, 4.0 + 4.0 * t, hot);
+    }
     let f = r.skin(Back);
     f.coat(
         &[
-            (-124.0, 240.0),
-            (-40.0, 278.0),
-            (60.0, 288.0),
-            (140.0, 262.0),
-            (146.0, 180.0),
-            (70.0, 118.0),
-            (-30.0, 100.0),
-            (-110.0, 124.0),
-            (-140.0, 180.0),
+            (-160.0, 252.0),
+            (-90.0, 282.0),
+            (20.0, 286.0),
+            (120.0, 262.0),
+            (152.0, 200.0),
+            (110.0, 118.0),
+            (0.0, 84.0),
+            (-100.0, 94.0),
+            (-158.0, 156.0),
         ],
         coat,
     );
     spots(
         f,
         &[
-            ((-70.0, 262.0), (110.0, 264.0), 8, 6.0),
-            ((-60.0, 118.0), (50.0, 126.0), 6, 5.0),
+            ((-100.0, 266.0), (106.0, 254.0), 8, 8.0),
+            ((-90.0, 108.0), (80.0, 110.0), 7, 6.0),
         ],
         hot,
     );
-    let f = r.skin(Neck);
-    for (x, y) in [
-        (-390.0, 372.0),
-        (-344.0, 354.0),
-        (-298.0, 332.0),
-        (-252.0, 306.0),
-        (-206.0, 280.0),
-        (-160.0, 262.0),
-    ] {
-        f.dot((x + 6.0, y), 5.0, 5.0, hot);
-    }
-    r.skin(Skull).within(at, 0.34, Vec2::splat(0.84), |f| {
+    r.skin(Skull).within(at, 0.3, Vec2::splat(0.66), |f| {
         f.coat(
             &[
-                (18.0, 14.0),
-                (-20.0, 38.0),
-                (-66.0, 22.0),
-                (-104.0, -14.0),
-                (-100.0, -48.0),
-                (-40.0, -52.0),
-                (10.0, -42.0),
+                (22.0, 14.0),
+                (-12.0, 46.0),
+                (-50.0, 40.0),
+                (-106.0, 4.0),
+                (-108.0, -46.0),
+                (-40.0, -54.0),
+                (14.0, -44.0),
             ],
             coat,
         );
     });
     r.skin(Tail).rope(
         &[
-            (64.0, 224.0),
-            (150.0, 222.0),
-            (230.0, 200.0),
-            (306.0, 178.0),
+            (76.0, 208.0),
+            (180.0, 192.0),
+            (260.0, 166.0),
+            (336.0, 148.0),
         ],
-        118.0,
-        32.0,
-        coat,
-    );
-    r.skin(Whip).rope(&whip, 34.0, 5.0, coat);
-    r.haunch(FarLeg, &far_leg, [44.0, 30.0, 21.0]);
-    r.haunch(Leg, &leg, [52.0, 33.0, 23.0]);
-    r.haunch(FarArm, &far_arm, [32.0, 24.0, 18.0]);
-    r.haunch(Arm, &arm, [36.0, 26.0, 20.0]);
-}
-
-fn tyrannosaurus(r: &mut Rig) {
-    let hot = r.hot;
-    let fine = r.fine;
-    r.hang(Back, (70.0, 270.0));
-    r.spine(
-        Back,
-        &[(-116.0, 276.0), (-30.0, 288.0), (80.0, 278.0)],
-        13,
-        (&blend(26.0, 28.0), &|t| 24.0 + 8.0 * hump(t), &|_| 0.0),
-    );
-    r.pelvis((70.0, 260.0), 128.0, false);
-    r.hang(Tail, (100.0, 272.0));
-    r.spine(
-        Tail,
-        &[(84.0, 278.0), (190.0, 270.0), (290.0, 272.0)],
-        11,
-        (&blend(27.0, 17.0), &blend(28.0, 14.0), &blend(32.0, 17.0)),
-    );
-    r.hang(Whip, (290.0, 272.0));
-    r.spine(
-        Whip,
-        &[(290.0, 272.0), (380.0, 280.0), (476.0, 302.0)],
-        13,
-        (&blend(17.0, 7.0), &blend(12.0, 2.0), &blend(14.0, 2.0)),
-    );
-    r.ribs(
-        &[(-108.0, 268.0), (-30.0, 280.0), (40.0, 274.0)],
-        11,
-        &|t| 82.0 + 58.0 * hump(0.08 + t * 0.76),
-        10.5,
-    );
-    r.hang(Neck, (-116.0, 276.0));
-    r.spine(
-        Neck,
-        &[
-            (-216.0, 334.0),
-            (-190.0, 316.0),
-            (-164.0, 284.0),
-            (-116.0, 276.0),
-        ],
-        8,
-        (&blend(23.0, 27.0), &blend(14.0, 20.0), &|_| 0.0),
-    );
-    let far_leg = [(94.0, 254.0), (28.0, 172.0), (104.0, 86.0), (66.0, 6.0)];
-    let leg = [(66.0, 258.0), (-8.0, 176.0), (64.0, 84.0), (20.0, 0.0)];
-    r.leg(FarLeg, far_leg[0], &far_leg, 22.0, Foot::Talons);
-    r.leg(Leg, leg[0], &leg, 24.0, Foot::Talons);
-    // Two fingers on each short arm.
-    let hand = |f: &mut Figure, at: P, paint: Color| {
-        for (x, y) in [(-22.0, -4.0), (-16.0, -20.0)] {
-            let tip = (at.0 + x, at.1 + y);
-            f.rope(&[at, tip], 8.0, 7.0, paint);
-            claw(f, tip, 17.0, 0.6, mix(paint, hot, 0.5));
-        }
-    };
-    let f = r.hang(FarArm, (-92.0, 188.0));
-    hand(f, (-106.0, 134.0), FAR);
-    f.bone((-72.0, 154.0), (-104.0, 136.0), 7.0, FAR);
-    f.bone((-92.0, 188.0), (-72.0, 154.0), 9.0, FAR);
-    r.shoulder(Arm, (-120.0, 192.0), 116.0, 0.56);
-    r.hang(Arm, (-122.0, 188.0))
-        .bone((-122.0, 188.0), (-98.0, 150.0), 10.5, IVORY);
-    let f = r.hang(Hand, (-98.0, 150.0));
-    hand(f, (-138.0, 128.0), IVORY);
-    f.bone((-98.0, 150.0), (-136.0, 130.0), 8.0, IVORY);
-
-    // A huge, deep skull, with teeth the size of bananas.
-    let at = (-206.0, 336.0);
-    r.hang(Skull, at).within(at, 0.08, Vec2::splat(1.12), |f| {
-        if fine {
-            teeth(f, (-222.0, -22.0), (-94.0, -34.0), 10, 33.0, IVORY);
-        } else {
-            teeth(f, (-222.0, -22.0), (-94.0, -34.0), 5, 36.0, IVORY);
-        }
-        f.coat(
-            &[
-                (6.0, 22.0),
-                (-16.0, 54.0),
-                (-60.0, 58.0),
-                (-84.0, 66.0),
-                (-104.0, 52.0),
-                (-150.0, 46.0),
-                (-198.0, 36.0),
-                (-228.0, 10.0),
-                (-236.0, -20.0),
-                (-212.0, -34.0),
-                (-150.0, -36.0),
-                (-90.0, -36.0),
-                (-46.0, -40.0),
-                (-30.0, -64.0),
-                (-4.0, -60.0),
-                (12.0, -16.0),
-            ],
-            IVORY,
-        );
-        f.patch(
-            &[
-                (-58.0, 42.0),
-                (-80.0, 38.0),
-                (-84.0, 18.0),
-                (-68.0, -8.0),
-                (-60.0, 12.0),
-                (-50.0, 26.0),
-            ],
-            INK,
-        );
-        f.patch(
-            &[
-                (-104.0, 34.0),
-                (-134.0, 28.0),
-                (-160.0, 2.0),
-                (-152.0, -16.0),
-                (-106.0, -14.0),
-                (-98.0, 8.0),
-            ],
-            INK,
-        );
-        hole(f, (-172.0, 8.0), 7.0, 6.0);
-        f.patch(
-            &[(-196.0, 24.0), (-216.0, 14.0), (-220.0, 2.0), (-202.0, 6.0)],
-            INK,
-        );
-        f.patch(
-            &[
-                (-18.0, 34.0),
-                (-36.0, 28.0),
-                (-32.0, 4.0),
-                (-44.0, -22.0),
-                (-18.0, -32.0),
-                (-12.0, 0.0),
-            ],
-            INK,
-        );
-    });
-    r.eye = ((-284.0, 361.0), 10.5);
-    r.hang(Jaw, (-216.0, 272.0))
-        .within(at, 0.08, Vec2::splat(1.12), |f| {
-            teeth(
-                f,
-                (-206.0, -78.0),
-                (-96.0, -84.0),
-                if fine { 9 } else { 5 },
-                -22.0,
-                IVORY,
-            );
-            f.coat(
-                &[
-                    (-4.0, -58.0),
-                    (-12.0, -88.0),
-                    (-56.0, -112.0),
-                    (-130.0, -112.0),
-                    (-198.0, -104.0),
-                    (-222.0, -82.0),
-                    (-206.0, -74.0),
-                    (-140.0, -80.0),
-                    (-80.0, -78.0),
-                    (-44.0, -64.0),
-                ],
-                IVORY,
-            );
-            hole(f, (-52.0, -84.0), 11.0, 6.0);
-        });
-
-    let coat = r.coat;
-    r.skin(Neck).rope(
-        &[
-            (-236.0, 338.0),
-            (-190.0, 314.0),
-            (-150.0, 280.0),
-            (-80.0, 250.0),
-        ],
-        96.0,
-        172.0,
-        coat,
-    );
-    r.skin(Skull).within(at, 0.08, Vec2::splat(1.12), |f| {
-        f.coat(
-            &[
-                (28.0, 24.0),
-                (-16.0, 68.0),
-                (-84.0, 80.0),
-                (-150.0, 60.0),
-                (-212.0, 46.0),
-                (-248.0, 8.0),
-                (-244.0, -60.0),
-                (-226.0, -108.0),
-                (-130.0, -126.0),
-                (-20.0, -112.0),
-                (28.0, -60.0),
-            ],
-            coat,
-        );
-    });
-    let f = r.skin(Back);
-    f.coat(
-        &[
-            (-172.0, 290.0),
-            (-90.0, 326.0),
-            (40.0, 332.0),
-            (150.0, 310.0),
-            (180.0, 244.0),
-            (90.0, 170.0),
-            (-20.0, 124.0),
-            (-110.0, 130.0),
-            (-170.0, 200.0),
-        ],
-        coat,
-    );
-    for k in 0..7 {
-        let x = -110.0 + 38.0 * k as f32;
-        f.mark(
-            &[
-                (x, 316.0 + 6.0 * hump(k as f32 / 6.0)),
-                (x + 14.0, 288.0),
-                (x + 4.0, 258.0),
-            ],
-            9.0,
-            mix(coat, hot, 0.62),
-        );
-    }
-    r.skin(Tail).rope(
-        &[(80.0, 256.0), (190.0, 260.0), (296.0, 270.0)],
-        144.0,
-        68.0,
+        132.0,
+        36.0,
         coat,
     );
     r.skin(Whip).rope(
-        &[(286.0, 270.0), (380.0, 280.0), (500.0, 306.0)],
-        70.0,
-        6.0,
+        &[
+            (324.0, 150.0),
+            (400.0, 138.0),
+            (462.0, 148.0),
+            (524.0, 182.0),
+        ],
+        38.0,
+        5.0,
         coat,
     );
-    r.haunch(FarLeg, &far_leg, [64.0, 38.0, 20.0]);
-    r.haunch(Leg, &leg, [74.0, 43.0, 22.0]);
-    let dark = mix(coat, INK, 0.45);
-    r.skin(FarArm)
-        .limb((-92.0, 188.0), (-72.0, 154.0), 20.0, 14.0, dark);
-    r.skin(FarArm)
-        .limb((-72.0, 154.0), (-106.0, 134.0), 14.0, 11.0, dark);
-    r.skin(Arm)
-        .limb((-122.0, 188.0), (-98.0, 150.0), 23.0, 16.0, coat);
-    r.skin(Hand)
-        .limb((-98.0, 150.0), (-138.0, 128.0), 16.0, 12.0, coat);
+    r.haunch(FarLeg, &far_leg, [50.0, 35.0, 27.0]);
+    r.haunch(Leg, &leg, [58.0, 39.0, 29.0]);
+    r.haunch(FarArm, &far_arm, [40.0, 30.0, 24.0]);
+    r.haunch(Arm, &arm, [45.0, 33.0, 26.0]);
 }

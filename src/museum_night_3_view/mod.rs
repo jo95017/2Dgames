@@ -21,4 +21,7 @@ mod sleepers;
 mod sound;
 mod watchers;
 
+/// Which of the three museums this is.
+pub const MUSEUM: usize = 3;
+
 pub use game::{MuseumNight, Props};
