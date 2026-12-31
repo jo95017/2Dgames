@@ -11,6 +11,7 @@ use super::charts::{self, Lit, MAP};
 use super::country::{Page, Why};
 use super::game::{HOP, SORRY, Spot, StampMystery, Stand};
 use super::kit::{INK, WHITE};
+use super::plane::plane;
 use super::props::Props;
 use super::robin::{self, Mood, Pose, robin};
 use super::stamps::{Face, STAMP, Shown, ghost};
@@ -66,14 +67,11 @@ fn row(count: usize) -> f32 {
 
 /// Where the postmaster stands: in the room that the clues leave him.
 pub fn stand(world: &World) -> Stand {
-    let (x, y, size) = match (world.is_swapped(), world.shown) {
-        (true, 0 | 1) => (136.0, 641.0, 1.4),
-        (true, 2) => (150.0, 641.0, 1.1),
-        (true, _) => (212.0, 641.0, 0.56),
-        (false, 0 | 1) => (520.0, 688.0, 1.5),
-        (false, 2) => (520.0, 690.0, 1.3),
-        (false, 3) => (536.0, 692.0, 0.86),
-        (false, _) => (1168.0, 692.0, 0.54),
+    let (x, y, size) = match world.shown {
+        0 | 1 => (520.0, 688.0, 1.5),
+        2 => (520.0, 690.0, 1.3),
+        3 => (536.0, 692.0, 0.86),
+        _ => (1168.0, 692.0, 0.54),
     };
     Stand {
         at: vec2(x, y),
@@ -135,7 +133,9 @@ impl StampMystery {
                 footprint(ink, track.at, track.way, track.size, strength);
             }
         }
-        self.postmaster(ink);
+        if !swapped {
+            self.postmaster(ink);
+        }
         if world.phase == Phase::Arriving && world.number > 1 {
             book::turning(ink, world.phase_time / 0.6);
         }
@@ -328,7 +328,13 @@ impl StampMystery {
                 10..=12 => 25.0,
                 _ => 21.0,
             };
-            let style = Style::new(most, paint).weight(0.185).centred().light();
+            let style = Style::new(most, paint).weight(0.185).centred();
+            // Small letters need fewer corners.
+            let style = if count > 12 {
+                style.lightest()
+            } else {
+                style.light()
+            };
             let name = facts::countries()[country].name;
             let room = vec2(place.w - 14.0, place.h - 28.0);
             let block = words::fit(letters, name, &style, room);
@@ -439,7 +445,7 @@ impl StampMystery {
 
         // The country to look for.
         let room = if self.chart > 0 { 750.0 } else { 980.0 };
-        let small = Style::new(17.0, RED).weight(0.2).spread(0.04);
+        let small = Style::new(17.0, RED).weight(0.2).spread(0.04).light();
         letters.write(ink, "FIND", vec2(MAP.x + 6.0, 78.0), &small);
         let style = Style::new(39.0, WORDS).weight(0.19).light();
         let name = facts::countries()[world.secret].name;
@@ -473,7 +479,7 @@ impl StampMystery {
         };
         let t = eased(clock, 0.3);
         if t < 1.0 {
-            ink.rect(MAP.x, MAP.y, MAP.w, MAP.h, hex(0x1858a8));
+            ink.rect(MAP.x, MAP.y, MAP.w, MAP.h, charts::SEA);
             let from = if self.chart > 0 {
                 charts::frame(self.chart)
             } else {
@@ -500,6 +506,19 @@ impl StampMystery {
             charts::cross(ink, self.chart, country);
         }
 
+        let mood = if self.show.wrong < SORRY {
+            Mood::Shocked
+        } else {
+            Mood::Calm
+        };
+        let flight = &self.show.flight;
+        ink.ellipse(
+            flight.at + vec2(9.0, 26.0),
+            vec2(24.0, 9.0),
+            fade(INK, 0.28),
+        );
+        plane(ink, flight.at, 0.62, flight.heading, mood, world.time);
+
         // Where we are, on the paper under the map.
         let place = match self.spot {
             Spot::Chart(chart) if self.chart == 0 => map::charts()[chart].name,
@@ -507,7 +526,8 @@ impl StampMystery {
         };
         let style = Style::new(17.0, mix(colours.mount, INK, 0.2))
             .weight(0.2)
-            .spread(0.03);
+            .spread(0.03)
+            .lightest();
         let what = if self.chart == 0 {
             "CHOOSE A PART OF THE WORLD"
         } else {
@@ -582,6 +602,17 @@ impl StampMystery {
             let block = words::fit(letters, &text, &style, vec2(room.w, room.h));
             block.write_middle(ink, letters, vec2(room.x, middle(card).y));
             y += tall;
+        }
+        // The letter itself, while there is room for it.
+        let left_over = MORE_BY_MAP.y - 16.0 - y;
+        if left_over > 140.0 {
+            let place = Rect::new(
+                left + 8.0,
+                y + (left_over - 140.0) / 2.0,
+                wide - 16.0,
+                140.0,
+            );
+            envelope(ink, letters, place, colours(world.number).light);
         }
         // The rule that parts the panel from the map.
         ink.rect(

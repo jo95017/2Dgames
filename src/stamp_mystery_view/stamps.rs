@@ -21,7 +21,7 @@ use crate::shared::lettering::{Lettering, Style};
 use crate::shared::options::RENDER_SCALE;
 use crate::stamp_mystery::facts::{self, Clue};
 use crate::stamp_mystery::flags::{self, Flag};
-use crate::stamp_mystery::map;
+use crate::stamp_mystery::map::{self, Land};
 
 /// The size of most stamps. Prints are this times the scale of their [`Size`].
 pub const STAMP: Vec2 = vec2(200.0, 214.0);
@@ -398,24 +398,31 @@ fn shape(ink: &mut Ink, size: Size, stamp: Vec2, country: usize) {
         ink.circle(middle, 7.0 * scale, hex(0xffc838));
         return;
     }
-    let land = map::shape(country);
-    let low = land.points.iter().copied().fold(Vec2::INFINITY, Vec2::min);
-    let high = land
-        .points
-        .iter()
-        .copied()
-        .fold(Vec2::NEG_INFINITY, Vec2::max);
+    // Canada has so many islands that a small stamp has to do with those on the map of the world.
+    let whole = map::shape(country);
+    let lands: Vec<&Land> = if scale < 1.0 && whole.points.len() > 1_000 {
+        let world = map::charts()[0].lands.iter();
+        world.filter(|land| land.country == Some(country)).collect()
+    } else {
+        vec![whole]
+    };
+    let points = || lands.iter().flat_map(|land| land.points.iter().copied());
+    let low = points().fold(Vec2::INFINITY, Vec2::min);
+    let high = points().fold(Vec2::NEG_INFINITY, Vec2::max);
     let times = (vec2(116.0, 164.0) * scale / (high - low)).min_element();
     let place = |at: Vec2| middle + (at - (low + high) / 2.0) * times;
     let off = vec2(2.4, 3.4) * scale;
-    if scale > 1.0 {
-        ink.triangles(&land.points, &land.triangles, |at| place(at) + off, deep);
+    for land in lands {
+        if scale > 1.0 {
+            ink.triangles(&land.points, &land.triangles, |at| place(at) + off, deep);
+        }
+        ink.triangles(&land.points, &land.triangles, place, hex(0xffc838));
+        ink.slim = true;
+        for outline in land.outlines() {
+            let line: Vec<Vec2> = outline.iter().map(|&at| place(at)).collect();
+            let width = 1.0 * scale.max(1.0);
+            ink.stroke(&smoothed(&line), width, hex(0x8c3428), true);
+        }
+        ink.slim = false;
     }
-    ink.triangles(&land.points, &land.triangles, place, hex(0xffc838));
-    ink.slim = true;
-    for outline in land.outlines() {
-        let line: Vec<Vec2> = outline.iter().map(|&at| place(at)).collect();
-        ink.stroke(&smoothed(&line), 1.0 * scale.max(1.0), hex(0x8c3428), true);
-    }
-    ink.slim = false;
 }

@@ -445,7 +445,8 @@ pub fn twin_towers(a: &mut Art) {
 }
 
 /// A temple of stone towers shaped like buds or bells, on steps.
-pub fn bell_towers(a: &mut Art, sky_colour: Color, stone: Color) {
+pub fn bell_towers(a: &mut Art) {
+    let (sky_colour, stone) = (hex(0x2c88b8), hex(0xb0a0b8));
     sky(a, sky_colour);
     disc(a, sky_colour, (0., 124.), 50., hex(0xffe490));
     ground(a, &[50., 62., 54., 62., 50.], hex(0x147060));

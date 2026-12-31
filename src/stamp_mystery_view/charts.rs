@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::f32::consts::{PI, TAU};
 use std::rc::Rc;
 
 use macroquad::math::{Rect, Vec2, vec2};
@@ -18,19 +19,20 @@ use crate::stamp_mystery::map::{self, HIGH, Land, WIDE};
 /// Where the map lies in the picture. A unit of a chart is a unit of the picture.
 pub const MAP: Rect = Rect::new(260.0, 118.0, WIDE, HIGH);
 
+/// Colours of an old atlas: jewels under a little dust, so that what is pointed at stands out.
 const TINTS: [Color; 6] = [
-    hex(0xf04858),
-    hex(0xffa828),
-    hex(0x28b468),
-    hex(0x9c58d8),
-    hex(0xf07cb0),
-    hex(0xffdc58),
+    hex(0xd86468),
+    hex(0xe0985c),
+    hex(0x54a47c),
+    hex(0x9070b8),
+    hex(0xd890a8),
+    hex(0x54a0b0),
 ];
-const SEA: Color = hex(0x1858a8);
-const NOBODY: Color = hex(0x8c90a8);
+pub const SEA: Color = hex(0x20589c);
+const NOBODY: Color = hex(0x8c90a4);
 const BORDER: Color = hex(0x201448);
-/// Neighbours, once a clue has told of them.
-const NEAR: Color = hex(0xfffaf0);
+/// Neighbours, once a clue has told of them. No country has this colour by itself.
+const NEAR: Color = hex(0xf8d078);
 
 pub fn on_map(at: Vec2) -> Vec2 {
     at - vec2(MAP.x, MAP.y)
@@ -108,7 +110,9 @@ fn draw(chart: usize, lit: Lit) -> Print {
         if chart > 0 {
             for pin in map.pins.iter().filter(|pin| pin.small) {
                 ink.ring(pin.at, 8.0, 2.0, WHITE);
-                ink.circle(pin.at, 3.4, lit.colour(pin.country));
+                ink.hard = true;
+                ink.circle(pin.at, 3.8, lit.colour(pin.country));
+                ink.hard = false;
             }
         }
     });
@@ -153,7 +157,7 @@ pub fn smoothed(outline: &[Vec2]) -> Vec<Vec2> {
 /// Lights up the country under the pointer. Its name is not told.
 pub fn glow(ink: &mut Ink, chart: usize, country: usize, time: f32) {
     let map = &map::charts()[chart];
-    let bright = hex(0xfff890);
+    let bright = hex(0xfff8a0);
     let inside = |at: Vec2| in_picture(at.clamp(Vec2::ZERO, vec2(WIDE, HIGH)));
     let lands = map.lands.iter();
     for land in lands.filter(|land| land.country == Some(country)) {
@@ -174,6 +178,42 @@ pub fn glow(ink: &mut Ink, chart: usize, country: usize, time: f32) {
             ink.circle(at, 4.0, bright);
         }
     }
+}
+
+/// Room that the plane takes up about its middle, with the pilot's head.
+const PLANE: f32 = 36.0;
+
+/// Where the plane waits beside a country, so that it covers neither the country nor its ring.
+/// Beside one that nearly fills the chart, only the ring is kept clear.
+pub fn beside(chart: usize, country: usize) -> Option<Vec2> {
+    let pin = map::pin(chart, country)?;
+    let lands: Vec<&Land> = (map::charts()[chart].lands.iter())
+        .filter(|land| land.country == Some(country))
+        .collect();
+    let room = Rect::new(PLANE, PLANE, WIDE - PLANE * 2.0, HIGH - PLANE * 2.0);
+    let clear = |at: Vec2| {
+        let ring = (0..8).map(|k| at + Vec2::from_angle(k as f32 * TAU / 8.0) * PLANE);
+        let mut around = ring.chain([at]);
+        !around.any(|at| lands.iter().any(|land| land.holds(at)))
+    };
+    // The nearest ones first, and of those the one to the upper left.
+    let mut places = [66.0, 88.0, 120.0, 170.0, 230.0]
+        .into_iter()
+        .flat_map(|far| (0..8).map(move |k| (far, k)))
+        .map(|(far, k)| pin + Vec2::from_angle(-0.72 * PI + k as f32 * TAU / 8.0) * far)
+        .filter(|&at| room.contains(at));
+    let nearest = places.clone().next();
+    places.find(|&at| clear(at)).or(nearest).map(in_picture)
+}
+
+/// And where it waits beside a part of the world: at the lower corner of its frame.
+pub fn beside_frame(chart: usize) -> Vec2 {
+    let place = frame(chart);
+    let at = vec2(place.x, place.bottom()) + vec2(-10.0, 16.0);
+    at.clamp(
+        vec2(MAP.x, MAP.y) + PLANE,
+        vec2(MAP.right(), MAP.bottom()) - PLANE,
+    )
 }
 
 /// A country that it is not.

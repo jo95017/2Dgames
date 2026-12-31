@@ -1,5 +1,7 @@
 //! The Stamp Mystery's screens, worked with the keys and the mouse. No window is needed.
 
+use std::path::Path;
+
 use macroquad::math::{Vec2, vec2};
 use retro2d::shared::arcade::{Act, Shell};
 use retro2d::shared::audio::Audio;
@@ -7,11 +9,12 @@ use retro2d::shared::ink::{Ink, Print};
 use retro2d::shared::keys::{Keys, Way};
 use retro2d::shared::lettering::Lettering;
 use retro2d::shared::options::Options;
+use retro2d::shared::screens::Sheets;
 use retro2d::stamp_mystery::facts::{self, Clue};
 use retro2d::stamp_mystery::{Album, Phase, flags, map};
 use retro2d::stamp_mystery_view::{
-    MAP, Page, Props, Spot, StampMystery, Why, chart_at, in_picture, leaves, on_leaf, place,
-    take_fitted,
+    MAP, Page, Props, Spot, StampMystery, Why, beside, chart_at, in_picture, leaves, on_leaf,
+    place, take_fitted,
 };
 
 fn on(screen: &str, skill: u8) -> Shell<StampMystery> {
@@ -117,10 +120,14 @@ fn corners(draw: impl FnOnce(&mut Ink)) -> usize {
     Print::new(1.5, draw).corners()
 }
 
-/// The scene and what is in front of it, which are two batches.
+/// The scene, what is in front of it, and the menu of a pause on top of both.
 fn weight(game: &StampMystery, letters: &Lettering, props: &Props) -> usize {
     corners(|ink| game.draw_scene(ink, letters, props))
-        + corners(|ink| game.draw_front(ink, letters, props))
+        + corners(|ink| {
+            game.draw_front(ink, letters, props);
+            let theme = StampMystery::THEME;
+            Sheets { letters, theme }.pause(ink, 0);
+        })
 }
 
 #[test]
@@ -298,6 +305,27 @@ fn every_country_is_found_on_the_map_by_keys_alone() {
             frame(&enter(), 1, &mut game);
             let name = facts::countries()[pin.country].name;
             assert_eq!(game.world().phase, Phase::Solved, "{name}");
+        }
+    }
+}
+
+/// It is about 80 across, from one wing's end to the other's.
+#[test]
+fn the_plane_waits_on_the_map_clear_of_the_ring_and_of_every_small_country() {
+    for (chart, about) in map::charts().iter().enumerate().skip(1) {
+        for pin in about
+            .pins
+            .iter()
+            .filter(|pin| MAP.contains(in_picture(pin.at)))
+        {
+            let name = facts::countries()[pin.country].name;
+            let at = beside(chart, pin.country).unwrap();
+            assert!(MAP.contains(at), "{name}");
+            assert!(at.distance(in_picture(pin.at)) > 60.0, "{name}");
+            if pin.small {
+                let under = map::pick(chart, at - vec2(MAP.x, MAP.y));
+                assert_ne!(under, Some(pin.country), "{name}");
+            }
         }
     }
 }
@@ -715,5 +743,23 @@ fn nor_is_the_title_an_ending_the_icon_or_the_sheet() {
             let end = corners(|ink| shell.act().draw_end(ink, &letters, &props, age));
             assert!(end <= 36_000, "{screen}: {end}");
         }
+    }
+}
+
+#[test]
+fn every_sound_that_the_code_names_has_its_file() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let code = std::fs::read_to_string(root.join("src/stamp_mystery_view/sound.rs")).unwrap();
+    let mut names: Vec<&str> = code
+        .lines()
+        .filter(|line| line.contains("=> (\""))
+        .filter_map(|line| line.split('"').nth(1))
+        .collect();
+    assert_eq!(names.len(), 13, "{names:?}");
+    names.extend(["music_title", "music_play", "jingle_win", "jingle_lose"]);
+    names.extend(["ui_move", "ui_select"]);
+    for name in names {
+        let file = root.join(format!("assets/stamp-mystery/audio/{name}.ogg"));
+        assert!(file.is_file(), "{name}");
     }
 }

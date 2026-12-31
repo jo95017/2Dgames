@@ -345,6 +345,146 @@ pub fn bread(a: &mut Art) {
     }
 }
 
+/// Long loaves in a basket.
+pub fn baguettes(a: &mut Art) {
+    table(a, hex(0x2c50b8), hex(0xffd070), hex(0xc82c50));
+    shadow(a, (4., 20.), (62., 11.));
+    for (x, lean, tall) in [
+        (-28., 0.3, 146.),
+        (26., -0.34, 142.),
+        (0., 0.02, 158.),
+        (-14., 0.16, 134.),
+        (16., -0.16, 138.),
+    ] {
+        a.turned((x, 26.), lean, |a| {
+            a.blob(
+                &[
+                    (-10., 0.),
+                    (-12., tall * 0.5),
+                    (-9., tall * 0.88),
+                    (0., tall),
+                    (9., tall * 0.88),
+                    (12., tall * 0.5),
+                    (10., 0.),
+                ],
+                CRUST,
+            );
+            for k in 0..4 {
+                let y = tall * (0.42 + 0.14 * k as f32);
+                a.mark(
+                    &[(-8., y - 7.), (-2., y - 2.), (8., y + 9.), (1., y + 5.)],
+                    hex(0xffe0a0),
+                );
+            }
+        });
+    }
+    let straw = hex(0xb05c34);
+    a.cut(&[(-46., 18.), (46., 18.), (54., 70.), (-54., 70.)], straw);
+    for (k, y) in [30., 43., 56.].into_iter().enumerate() {
+        for x in 0..6 {
+            let x = -40. + 15. * x as f32 + 7. * (k % 2) as f32;
+            a.line(&[(x - 5., y), (x + 5., y)], 5., hex(0xe89c58));
+        }
+    }
+    a.limb(&[(-56., 70., 8.), (56., 70., 8.)], hex(0xe89c58));
+}
+
+/// Dark rye bread, piled high: one with prawns and egg, and one with salmon.
+pub fn open_sandwiches(a: &mut Art) {
+    table(a, hex(0x0c6c80), hex(0xffd070), hex(0xc83450));
+    shadow(a, (0., 18.), (80., 12.));
+    a.ball((0., 26.), (80., 14.), CHINA);
+    for (x, y) in [(-37., 34.), (39., 32.)] {
+        a.cut(
+            &[
+                (x - 36., y),
+                (x + 34., y),
+                (x + 36., y + 17.),
+                (x - 34., y + 17.),
+            ],
+            hex(0x6c3028),
+        );
+        for k in 0..5 {
+            a.dot(
+                (x - 24. + 12. * k as f32, y + 7. + 3. * (k % 2) as f32),
+                (2.2, 1.6),
+                hex(0xd89858),
+            );
+        }
+        a.blob(
+            &[
+                (x - 40., y + 18.),
+                (x - 26., y + 30.),
+                (x - 8., y + 25.),
+                (x + 10., y + 31.),
+                (x + 28., y + 26.),
+                (x + 40., y + 17.),
+                (x + 20., y + 14.),
+                (x - 20., y + 14.),
+            ],
+            hex(0x48b850),
+        );
+    }
+    // Slices of egg, with prawns curled up on them.
+    for (x, y) in [(-58., 68.), (-36., 72.), (-16., 67.)] {
+        a.ball((x, y), (15., 12.), WHITE);
+        a.dot((x, y), (7.5, 6.), hex(0xffb828));
+    }
+    for (x, y, lean) in [(-52., 88., 0.2), (-28., 91., -0.3), (-41., 107., 0.)] {
+        a.turned((x, y), lean, |a| {
+            a.limb(
+                &[
+                    (-13., -5., 5.),
+                    (-9., 6., 11.),
+                    (3., 9., 12.),
+                    (12., 0., 8.),
+                    (8., -7., 5.),
+                ],
+                hex(0xff8468),
+            );
+            for k in [-6., 1., 7.] {
+                a.line(&[(k, 3.), (k * 1.2, 13.)], 1.8, hex(0xffd0b0));
+            }
+        });
+    }
+    // Salmon in folds, and a slice of lemon.
+    for (x, y, wide) in [
+        (20., 64., 19.),
+        (44., 66., 20.),
+        (60., 62., 16.),
+        (30., 78., 19.),
+        (50., 80., 17.),
+    ] {
+        a.blob(
+            &[
+                (x - wide, y - 5.),
+                (x - wide * 0.4, y + 10.),
+                (x + wide * 0.4, y + 6.),
+                (x + wide, y + 9.),
+                (x + wide * 0.8, y - 7.),
+                (x, y - 3.),
+            ],
+            hex(0xff7840),
+        );
+        a.line(
+            &[(x - wide * 0.6, y), (x, y + 3.), (x + wide * 0.6, y)],
+            2.,
+            hex(0xffc098),
+        );
+    }
+    a.ball((42., 100.), (17., 17.), hex(0xffd028));
+    a.dot((42., 100.), (13., 13.), hex(0xfff098));
+    for k in 0..3 {
+        let way = Vec2::from_angle(0.4 + k as f32 * PI / 3.) * 12.;
+        a.line(
+            &[(42. - way.x, 100. - way.y), (42. + way.x, 100. + way.y)],
+            1.8,
+            hex(0xffc828),
+        );
+    }
+    herbs(a, &[(-42., 122.), (22., 92.), (64., 84.)], 0.9);
+}
+
 pub fn flatbread(a: &mut Art) {
     table(a, hex(0x9c2040), hex(0xffb848), hex(0x1c4080));
     plate(a, CHINA, hex(0x28a0a8));

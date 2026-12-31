@@ -10,6 +10,7 @@ pub mod flag;
 mod game;
 mod kit;
 mod pictures;
+mod plane;
 mod play;
 mod props;
 mod robin;
@@ -20,7 +21,7 @@ mod stamps;
 mod title;
 mod words;
 
-pub use charts::{MAP, chart_at, in_picture};
+pub use charts::{MAP, beside, chart_at, in_picture};
 pub use collection::{leaves, on_leaf, place};
 pub use country::{NEXT, Page, Why};
 pub use game::{Spot, StampMystery};

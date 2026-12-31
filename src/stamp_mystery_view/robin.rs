@@ -327,6 +327,31 @@ pub fn glass(a: &mut Art, at: (f32, f32), lean: f32, size: f32) {
     });
 }
 
+/// His head and shoulders in the cockpit, with goggles on his cap and a scarf in the wind. `at`
+/// is his neck, and `side` is 1 when he flies to the right.
+pub fn pilot(ink: &mut Ink, at: Vec2, size: f32, side: f32, mood: Mood, time: f32) {
+    let mut art = Art::moving(ink, at, size);
+    let a = &mut art;
+    let wave = |k: f32| 6.0 * (time * 9.0 - k * 1.3).sin();
+    let tail: Vec<(f32, f32, f32)> = (0..5)
+        .map(|k| k as f32)
+        .map(|k| (-side * (8. + 22. * k), 2. * k + wave(k) * k * 0.3, 17. - k))
+        .collect();
+    a.stripe(&tail, hex(0xffc848));
+    a.whole(&[(0., 18.), (32., 10.), (36., -12.), (0., -16.)], BROWN);
+    a.whole(&[(0., 16.), (27., 9.), (24., -7.), (0., -10.)], GOLD);
+    a.whole(
+        &[(0., 60.), (30., 54.), (40., 34.), (34., 12.), (0., 4.)],
+        RED,
+    );
+    face(a, mood, vec2(side * 0.7, 0.0), time);
+    a.line(&[(-36., 62.), (36., 60.)], 7., DARK);
+    for x in [-14., 14.] {
+        a.dot((x, 63.), (13., 12.), GOLD);
+        a.dot((x, 63.), (8.5, 7.5), hex(0x90e0ff));
+    }
+}
+
 /// A rubber stamp as large as he is. `at` is the middle of the rubber.
 pub fn stamper(ink: &mut Ink, at: Vec2, size: f32, colour: Color) {
     let mut art = Art::moving(ink, at, size);
