@@ -417,6 +417,21 @@ impl Ink {
             .extend(print.indices.iter().map(|index| base + index));
     }
 
+    /// Shows a drawing that was made before, with each of its corners moved to where `place`
+    /// says. It can be turned, squeezed or tipped over.
+    pub fn print_by(&mut self, print: &Print, place: impl Fn(Vec2) -> Vec2) {
+        let base = self.begin(print.vertices.len());
+        self.mesh
+            .vertices
+            .extend(print.vertices.iter().map(|vertex| Vertex {
+                position: place(vertex.position.truncate()).extend(0.0),
+                ..*vertex
+            }));
+        self.mesh
+            .indices
+            .extend(print.indices.iter().map(|index| base + index));
+    }
+
     /// Paints the side of a polygon with no hollows that faces `way`, a direction, up to a
     /// hard edge. The paint goes a `share` of the way across, but no deeper than `most`. A
     /// round shape gets a crescent, and looks round.

@@ -38,6 +38,8 @@ pub struct Style {
     pub weight: f32,
     /// Extra space between letters, as a share of the height.
     pub spread: f32,
+    /// Squeezes or stretches letters sideways, but not their strokes. 1 is as they are drawn.
+    pub narrow: f32,
     pub colour: Color,
     pub align: Align,
     /// Whether curves have half as many pieces, which is enough for small print.
@@ -50,6 +52,7 @@ impl Style {
             size,
             weight: 0.17,
             spread: 0.0,
+            narrow: 1.0,
             colour,
             align: Align::Left,
             light: false,
@@ -69,6 +72,10 @@ impl Style {
 
     pub fn spread(self, spread: f32) -> Self {
         Self { spread, ..self }
+    }
+
+    pub fn narrow(self, narrow: f32) -> Self {
+        Self { narrow, ..self }
     }
 
     pub fn centred(self) -> Self {
@@ -121,12 +128,28 @@ impl Lettering {
 
     fn advance(&self, letter: char, style: &Style) -> f32 {
         let width = self.glyph(letter, false).map_or(2.6, |glyph| glyph.width);
-        style.size * (width / TALL + style.weight * 0.5 + 0.14 + style.spread)
+        style.size * ((width / TALL + style.weight * 0.5 + 0.14) * style.narrow + style.spread)
     }
 
     pub fn width(&self, text: &str, style: &Style) -> f32 {
-        let gap = style.size * (0.14 + style.spread);
+        let gap = style.size * (0.14 * style.narrow + style.spread);
         text.chars().map(|c| self.advance(c, style)).sum::<f32>() - gap
+    }
+
+    /// Breaks a text into lines that are no wider than this.
+    pub fn lines(&self, text: &str, style: &Style, width: f32) -> Vec<String> {
+        let mut lines: Vec<String> = Vec::new();
+        for word in text.split_whitespace() {
+            if let Some(line) = lines.last_mut() {
+                let longer = format!("{line} {word}");
+                if self.width(&longer, style) <= width {
+                    *line = longer;
+                    continue;
+                }
+            }
+            lines.push(word.to_owned());
+        }
+        lines
     }
 
     /// Writes a line with its capitals' tops at `at.y`. Returns its width.
@@ -144,7 +167,7 @@ impl Lettering {
             if let Some(glyph) = self.glyph(letter, style.light) {
                 // The strokes' centre lines sit inside the letter's box.
                 let grid = vec2(
-                    (style.size * (glyph.width / TALL + style.weight * 0.5) - thick)
+                    (style.size * (glyph.width / TALL + style.weight * 0.5) * style.narrow - thick)
                         / glyph.width.max(0.1),
                     (style.size - thick) / TALL,
                 );
