@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use macroquad::math::Vec2;
+use macroquad::math::{Vec2, vec2};
 use retro2d::creature_detective::{Phase, Reply, facts};
 use retro2d::creature_detective_view::pictures::{HELD, LARGE, Portrait, pictures};
 use retro2d::creature_detective_view::{
@@ -14,6 +14,7 @@ use retro2d::shared::ink::Print;
 use retro2d::shared::keys::{Keys, Way};
 use retro2d::shared::lettering::Lettering;
 use retro2d::shared::options::Options;
+use retro2d::shared::run::Wish;
 
 fn on(screen: &str, skill: u8) -> Shell<CreatureDetective> {
     let options = Options {
@@ -88,6 +89,20 @@ fn wrong_card(game: &CreatureDetective) -> usize {
     (0..world.wall.len())
         .find(|&card| card != world.secret && !world.wall[card].down)
         .unwrap()
+}
+
+#[test]
+fn a_click_on_the_last_row_of_the_menu_quits() {
+    let mut shell = on("title", 1);
+    assert_eq!(
+        shell.answer(&click(vec2(200.0, 540.0)), 1),
+        Wish::Nothing,
+        "that is the row of the high scores"
+    );
+    assert_eq!(shell.showing(), "scores");
+
+    let mut shell = on("title", 1);
+    assert_eq!(shell.answer(&click(vec2(200.0, 588.0)), 1), Wish::Quit);
 }
 
 #[test]

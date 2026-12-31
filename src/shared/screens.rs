@@ -18,7 +18,16 @@ pub const SCENE: f32 = HEIGHT - PANEL;
 pub const PAUSE: [&str; 3] = ["CARRY ON", "START AGAIN", "LEAVE"];
 
 const MENU_TOP: f32 = 384.0;
-const MENU_PITCH: f32 = 53.0;
+
+/// How far apart the title menu's rows are, and how tall. A fifth row fits only if they are
+/// all a little shorter.
+fn menu_rows(items: usize) -> (f32, f32) {
+    if items > 4 {
+        (46.0, 39.0)
+    } else {
+        (53.0, 43.0)
+    }
+}
 
 /// The colours of a game's words and sheets.
 #[derive(Debug, Clone, Copy)]
@@ -88,13 +97,8 @@ impl Signature {
 
 /// The title menu's item under a place in the picture.
 pub fn menu_at(at: Vec2, items: usize) -> Option<usize> {
-    row_at(
-        at,
-        vec2(54.0, MENU_TOP),
-        vec2(356.0, 43.0),
-        MENU_PITCH,
-        items,
-    )
+    let (pitch, tall) = menu_rows(items);
+    row_at(at, vec2(54.0, MENU_TOP), vec2(356.0, tall), pitch, items)
 }
 
 /// The pause sheet's item under a place in the picture.
@@ -129,8 +133,10 @@ impl Sheets<'_> {
         item: usize,
         level: u8,
     ) {
+        let (pitch, tall) = menu_rows(names.len());
         for (i, &name) in names.iter().enumerate() {
-            let y = MENU_TOP + MENU_PITCH * i as f32;
+            let y = MENU_TOP + pitch * i as f32;
+            let middle = y + tall / 2.0;
             let chosen = i == item;
             let nudge = if chosen {
                 5.0 + 3.0 * (time * 5.0).sin()
@@ -140,8 +146,8 @@ impl Sheets<'_> {
             let strip = [
                 vec2(54.0, y),
                 vec2(410.0 + nudge, y),
-                vec2(396.0 + nudge, y + 43.0),
-                vec2(54.0, y + 43.0),
+                vec2(396.0 + nudge, y + tall),
+                vec2(54.0, y + tall),
             ];
             ink.convex(
                 &strip,
@@ -162,12 +168,14 @@ impl Sheets<'_> {
             )
             .weight(0.19)
             .spread(0.05);
-            self.letters.write(ink, name, vec2(74.0, y + 10.5), &style);
+            self.letters
+                .write(ink, name, vec2(74.0, middle - 11.0), &style);
 
             if name == "SKILL" {
                 let small = Style::new(14.0, style.colour).weight(0.2).right();
                 let text = skills[usize::from(level.clamp(1, 5) - 1)];
-                self.letters.write(ink, text, vec2(382.0, y + 14.5), &small);
+                self.letters
+                    .write(ink, text, vec2(382.0, middle - 7.0), &small);
                 for k in 0..5 {
                     let lit = k < level;
                     let x = 180.0 + 15.0 * f32::from(k);
@@ -176,7 +184,7 @@ impl Sheets<'_> {
                     } else {
                         fade(self.theme.paper, 0.25)
                     };
-                    ink.rect(x, y + 11.0, 10.0, 21.0, colour);
+                    ink.rect(x, middle - 10.5, 10.0, 21.0, colour);
                 }
             }
         }

@@ -67,7 +67,7 @@ pub trait Act: Sized {
     }
 
     /// Draws the title's picture and the game's name. The menu goes at the lower left,
-    /// from 54 to 410 across and 384 to 590 down, and the keys along the bottom from 616.
+    /// from 54 to 418 across and 384 to 607 down, and the keys along the bottom from 616.
     fn draw_title(ink: &mut Ink, letters: &Lettering, props: &Self::Props, time: f32);
 
     /// Draws the scene, which shakes.
@@ -274,11 +274,7 @@ impl<A: Act> Shell<A> {
     fn menu() -> Vec<&'static str> {
         let mut menu = vec![A::START, "SKILL"];
         menu.extend(A::EXTRA);
-        // Four rows fit, and closing the window or Escape also quits.
-        menu.push("HIGH SCORES");
-        if menu.len() < 4 {
-            menu.push("QUIT");
-        }
+        menu.extend(["HIGH SCORES", "QUIT"]);
         menu
     }
 
@@ -311,7 +307,7 @@ impl<A: Act> Shell<A> {
             Screen::Scores => {
                 if keys.confirm || keys.back || (A::MOUSE && keys.click) {
                     self.audio.play("ui_select", 0.6, 0.0, 1.0);
-                    let item = Self::menu().len() - 1 - usize::from(A::EXTRA.is_none());
+                    let item = Self::menu().len() - 2;
                     self.screen = Screen::Title { item };
                 }
             }
