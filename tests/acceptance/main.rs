@@ -5,6 +5,7 @@ mod castle_cannon;
 mod clean_plate;
 mod gem_drop;
 mod legion_bridge;
+mod moon_cheese;
 mod moon_guard;
 mod playground_tag;
 mod river_hop;
