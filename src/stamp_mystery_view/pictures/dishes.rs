@@ -357,7 +357,7 @@ pub fn green_fritters(a: &mut Art) {
     leaf(a, (-74., 40.), (-54., 34.), 10., LEAF);
 }
 
-/// A smooth white dome of pounded yam in a red sauce.
+/// A smooth pale dome of pounded yam, or of barley dough, in a red sauce.
 pub fn pounded_yam(a: &mut Art) {
     table(a, hex(0x0c7058), hex(0xffc850), hex(0xc84828));
     bowl(a, hex(0x7c3c30), hex(0xffb838), hex(0xd84020));
@@ -379,4 +379,33 @@ pub fn pounded_yam(a: &mut Art) {
     );
     herbs(a, &[(-56., 72.), (54., 74.)], 10.);
     steam(a, &[(-20., 120.), (18., 122.)]);
+}
+
+/// A clay pot with a tall pointed lid, for the stew of the same name.
+pub fn tagine(a: &mut Art) {
+    table(a, hex(0x186078), hex(0xffc850), hex(0x70205c));
+    shadow(a, (6., 16.), (76., 11.));
+    let (clay, band) = (hex(0xc85c30), hex(0x2878a8));
+    a.whole(
+        &[(0., 54.), (74., 54.), (66., 26.), (48., 14.), (0., 12.)],
+        clay,
+    );
+    a.whole(
+        &[
+            (0., 140.),
+            (10., 134.),
+            (20., 104.),
+            (42., 72.),
+            (66., 54.),
+            (0., 46.),
+        ],
+        mix(clay, WHITE, 0.12),
+    );
+    // A painted band runs round the lid, and a knob tops it.
+    a.whole(&[(0., 82.), (35., 82.), (47., 69.), (0., 65.)], band);
+    a.ball((0., 144.), (13., 11.), band);
+    for x in [-30., -10., 10., 30.] {
+        a.dot((x, 74.), (4., 4.), hex(0xffd868));
+    }
+    steam(a, &[(-54., 84.), (54., 84.)]);
 }
