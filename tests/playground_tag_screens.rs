@@ -12,6 +12,7 @@ use retro2d::shared::audio::Audio;
 use retro2d::shared::keys::Keys;
 use retro2d::shared::lettering::{Lettering, Style};
 use retro2d::shared::options::Options;
+use retro2d::shared::run::Wish;
 
 fn on(screen: &str) -> Shell<PlaygroundTag> {
     let options = Options {
@@ -78,6 +79,26 @@ fn the_menu_opens_the_game_and_the_names() {
     }
     shell.answer(&enter(), 1);
     assert_eq!(shell.showing(), "title");
+}
+
+#[test]
+fn the_menu_quits_from_its_last_row() {
+    let mut shell = on("title");
+    let down = Keys {
+        down: true,
+        ..Keys::default()
+    };
+    for _ in 0..3 {
+        shell.answer(&down, 1);
+    }
+    shell.answer(&enter(), 1);
+    assert_eq!(shell.showing(), "scores");
+    shell.answer(&enter(), 1);
+    assert_eq!(shell.showing(), "title");
+
+    // Closing the scores goes back to their row, one above the last.
+    shell.answer(&down, 1);
+    assert_eq!(shell.answer(&enter(), 1), Wish::Quit);
 }
 
 #[test]

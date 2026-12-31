@@ -27,7 +27,7 @@ fn every_game_has_an_icon_that_a_window_can_show() {
         );
         games += 1;
     }
-    assert_eq!(games, 17);
+    assert_eq!(games, 18);
 }
 
 #[test]

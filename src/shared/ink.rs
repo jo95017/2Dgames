@@ -561,6 +561,23 @@ impl Ink {
         self.scratch = points;
     }
 
+    /// Fills triangles that were cut before, such as a country's, each corner moved to where
+    /// `place` says. They have no soft edge: a line along the outline gives them one.
+    pub fn triangles(
+        &mut self,
+        points: &[Vec2],
+        triangles: &[[u16; 3]],
+        place: impl Fn(Vec2) -> Vec2,
+        colour: Color,
+    ) {
+        let base = self.begin(points.len());
+        for &point in points {
+            self.corner(place(point), colour);
+        }
+        let indices = triangles.iter().flatten().map(|i| base + i);
+        self.mesh.indices.extend(indices);
+    }
+
     /// Draws the outline of a shape.
     pub fn outline(&mut self, shape: &Shape, place: &Place, width: f32, colour: Color) {
         let points: Vec<Vec2> = shape.points.iter().map(|&p| place.apply(p)).collect();

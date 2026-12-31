@@ -28,6 +28,8 @@ pub mod river_hop_view;
 pub mod robot_orders;
 pub mod robot_orders_view;
 pub mod shared;
+pub mod stamp_mystery;
+pub mod stamp_mystery_view;
 pub mod storm_petrel;
 pub mod tile_palace;
 pub mod tile_palace_view;
