@@ -3,7 +3,13 @@
 use macroquad::prelude::Color;
 
 use super::kit::{CREAM, DARK, Sketch, bead, iris};
+use super::{INDIGO, Picture, SAPPHIRE};
 use crate::shared::ink::{hex, mix};
+
+pub const PICTURES: &[Picture] = &[
+    ("great white shark", great_white, INDIGO),
+    ("long-snouted seahorse", long_snouted_seahorse, SAPPHIRE),
+];
 
 fn bubbles(p: &mut Sketch, at: &[(f32, f32, f32)]) {
     for &(x, y, r) in at {

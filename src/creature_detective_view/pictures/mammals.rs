@@ -5,7 +5,19 @@ use macroquad::prelude::Color;
 use std::f32::consts::PI;
 
 use super::kit::{CREAM, DARK, Sketch, bead, iris, shadow, whole};
+use super::{AMETHYST, EMERALD, GARNET, INDIGO, Picture, SAPPHIRE, TEAL};
 use crate::shared::ink::{hex, mix};
+
+pub const PICTURES: &[Picture] = &[
+    ("lion", lion, INDIGO),
+    ("giraffe", giraffe, SAPPHIRE),
+    ("African bush elephant", african_elephant, EMERALD),
+    ("European hedgehog", hedgehog, EMERALD),
+    ("common bottlenose dolphin", bottlenose_dolphin, INDIGO),
+    ("common pipistrelle", pipistrelle, AMETHYST),
+    ("red kangaroo", red_kangaroo, TEAL),
+    ("giant panda", giant_panda, GARNET),
+];
 
 const FULL: (f32, f32) = (0.0, std::f32::consts::TAU);
 

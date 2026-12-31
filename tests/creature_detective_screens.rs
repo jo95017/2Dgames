@@ -2,7 +2,7 @@
 
 use macroquad::math::Vec2;
 use retro2d::creature_detective::{Phase, Reply, facts};
-use retro2d::creature_detective_view::pictures::{HELD, LARGE, PICTURES, Portrait};
+use retro2d::creature_detective_view::pictures::{HELD, LARGE, Portrait, pictures};
 use retro2d::creature_detective_view::{CreatureDetective, Props, Spot};
 use retro2d::shared::arcade::{Act, Shell};
 use retro2d::shared::audio::Audio;
@@ -332,7 +332,7 @@ fn each_of_the_first_25_has_a_portrait() {
         greater flamingo, Nile crocodile, adder, Aldabra giant tortoise, common frog, great white shark, \
         long-snouted seahorse, western honey bee, red admiral, giant house spider, edible crab, \
         common octopus, garden snail, moon jellyfish";
-    let names = || PICTURES.iter().map(|(name, ..)| *name);
+    let names = || pictures().map(|(name, ..)| *name);
     for species in first.split(", ") {
         assert!(names().any(|name| name == species), "{species}");
     }

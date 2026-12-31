@@ -3,7 +3,15 @@
 use macroquad::prelude::Color;
 
 use super::kit::{CREAM, DARK, Pupil, Sketch, iris, whole};
+use super::{INDIGO, PLUM, Picture, TEAL};
 use crate::shared::ink::{hex, mix};
+
+pub const PICTURES: &[Picture] = &[
+    ("Nile crocodile", nile_crocodile, PLUM),
+    ("adder", adder, PLUM),
+    ("Aldabra giant tortoise", aldabra_tortoise, TEAL),
+    ("common frog", common_frog, INDIGO),
+];
 
 /// Smiling. It is always smiling. It means nothing by it.
 pub fn nile_crocodile(p: &mut Sketch) {

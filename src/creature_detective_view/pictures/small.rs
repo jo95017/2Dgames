@@ -5,7 +5,18 @@ use std::f32::consts::PI;
 use macroquad::prelude::Color;
 
 use super::kit::{CREAM, DARK, Pupil, Sketch, bead, iris, shadow, whole};
+use super::{EMERALD, INDIGO, Picture, TEAL};
 use crate::shared::ink::{hex, mix};
+
+pub const PICTURES: &[Picture] = &[
+    ("western honey bee", honey_bee, EMERALD),
+    ("red admiral", red_admiral, TEAL),
+    ("giant house spider", giant_house_spider, INDIGO),
+    ("edible crab", edible_crab, TEAL),
+    ("common octopus", common_octopus, INDIGO),
+    ("garden snail", garden_snail, EMERALD),
+    ("moon jellyfish", moon_jellyfish, INDIGO),
+];
 
 const FULL: (f32, f32) = (0.0, std::f32::consts::TAU);
 

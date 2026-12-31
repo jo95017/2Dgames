@@ -3,7 +3,15 @@
 use macroquad::prelude::Color;
 
 use super::kit::{CREAM, DARK, Sketch, bead, iris, shadow, whole};
+use super::{AMETHYST, EMERALD, INDIGO, Picture, SAPPHIRE};
 use crate::shared::ink::{hex, mix};
+
+pub const PICTURES: &[Picture] = &[
+    ("barn owl", barn_owl, INDIGO),
+    ("emperor penguin", emperor_penguin, SAPPHIRE),
+    ("scarlet macaw", scarlet_macaw, EMERALD),
+    ("greater flamingo", greater_flamingo, AMETHYST),
+];
 
 /// It heard you coming a week ago.
 pub fn barn_owl(p: &mut Sketch) {

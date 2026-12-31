@@ -3,7 +3,7 @@
 use macroquad::math::vec2;
 
 use super::pictures::kit::{Gaze, Temper};
-use super::pictures::{Album, PICTURES};
+use super::pictures::{Album, pictures};
 use crate::creature_detective::facts;
 use crate::shared::ink::{Ink, Place, hex};
 use crate::shared::lettering::{Lettering, Style};
@@ -15,9 +15,9 @@ const PAGE: f32 = 5.0;
 
 pub fn sheet(ink: &mut Ink, letters: &Lettering, album: &Album, time: f32) {
     ink.rect(0.0, 0.0, 1280.0, 720.0, hex(0x180b2c));
-    let pages = PICTURES.len().div_ceil(ACROSS * DOWN);
+    let pages = pictures().count().div_ceil(ACROSS * DOWN);
     let page = (time / PAGE) as usize % pages;
-    let drawn = PICTURES.iter().skip(page * ACROSS * DOWN);
+    let drawn = pictures().skip(page * ACROSS * DOWN);
     for (k, (species, ..)) in drawn.take(ACROSS * DOWN).enumerate() {
         let Some(animal) = facts::animals().iter().position(|a| a.species == *species) else {
             continue;

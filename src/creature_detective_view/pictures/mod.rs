@@ -1,5 +1,6 @@
 //! The portraits. To add an animal, write a function in the file of its group, and name it
-//! in [`PICTURES`] with a colour for the paper behind it. See [`kit`] for what to draw with.
+//! in the table at the top of that file, with a colour for the paper behind it. See [`kit`]
+//! for what to draw with.
 
 mod birds;
 mod fish;
@@ -18,53 +19,33 @@ use crate::creature_detective::facts;
 use crate::shared::ink::{Ink, Place, Print, hex, mix};
 use kit::{Eye, Gaze, LAMP, Sketch, draw_eye};
 
-type Draw = fn(&mut Sketch);
+pub type Draw = fn(&mut Sketch);
 
 /// The jewel colours of the papers. Choose one that the animal stands out from.
-const INDIGO: Color = hex(0x2c2c94);
-const TEAL: Color = hex(0x0c6c80);
-const PLUM: Color = hex(0x6c1c70);
-const EMERALD: Color = hex(0x0c7050);
-const GARNET: Color = hex(0x8c1c48);
-const SAPPHIRE: Color = hex(0x1c50b8);
-const AMETHYST: Color = hex(0x5c38b0);
+pub const INDIGO: Color = hex(0x2c2c94);
+pub const TEAL: Color = hex(0x0c6c80);
+pub const PLUM: Color = hex(0x6c1c70);
+pub const EMERALD: Color = hex(0x0c7050);
+pub const GARNET: Color = hex(0x8c1c48);
+pub const SAPPHIRE: Color = hex(0x1c50b8);
+pub const AMETHYST: Color = hex(0x5c38b0);
 
-/// Every animal that has a portrait, by the name of its species.
-pub const PICTURES: &[(&str, Draw, Color)] = &[
-    ("lion", mammals::lion, INDIGO),
-    ("giraffe", mammals::giraffe, SAPPHIRE),
-    ("African bush elephant", mammals::african_elephant, EMERALD),
-    ("European hedgehog", mammals::hedgehog, EMERALD),
-    (
-        "common bottlenose dolphin",
-        mammals::bottlenose_dolphin,
-        INDIGO,
-    ),
-    ("common pipistrelle", mammals::pipistrelle, AMETHYST),
-    ("red kangaroo", mammals::red_kangaroo, TEAL),
-    ("giant panda", mammals::giant_panda, GARNET),
-    ("barn owl", birds::barn_owl, INDIGO),
-    ("emperor penguin", birds::emperor_penguin, SAPPHIRE),
-    ("scarlet macaw", birds::scarlet_macaw, EMERALD),
-    ("greater flamingo", birds::greater_flamingo, AMETHYST),
-    ("Nile crocodile", reptiles::nile_crocodile, PLUM),
-    ("adder", reptiles::adder, PLUM),
-    ("Aldabra giant tortoise", reptiles::aldabra_tortoise, TEAL),
-    ("common frog", reptiles::common_frog, INDIGO),
-    ("great white shark", fish::great_white, INDIGO),
-    (
-        "long-snouted seahorse",
-        fish::long_snouted_seahorse,
-        SAPPHIRE,
-    ),
-    ("western honey bee", small::honey_bee, EMERALD),
-    ("red admiral", small::red_admiral, TEAL),
-    ("giant house spider", small::giant_house_spider, INDIGO),
-    ("edible crab", small::edible_crab, TEAL),
-    ("common octopus", small::common_octopus, INDIGO),
-    ("garden snail", small::garden_snail, EMERALD),
-    ("moon jellyfish", small::moon_jellyfish, INDIGO),
+/// The name of a species, its portrait, and the paper behind it.
+pub type Picture = (&'static str, Draw, Color);
+
+/// One table for each file of portraits.
+const GROUPS: &[&[Picture]] = &[
+    mammals::PICTURES,
+    birds::PICTURES,
+    reptiles::PICTURES,
+    fish::PICTURES,
+    small::PICTURES,
 ];
+
+/// Every animal that has a portrait.
+pub fn pictures() -> impl Iterator<Item = &'static Picture> {
+    GROUPS.iter().copied().flatten()
+}
 
 /// Half the side of the square that a picture is drawn in.
 const HALF: f32 = 100.0;
@@ -93,7 +74,7 @@ impl Portrait {
     fn drawn(animal: usize, wide: f32, coarse: f32) -> Self {
         let mut eyes = Vec::new();
         let animal = &facts::animals()[animal];
-        let drawn = PICTURES.iter().find(|(name, ..)| *name == animal.species);
+        let drawn = pictures().find(|(name, ..)| *name == animal.species);
         let print = Print::new(1.5, |ink| {
             let mut sketch = Sketch {
                 ink,
