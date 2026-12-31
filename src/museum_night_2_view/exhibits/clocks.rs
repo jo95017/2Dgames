@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 use macroquad::prelude::Color;
 
 use super::kit::{BLUE, LEAF, PLUM, RED, TEAL, WOOD, glass, plinth};
-use crate::museum_night_view::brush::{Brush, CREAM, DARK, GOLD, P};
+use crate::museum_night_2_view::brush::{Brush, CREAM, DARK, GOLD, P};
 use crate::shared::ink::{hex, mix};
 
 const BRASS: Color = hex(0xe89830);

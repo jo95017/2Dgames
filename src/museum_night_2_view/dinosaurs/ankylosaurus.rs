@@ -3,7 +3,7 @@
 use super::Side;
 use super::tools::{Bones, HORN, Spines, along};
 use crate::museum_night::Part;
-use crate::museum_night_view::brush::P;
+use crate::museum_night_2_view::brush::P;
 use crate::shared::ink::mix;
 
 const HIP: P = (380.0, 214.0);

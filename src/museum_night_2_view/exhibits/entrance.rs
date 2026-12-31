@@ -1,7 +1,7 @@
 //! The entrance hall: tickets, coats, sweets, and the founder of the museum.
 
 use super::kit::{BLUE, LEAF, PLUM, RED, STONE, TEAL, WOOD, frame, plinth};
-use crate::museum_night_view::brush::{Brush, CREAM, DARK, GOLD};
+use crate::museum_night_2_view::brush::{Brush, CREAM, DARK, GOLD};
 use crate::shared::ink::{hex, mix};
 
 pub fn tickets(b: &mut Brush) {

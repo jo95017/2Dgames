@@ -3,7 +3,7 @@
 use macroquad::prelude::Color;
 
 use super::kit::{BLUE, LEAF, RED, TEAL, frame, glass, plinth};
-use crate::museum_night_view::brush::{Brush, CREAM, DARK, GOLD};
+use crate::museum_night_2_view::brush::{Brush, CREAM, DARK, GOLD};
 use crate::shared::ink::{hex, mix};
 
 const SAND: Color = hex(0xe8a848);

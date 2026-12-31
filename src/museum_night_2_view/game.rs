@@ -421,7 +421,7 @@ fn pressed(input: Input) -> Keys {
 }
 
 impl Act for MuseumNight {
-    const FOLDER: &'static str = "museum-night";
+    const FOLDER: &'static str = "museum-night-2";
     const START: &'static str = "STAY UP";
     const SKILLS: [&'static str; 5] = NAMES;
     const KEYS: &'static [(&'static str, &'static str)] = &[

@@ -5,7 +5,7 @@ use macroquad::prelude::Color;
 use super::Side;
 use super::tools::{Bones, Spines, along};
 use crate::museum_night::Part;
-use crate::museum_night_view::brush::P;
+use crate::museum_night_2_view::brush::P;
 use crate::shared::ink::{fade, hex, mix};
 
 const HIP: P = (420.0, 212.0);

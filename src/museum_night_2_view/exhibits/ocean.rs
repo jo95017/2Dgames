@@ -3,7 +3,7 @@
 use macroquad::prelude::Color;
 
 use super::kit::{BLUE, LEAF, RED, STONE, TEAL, WOOD, plinth};
-use crate::museum_night_view::brush::{Brush, CREAM, DARK, GOLD};
+use crate::museum_night_2_view::brush::{Brush, CREAM, DARK, GOLD};
 use crate::shared::ink::{fade, hex, mix};
 
 const CORAL: Color = hex(0xff6858);

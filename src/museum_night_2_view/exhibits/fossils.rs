@@ -1,7 +1,7 @@
 //! The fossil gallery: things that have been asleep for longer than anybody.
 
 use super::kit::{LEAF, RED, STONE, TEAL, WOOD, frame, glass, plinth};
-use crate::museum_night_view::brush::{Brush, CREAM, DARK, GOLD, P};
+use crate::museum_night_2_view::brush::{Brush, CREAM, DARK, GOLD, P};
 use crate::shared::ink::{hex, mix};
 
 const ROCK: macroquad::prelude::Color = hex(0xc07850);

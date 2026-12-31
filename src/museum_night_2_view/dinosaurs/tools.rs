@@ -4,7 +4,7 @@ use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
 
 use super::Side;
-use crate::museum_night_view::brush::{Brush, P, curve, spot};
+use crate::museum_night_2_view::brush::{Brush, P, curve, spot};
 use crate::shared::ink::{hex, mix};
 use crate::shared::model::curve as bow;
 

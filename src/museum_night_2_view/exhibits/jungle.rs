@@ -1,7 +1,7 @@
 //! The dinosaur hall: ferns, volcanoes, and models with their skins on.
 
 use super::kit::{BLUE, LEAF, PLUM, RED, TEAL, WOOD, frame, plinth};
-use crate::museum_night_view::brush::{Brush, CREAM, DARK, GOLD, P};
+use crate::museum_night_2_view::brush::{Brush, CREAM, DARK, GOLD, P};
 use crate::shared::ink::{hex, mix};
 
 pub fn fern(b: &mut Brush) {

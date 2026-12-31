@@ -2,7 +2,7 @@
 
 use macroquad::prelude::Color;
 
-use crate::museum_night_view::brush::{Brush, CREAM, DARK, GOLD, P};
+use crate::museum_night_2_view::brush::{Brush, CREAM, DARK, GOLD, P};
 use crate::shared::ink::{fade, hex, mix};
 
 pub const RED: Color = hex(0xe0305c);
