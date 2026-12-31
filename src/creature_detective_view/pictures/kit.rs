@@ -180,7 +180,7 @@ impl Sketch<'_> {
 
     /// Whether this is one of a wall of small portraits, where a dozen hairs are only a blur.
     pub fn is_small(&self) -> bool {
-        self.scale() < 0.5
+        self.scale() < 0.55
     }
 
     pub fn tones(&self, colour: Color) -> Tones {
@@ -313,7 +313,9 @@ impl Sketch<'_> {
     }
 
     pub fn ball(&mut self, at: P, wide: f32, high: f32, colour: Color) {
+        self.ink.hard = self.is_small() && wide.max(high) * self.scale() < 6.0;
         self.pen().ball(vec2(at.0, at.1), vec2(wide, high), colour);
+        self.ink.hard = false;
     }
 
     /// A flat round spot.
@@ -323,6 +325,28 @@ impl Sketch<'_> {
             self.pen().dot(vec2(at.0, at.1), vec2(wide, high), colour);
             self.ink.hard = false;
         }
+    }
+
+    /// A spot in a coat, with fewer corners than a [`Sketch::dot`]. Its place gives it a lean of
+    /// its own. In a small picture it is as large as it must be to be seen there.
+    pub fn fleck(&mut self, at: P, wide: f32, high: f32, colour: Color) {
+        let count = if wide.max(high) * self.scale() < 8.0 {
+            4
+        } else {
+            5
+        };
+        let lean = at.0 * 0.7 + at.1 * 0.3;
+        let least = if self.is_small() && wide > 2.5 {
+            2.2 / self.scale()
+        } else {
+            0.0
+        };
+        let (wide, high) = (wide.max(least), high.max(least * 0.7));
+        let round: Vec<P> = (0..count)
+            .map(|k| Vec2::from_angle(lean + k as f32 / count as f32 * TAU))
+            .map(|way| (at.0 + way.x * wide * 1.12, at.1 + way.y * high * 1.12))
+            .collect();
+        self.chip(&round, colour);
     }
 
     /// A soft line, as thick all along.

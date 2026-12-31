@@ -5,13 +5,19 @@
 mod amphibians;
 mod birds;
 mod burrowers;
+mod cats;
 mod coils;
+mod diggers;
 mod fish;
 mod garden_birds;
+mod grazers;
 mod hunters;
 pub mod kit;
 mod lizards;
 mod mammals;
+mod oddities;
+mod primates;
+mod raptors;
 mod reptiles;
 mod small;
 mod stranger;
@@ -44,13 +50,19 @@ pub type Picture = (&'static str, Draw, Color);
 /// One table for each file of portraits.
 const GROUPS: &[&[Picture]] = &[
     mammals::PICTURES,
+    cats::PICTURES,
+    primates::PICTURES,
+    hunters::PICTURES,
+    grazers::PICTURES,
+    diggers::PICTURES,
+    oddities::PICTURES,
     birds::PICTURES,
     reptiles::PICTURES,
     fish::PICTURES,
     small::PICTURES,
     burrowers::PICTURES,
     garden_birds::PICTURES,
-    hunters::PICTURES,
+    raptors::PICTURES,
     water_birds::PICTURES,
     walkers::PICTURES,
     lizards::PICTURES,
