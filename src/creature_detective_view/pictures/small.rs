@@ -5,7 +5,7 @@ use std::f32::consts::PI;
 use macroquad::prelude::Color;
 
 use super::kit::{CREAM, DARK, Pupil, Sketch, bead, iris, shadow, whole};
-use super::{EMERALD, INDIGO, Picture, TEAL};
+use super::{AMETHYST, EMERALD, INDIGO, Picture, TEAL};
 use crate::shared::ink::{hex, mix};
 
 pub const PICTURES: &[Picture] = &[
@@ -16,6 +16,8 @@ pub const PICTURES: &[Picture] = &[
     ("common octopus", common_octopus, INDIGO),
     ("garden snail", garden_snail, EMERALD),
     ("moon jellyfish", moon_jellyfish, INDIGO),
+    ("goliath birdeater", goliath_birdeater, EMERALD),
+    ("emperor scorpion", emperor_scorpion, AMETHYST),
 ];
 
 const FULL: (f32, f32) = (0.0, std::f32::consts::TAU);
@@ -920,4 +922,271 @@ pub fn moon_jellyfish(p: &mut Sketch) {
         p.dot((35.0, 6.0), 7.0, 4.0, mix(BELL, VIOLET, 0.4));
     });
     p.line(&[(-8.0, 8.0), (0.0, 4.0), (8.0, 8.0)], 2.6, hex(0x5c3c98));
+}
+
+/// As big as your dinner, and would like to know what it is.
+pub fn goliath_birdeater(p: &mut Sketch) {
+    const BROWN: Color = hex(0x94543c);
+    const DEEP: Color = hex(0x583038);
+    const HAIR: Color = hex(0xd8986c);
+    p.coat(
+        &[
+            (-110.0, -72.0),
+            (-40.0, -66.0),
+            (40.0, -72.0),
+            (110.0, -64.0),
+            (110.0, -110.0),
+            (-110.0, -110.0),
+        ],
+        hex(0x7c5c44),
+    );
+    if !p.is_small() {
+        shadow(p, (0.0, -80.0), 88.0);
+    }
+    // A great furry behind.
+    p.tufts(
+        (0.0, 42.0),
+        (42.0, 38.0),
+        (58.0, 54.0),
+        17,
+        (-0.5, PI + 0.5),
+        1.5,
+        HAIR,
+    );
+    p.ball((0.0, 42.0), 46.0, 42.0, BROWN);
+    p.both(|p| {
+        // Eight legs, as thick as fingers.
+        for (k, (leg, wide)) in [
+            (
+                [(22.0, 0.0), (52.0, 58.0), (82.0, 72.0), (94.0, 40.0)],
+                17.0,
+            ),
+            (
+                [(28.0, -10.0), (72.0, 32.0), (94.0, 4.0), (92.0, -34.0)],
+                18.0,
+            ),
+            (
+                [(28.0, -18.0), (64.0, 8.0), (82.0, -34.0), (80.0, -72.0)],
+                19.0,
+            ),
+            (
+                [(20.0, -26.0), (42.0, -10.0), (56.0, -50.0), (50.0, -86.0)],
+                20.0,
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if p.is_small() {
+                p.stroke(&leg, wide * 0.8, if k == 0 { DEEP } else { BROWN });
+            } else if k == 0 {
+                p.taper(&leg, wide, 9.0, DEEP);
+            } else {
+                p.tube(
+                    &leg,
+                    wide,
+                    9.0,
+                    if k == 2 { mix(BROWN, DEEP, 0.4) } else { BROWN },
+                );
+            }
+            if p.is_small() || k == 0 {
+                continue;
+            }
+            // A pale stripe on every knee, and hair on every shin.
+            let (a, b) = (leg[1], leg[2]);
+            p.line(&[(a.0 - 5.0, a.1 - 1.0), (a.0 + 6.0, a.1 + 2.0)], 3.4, HAIR);
+            let at = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+            p.chip(
+                &[
+                    (at.0 + 2.0, at.1 + 9.0),
+                    (at.0 + 14.0, at.1 + 15.0),
+                    (at.0 + 7.0, at.1 + 1.0),
+                ],
+                HAIR,
+            );
+        }
+    });
+    p.coat(
+        &whole(&[
+            (0.0, 24.0),
+            (26.0, 18.0),
+            (37.0, -4.0),
+            (30.0, -30.0),
+            (0.0, -40.0),
+        ]),
+        BROWN,
+    );
+    p.both(|p| {
+        p.line(&[(6.0, 18.0), (22.0, 8.0)], 2.4, DEEP);
+        p.tube(
+            &[(20.0, -30.0), (31.0, -50.0), (22.0, -72.0)],
+            13.0,
+            9.0,
+            BROWN,
+        );
+        // Fangs as long as a cheetah's claws.
+        p.coat(
+            &[
+                (1.0, -18.0),
+                (17.0, -20.0),
+                (19.0, -42.0),
+                (10.0, -56.0),
+                (1.0, -50.0),
+            ],
+            DEEP,
+        );
+        p.taper(
+            &[(12.0, -50.0), (13.0, -64.0), (6.0, -76.0)],
+            6.0,
+            1.4,
+            DARK,
+        );
+        p.eye((11.0, -4.0), 9.4, 9.8, bead(BROWN).droop(0.24).frown(0.24));
+        p.eye((25.0, -6.0), 4.4, 4.8, bead(BROWN));
+        p.eye((8.0, 11.0), 3.8, 4.0, bead(BROWN));
+        p.eye((18.0, 8.0), 3.8, 4.0, bead(BROWN));
+    });
+}
+
+/// Glows in the dark under the right lamp. Would rather not say how it knows.
+pub fn emperor_scorpion(p: &mut Sketch) {
+    const BLACK: Color = hex(0x3c4860);
+    const DEEP: Color = hex(0x24283c);
+    const CLAW: Color = hex(0x5c4454);
+    p.coat(
+        &[
+            (-110.0, -58.0),
+            (-40.0, -50.0),
+            (40.0, -58.0),
+            (110.0, -50.0),
+            (110.0, -110.0),
+            (-110.0, -110.0),
+        ],
+        hex(0xe0b070),
+    );
+    if !p.is_small() {
+        shadow(p, (0.0, -68.0), 88.0);
+    }
+    p.both(|p| {
+        // Eight legs, and that is without the claws.
+        for leg in [
+            [(20.0, 0.0), (54.0, 20.0), (80.0, -4.0), (98.0, -38.0)],
+            [(22.0, -10.0), (56.0, 2.0), (76.0, -28.0), (88.0, -60.0)],
+            [(22.0, -20.0), (48.0, -14.0), (60.0, -46.0), (66.0, -76.0)],
+            [(16.0, -30.0), (32.0, -32.0), (40.0, -60.0), (38.0, -86.0)],
+        ] {
+            if p.is_small() {
+                p.stroke(&leg, 7.0, DEEP);
+            } else {
+                p.taper(&leg, 9.0, 4.4, DEEP);
+            }
+        }
+    });
+    // Its tail comes over the top, one bead after another.
+    p.taper(
+        &[(4.0, 6.0), (26.0, 38.0), (24.0, 72.0), (2.0, 86.0)],
+        14.0,
+        12.0,
+        DEEP,
+    );
+    for (x, y, r) in [
+        (12.0, 18.0, 14.0),
+        (24.0, 38.0, 13.0),
+        (28.0, 59.0, 12.4),
+        (18.0, 78.0, 12.0),
+    ] {
+        if p.is_small() {
+            p.dot((x, y), r, r, BLACK);
+        } else {
+            p.ball((x, y), r, r, BLACK);
+        }
+    }
+    p.coat(
+        &[
+            (10.0, 96.0),
+            (-8.0, 98.0),
+            (-22.0, 86.0),
+            (-18.0, 72.0),
+            (-4.0, 72.0),
+            (8.0, 82.0),
+        ],
+        CLAW,
+    );
+    p.taper(
+        &[(-18.0, 82.0), (-28.0, 68.0), (-20.0, 50.0)],
+        9.0,
+        1.6,
+        hex(0xe09060),
+    );
+    p.coat(
+        &whole(&[
+            (0.0, 22.0),
+            (22.0, 18.0),
+            (34.0, 0.0),
+            (32.0, -18.0),
+            (0.0, -22.0),
+        ]),
+        BLACK,
+    );
+    p.line(&[(-28.0, 6.0), (0.0, 11.0), (28.0, 6.0)], 2.6, DEEP);
+    p.both(|p| {
+        let arm = [(22.0, -24.0), (52.0, -20.0), (66.0, 4.0), (64.0, 26.0)];
+        if p.is_small() {
+            p.stroke(&arm, 12.0, BLACK);
+        } else {
+            p.tube(&arm, 13.0, 14.0, BLACK);
+        }
+        // Claws like a pair of boxing gloves, all over bumps.
+        p.coat(
+            &[
+                (52.0, 26.0),
+                (74.0, 22.0),
+                (93.0, 38.0),
+                (95.0, 62.0),
+                (78.0, 94.0),
+                (73.0, 78.0),
+                (76.0, 62.0),
+                (62.0, 54.0),
+                (50.0, 42.0),
+            ],
+            CLAW,
+        );
+        p.coat(
+            &[
+                (50.0, 40.0),
+                (64.0, 54.0),
+                (66.0, 72.0),
+                (58.0, 90.0),
+                (48.0, 74.0),
+                (43.0, 54.0),
+            ],
+            DEEP,
+        );
+        for at in [(70.0, 36.0), (82.0, 46.0), (85.0, 61.0)] {
+            p.dot(at, 3.0, 3.0, mix(CLAW, CREAM, 0.35));
+        }
+    });
+    p.coat(
+        &whole(&[
+            (0.0, 0.0),
+            (26.0, -5.0),
+            (34.0, -24.0),
+            (26.0, -45.0),
+            (0.0, -53.0),
+        ]),
+        BLACK,
+    );
+    p.both(|p| {
+        p.eye(
+            (12.0, -23.0),
+            9.6,
+            10.0,
+            iris(hex(0x70e0b0), BLACK).droop(0.26).frown(0.34),
+        )
+    });
+    p.line(
+        &[(-7.0, -41.0), (0.0, -38.0), (7.0, -41.0)],
+        2.6,
+        mix(BLACK, CREAM, 0.5),
+    );
 }

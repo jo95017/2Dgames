@@ -12,6 +12,7 @@ mod fish;
 mod garden_birds;
 mod grazers;
 mod hunters;
+mod insects;
 pub mod kit;
 mod lizards;
 mod mammals;
@@ -19,7 +20,11 @@ mod oddities;
 mod primates;
 mod raptors;
 mod reptiles;
+mod sea_mammals;
+mod sharks;
+mod shellfish;
 mod small;
+mod soft;
 mod stranger;
 mod walkers;
 mod water_birds;
@@ -58,7 +63,10 @@ const GROUPS: &[&[Picture]] = &[
     oddities::PICTURES,
     birds::PICTURES,
     reptiles::PICTURES,
+    sea_mammals::PICTURES,
     fish::PICTURES,
+    sharks::PICTURES,
+    insects::PICTURES,
     small::PICTURES,
     burrowers::PICTURES,
     garden_birds::PICTURES,
@@ -68,6 +76,8 @@ const GROUPS: &[&[Picture]] = &[
     lizards::PICTURES,
     coils::PICTURES,
     amphibians::PICTURES,
+    shellfish::PICTURES,
+    soft::PICTURES,
 ];
 
 /// Every animal that has a portrait.
