@@ -25,6 +25,7 @@ Pi 5. They are native programs, not browser games.
 | **Museum Night II**: a sleepover in a doll's house museum, with eight more halls and dinosaurs | Released |
 | **Museum Night III**: everything is awake, in the last eight halls and with the last eight dinosaurs | Released |
 | **The Stamp Mystery**: work out which of 193 countries a letter is for, and fill a stamp album | Released |
+| **Fairy Lights**: untangle the wires of a garden's firefly lamps, and light up eight tiny villages | Built, not released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
@@ -76,7 +77,7 @@ cargo run --release --bin storm-petrel -- --help
 Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`,
 `brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard`, `castle-cannon`,
 `legion-bridge`, `river-hop`, `robot-orders`, `tile-palace`, `moon-cheese`,
-`creature-detective`, `museum-night-1`, `museum-night-2`, `museum-night-3` or `stamp-mystery`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
+`creature-detective`, `museum-night-1`, `museum-night-2`, `museum-night-3`, `stamp-mystery` or `fairy-lights`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
 player of 6 or 7. P or Esc pauses, M mutes and F11 fills the screen, except where a game
 below says otherwise.
 
@@ -428,6 +429,28 @@ a time, and you say which country each letter is for.
 - **The facts** come from Wikipedia. The article and the revision read are beside each clue in
   `src/stamp_mystery/facts/clues.tsv`. The tables there can be changed by hand, but if a country is
   added or taken away the map and flags must be made again.
+
+### Fairy Lights
+
+A beetle has dropped the lights of eight tiny villages in a heap. Move the lamps until no two wires
+cross, and the village lights up.
+
+| Key | Action |
+|---|---|
+| Mouse | Drag a lamp |
+| Arrows, then Space | Choose a lamp and pick it up. The arrows carry it, and Space puts it down |
+| H | A hint: a lamp to move, and a good place for it |
+
+- **Wires:** one that crosses nothing glows, and one that crosses another is dark. A lamp resting on a
+  wire that is not its own darkens it too.
+- **The fireflies:** each lamp has one. It sleeps while all its wires are dark, is cross while some
+  are, and is delighted when they all glow.
+- **Hints:** following them always lights the village. They are free at skill 1, and cost points
+  after that.
+- **Points:** fewer moves earn more. There is no clock.
+- **Skills:** 5 or 6 lamps at skill 1, and about 20 at skill 5. From skill 3 a few are nailed in place.
+  From skill 4 moves are limited: running out costs one of three fuses and brings a new tangle. The
+  game ends when they are gone.
 
 ### Checking pictures and speed
 

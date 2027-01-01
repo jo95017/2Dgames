@@ -18,3 +18,4 @@
 | [FDR-014](FDR-014-creature-detective.md) | Creature Detective | Active | 2026-12-31 |
 | [FDR-015](FDR-015-museum-night.md) | Museum Night I, II and III | Active | 2026-12-31 |
 | [FDR-016](FDR-016-stamp-mystery.md) | The Stamp Mystery | Active | 2026-12-31 |
+| [FDR-017](FDR-017-fairy-lights.md) | Fairy Lights | Active | 2027-01-01 |
