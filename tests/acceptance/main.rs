@@ -8,6 +8,7 @@ mod fairy_lights;
 mod gem_drop;
 mod installer;
 mod legion_bridge;
+mod mac_package;
 mod moon_cheese;
 mod moon_guard;
 mod museum_night;
