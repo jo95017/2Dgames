@@ -59,11 +59,3 @@ pub fn end_of(list: &[Order], repeat: usize) -> usize {
     }
     list.len()
 }
-
-/// How many Repeats a place in the list is inside.
-pub fn depth(list: &[Order], at: usize) -> usize {
-    let count =
-        |wanted: fn(&Order) -> bool| list[..at].iter().filter(|order| wanted(order)).count();
-    let begun = count(|order| matches!(order, Order::Repeat(_)));
-    begun.saturating_sub(count(|order| *order == Order::End))
-}

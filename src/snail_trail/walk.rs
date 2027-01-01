@@ -91,21 +91,6 @@ impl Walk {
         }
     }
 
-    /// Takes up another list. What the two have in common from the start stays drawn.
-    pub fn change(&mut self, other: Walk) {
-        let same = self
-            .steps
-            .iter()
-            .zip(&other.steps)
-            .take_while(|(one, two)| one.order == two.order)
-            .count();
-        if same <= self.done {
-            self.doing = 0.0;
-            self.done = same;
-        }
-        self.steps = other.steps;
-    }
-
     pub fn is_over(&self) -> bool {
         self.done >= self.steps.len()
     }

@@ -4,6 +4,7 @@
 //! in degrees, clockwise from straight up.
 
 pub mod autopilot;
+mod code;
 mod events;
 mod order;
 mod picture;
@@ -12,6 +13,7 @@ mod skill;
 mod walk;
 mod world;
 
+pub use code::{Fault, Why, Word, counts, write};
 pub use events::Event;
 pub use order::{LONGEST, Order, end_of};
 pub use picture::{FIELD, Picture};

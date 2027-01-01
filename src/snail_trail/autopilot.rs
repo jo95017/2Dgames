@@ -1,6 +1,7 @@
-//! Players made of code, for tests, captures and tuning. Each knows a list that works, and
-//! sometimes writes another first. They cannot tell how hard a picture is to think out.
+//! Players made of code, for tests, captures and tuning. Each knows a programme that works,
+//! and sometimes writes another first. They cannot tell how hard a picture is to think out.
 
+use super::code;
 use super::order::Order;
 use super::world::{Edit, Input, Phase, World};
 use crate::shared::random::Random;
@@ -10,11 +11,11 @@ pub struct Player {
     random: Random,
     /// Seconds from one press to the next.
     beat: f32,
-    /// How often a list has a mistake in it.
+    /// How often a programme has a mistake in it.
     slips: f32,
     rested: f32,
     /// What this player means to write, and for which try at which picture.
-    plan: Vec<Order>,
+    plan: String,
     planned: Option<(usize, u32, u32)>,
 }
 
@@ -25,7 +26,7 @@ impl Player {
             beat,
             slips,
             rested: 0.0,
-            plan: Vec::new(),
+            plan: String::new(),
             planned: None,
         }
     }
@@ -56,10 +57,11 @@ impl Player {
         let now = (world.number, world.lettuces, world.failures);
         if self.planned != Some(now) {
             self.planned = Some(now);
-            self.plan = world.answer().to_vec();
+            let mut plan = world.answer().to_vec();
             if self.random.unit() < self.slips {
-                self.spoil();
+                self.spoil(&mut plan);
             }
+            self.plan = code::write(&plan);
         }
         Input {
             edit: Some(self.next(world)),
@@ -67,55 +69,34 @@ impl Player {
     }
 
     /// Gets one of the lengths wrong.
-    fn spoil(&mut self) {
-        let forwards: Vec<usize> = (0..self.plan.len())
-            .filter(|&at| matches!(self.plan[at], Order::Forward(_)))
+    fn spoil(&mut self, plan: &mut [Order]) {
+        let forwards: Vec<usize> = (0..plan.len())
+            .filter(|&at| matches!(plan[at], Order::Forward(_)))
             .collect();
         let at = forwards[(self.random.unit() * forwards.len() as f32) as usize];
-        if let Order::Forward(long) = &mut self.plan[at] {
+        if let Order::Forward(long) = &mut plan[at] {
             *long = if *long > 4 { *long - 1 } else { *long + 1 };
         }
     }
 
-    /// The next press that brings the list nearer to the plan.
+    /// The next press that brings the programme nearer to the plan. What is wrong is rubbed out
+    /// where it stands, and the rest is left alone.
     fn next(&self, world: &World) -> Edit {
-        let (list, plan) = (&world.list, &self.plan);
-        let same = list.iter().zip(plan).take_while(|(a, b)| a == b).count();
-        if same == plan.len() && list.len() == same {
+        let (code, plan) = (world.code.as_bytes(), self.plan.as_bytes());
+        if code == plan {
             return Edit::Go;
         }
-        let (has, wants) = (list.get(same), plan.get(same));
-        let in_place = |at: usize, edit: Edit| {
-            if world.cursor == at {
-                edit
-            } else {
-                Edit::Pick(at)
-            }
-        };
-        match (has, wants) {
-            // The right order with the wrong number.
-            (Some(Order::Forward(_)), Some(&Order::Forward(long))) => {
-                in_place(same + 1, Edit::Length(long))
-            }
-            (Some(Order::Left(_)), Some(&Order::Left(angle)))
-            | (Some(Order::Right(_)), Some(&Order::Right(angle))) => {
-                in_place(same + 1, Edit::Angle(angle))
-            }
-            (Some(Order::Repeat(_)), Some(&Order::Repeat(times))) => {
-                in_place(same + 1, Edit::Times(times))
-            }
-            // Only a Repeat's own End may be in the way, and it goes on ahead.
-            (Some(Order::End) | None, Some(&wanted)) => in_place(
-                same,
-                match wanted {
-                    Order::Forward(_) => Edit::Forward,
-                    Order::Left(_) => Edit::Left,
-                    Order::Right(_) => Edit::Right,
-                    Order::Repeat(times) => Edit::Loop(times),
-                    Order::End => Edit::Clear,
-                },
-            ),
-            _ => in_place(same + 1, Edit::Rub),
+        let same = code.iter().zip(plan).take_while(|(a, b)| a == b).count();
+        let (code, plan) = (&code[same..], &plan[same..]);
+        let after = code.iter().rev().zip(plan.iter().rev());
+        let after = after.take_while(|(a, b)| a == b).count();
+        let wrong = code.len() - after;
+        if world.cursor != same + wrong {
+            Edit::Pick(same + wrong)
+        } else if wrong > 0 {
+            Edit::Rub
+        } else {
+            Edit::Type(char::from(plan[0]))
         }
     }
 }

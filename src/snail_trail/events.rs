@@ -1,16 +1,19 @@
 //! What happened in a step, for the pictures and the sound.
 
+use super::code::Why;
 use super::order::Order;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Event {
     PictureStarted,
-    /// An order was written, or its number changed.
+    /// A key was typed.
     Written,
-    /// Orders were rubbed out.
+    /// Something was rubbed out.
     Rubbed,
-    /// Something that is not allowed, or a list with no spaces left.
+    /// A key that means nothing here, or a programme with no spaces left.
     Refused,
+    /// The programme cannot be played. What is wrong is marked, and it costs no try.
+    Senseless(Why),
     SetOff,
     /// The snail began an order, which is at `index` in the list.
     Began {
@@ -19,7 +22,7 @@ pub enum Event {
     },
     /// The trail has just left the picture, for the first time in this try.
     Strayed,
-    /// The list came to its end and the trail is not the picture. `strayed` is false if it was
+    /// The programme came to its end and the trail is not the picture. `strayed` is false if it was
     /// right as far as it went.
     WentWrong {
         strayed: bool,
