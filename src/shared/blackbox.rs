@@ -145,7 +145,7 @@ fn waiting_for() -> String {
 
 /// The game and version that its package gives.
 fn version() -> Option<String> {
-    let file = std::env::current_exe().ok()?.with_file_name("VERSION");
+    let file = super::packaged()?.join("VERSION");
     let text = fs::read_to_string(file).ok()?;
     Some(text.trim().to_owned())
 }
