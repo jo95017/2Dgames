@@ -9,35 +9,37 @@ use retro2d::shared::ink::Print;
 use retro2d::shared::keys::Keys;
 use retro2d::shared::lettering::Lettering;
 use retro2d::shared::options::Options;
-use retro2d::snail_trail::{FIELD, Order, PICTURES, Phase};
+use retro2d::snail_trail::{FIELD, PICTURES, Phase, write};
 use retro2d::snail_trail_view::{Props, SnailTrail, place};
 
-/// Middles of buttons in the picture, and the middle of the dial.
-const LEFT: Vec2 = vec2(1_085.0, 110.0);
-const FORWARD: Vec2 = vec2(1_154.0, 110.0);
-const RIGHT: Vec2 = vec2(1_223.0, 110.0);
-const LESS: Vec2 = vec2(1_082.0, 415.0);
-const MORE: Vec2 = vec2(1_226.0, 415.0);
-const REPEAT: Vec2 = vec2(1_105.0, 464.0);
-const FEWER_TIMES: Vec2 = vec2(1_185.0, 464.0);
-const MORE_TIMES: Vec2 = vec2(1_233.0, 464.0);
-const RUB: Vec2 = vec2(1_100.0, 672.0);
-const CLEAR: Vec2 = vec2(1_205.0, 672.0);
-const GO: Vec2 = vec2(917.0, 682.0);
-const LIST_UP: Vec2 = vec2(942.0, 98.0);
-const LIST_DOWN: Vec2 = vec2(994.0, 98.0);
-const LIST_TOP: Vec2 = vec2(860.0, 100.0);
-const DIAL: Vec2 = vec2(1_154.0, 296.0);
+/// Middles of keys in the picture that are the same at every skill.
+const FORWARD: Vec2 = vec2(850.0, 429.0);
+const LEFT: Vec2 = vec2(922.0, 429.0);
+const RIGHT: Vec2 = vec2(994.0, 429.0);
+const BACK: Vec2 = vec2(850.0, 545.0);
+const ON: Vec2 = vec2(922.0, 545.0);
+const RUB: Vec2 = vec2(868.0, 603.0);
+const CLEAR: Vec2 = vec2(976.0, 603.0);
+const PLAY: Vec2 = vec2(1_039.0, 667.0);
+const SPEAKER: Vec2 = vec2(1_245.0, 33.0);
 
-/// The button for a length, from 1 to 9.
-fn length(long: u8) -> Vec2 {
-    vec2(1_053.0 + 202.0 / 9.0 * (f32::from(long) - 0.5), 172.0)
-}
-
-/// The button for a digit at skill 5.
-fn digit(digit: u8) -> Vec2 {
-    let k = (digit + 9) % 10;
-    vec2(1_072.0, 510.0) + vec2(41.0 * f32::from(k % 5), 33.0 * f32::from(k / 5))
+/// The key on the screen for a character, if it is in the picture.
+fn key(name: char) -> Vec2 {
+    match name {
+        'F' => FORWARD,
+        'L' => LEFT,
+        'R' => RIGHT,
+        '(' => vec2(850.0, 487.0),
+        ')' => vec2(922.0, 487.0),
+        '0' => vec2(1_156.0, 603.0),
+        _ => {
+            let k = name.to_digit(10).expect("a key on the screen") - 1;
+            vec2(
+                1_084.0 + 72.0 * (k % 3) as f32,
+                429.0 + 58.0 * (k / 3) as f32,
+            )
+        }
+    }
 }
 
 fn on(screen: &str, skill: u8) -> Shell<SnailTrail> {
@@ -50,7 +52,7 @@ fn on(screen: &str, skill: u8) -> Shell<SnailTrail> {
     Shell::new(&options, Audio::silent()).unwrap()
 }
 
-/// A game with a list to write.
+/// A game with a programme to write.
 fn ready(skill: u8) -> Shell<SnailTrail> {
     let mut shell = on("play", skill);
     while shell.act().world().phase != Phase::Writing {
@@ -74,30 +76,28 @@ fn click(shell: &mut Shell<SnailTrail>, pointer: Vec2) {
     shell.answer(&up, 1);
 }
 
-fn letter(shell: &mut Shell<SnailTrail>, letter: u8) {
-    let keys = Keys {
-        letter: Some(letter),
+/// What a real keyboard sends for a character.
+fn typed(key: char) -> Keys {
+    Keys {
+        letter: key.is_ascii_alphabetic().then_some(key as u8),
+        digit: key.to_digit(10).map(|digit| digit as u8),
+        text: [Some(key), None, None, None],
+        mute: key == 'M',
+        pause: key == 'P',
         fresh: true,
         ..Keys::default()
-    };
-    shell.answer(&keys, 1);
-}
-
-fn number(shell: &mut Shell<SnailTrail>, digits: &[u8]) {
-    for &digit in digits {
-        let keys = Keys {
-            digit: Some(digit),
-            fresh: true,
-            ..Keys::default()
-        };
-        shell.answer(&keys, 1);
     }
 }
 
-fn up() -> Keys {
-    Keys {
-        up: true,
-        ..Keys::default()
+fn type_in(shell: &mut Shell<SnailTrail>, code: &str) {
+    for key in code.chars() {
+        shell.answer(&typed(key), 1);
+    }
+}
+
+fn click_in(shell: &mut Shell<SnailTrail>, code: &str) {
+    for name in code.chars() {
+        click(shell, key(name));
     }
 }
 
@@ -131,164 +131,247 @@ fn enter() -> Keys {
     }
 }
 
-fn list(shell: &Shell<SnailTrail>) -> &[Order] {
-    &shell.act().world().list
+fn code(shell: &Shell<SnailTrail>) -> &str {
+    &shell.act().world().code
+}
+
+fn cursor(shell: &Shell<SnailTrail>) -> usize {
+    shell.act().world().cursor
+}
+
+fn answer(shell: &Shell<SnailTrail>) -> String {
+    write(shell.act().world().answer())
+}
+
+/// Waits until the snail has drawn all that he was told to.
+fn watch(shell: &mut Shell<SnailTrail>) -> Phase {
+    assert_eq!(shell.act().world().phase, Phase::Drawing);
+    while shell.act().world().phase == Phase::Drawing {
+        shell.answer(&Keys::default(), 1);
+    }
+    shell.act().world().phase
 }
 
 #[test]
 fn the_keys_make_every_edit() {
-    use Order::{End, Forward, Left, Repeat, Right};
     let mut shell = ready(5);
     let game = &mut shell;
-    // A number before there is any order is how far to go next.
-    number(game, &[6]);
-    game.answer(&up(), 1);
-    assert_eq!(list(game), [Forward(6)]);
-    letter(game, b'D');
-    letter(game, b'A');
-    letter(game, b'A');
-    assert_eq!(list(game), [Forward(5)]);
-
+    type_in(game, "F5L72");
+    assert_eq!((code(game), cursor(game)), ("F5L72", 5));
     game.answer(&left(), 1);
-    number(game, &[1, 8]);
-    assert_eq!(list(game), [Forward(5), Left(18)]);
     game.answer(&rub(), 1);
-    letter(game, b'R');
-    number(game, &[1, 2]);
+    type_in(game, "10");
+    assert_eq!((code(game), cursor(game)), ("F5L102", 5));
     game.answer(&right(), 1);
-    number(game, &[7, 2]);
-    assert_eq!(list(game), [Forward(5), Repeat(12), Right(72), End]);
+    assert_eq!(cursor(game), 6);
+    type_in(game, "2()");
+    assert_eq!(code(game), "F5L1022()");
 
-    letter(game, b'W');
-    assert_eq!(game.act().world().cursor, 2);
-    letter(game, b'S');
-    assert_eq!(game.act().world().cursor, 3);
-
-    // One press of C only asks.
-    letter(game, b'C');
-    assert_eq!(list(game).len(), 4);
-    letter(game, b'C');
-    assert!(list(game).is_empty());
+    // One press of C only asks, and any other key is an answer.
+    type_in(game, "C");
+    game.answer(&left(), 1);
+    type_in(game, "C");
+    assert_eq!(code(game).len(), 9);
+    type_in(game, "C");
+    assert!(code(game).is_empty());
 }
 
 #[test]
 fn the_mouse_makes_every_edit() {
-    use Order::{End, Forward, Left, Repeat, Right};
     let mut shell = ready(5);
     let game = &mut shell;
-    click(game, length(7));
-    click(game, FORWARD);
-    assert_eq!(list(game), [Forward(7)]);
-    click(game, LESS);
-    click(game, LESS);
-    click(game, MORE);
-    assert_eq!(list(game), [Forward(6)]);
-
-    click(game, LEFT);
-    click(game, digit(1));
-    click(game, digit(0));
-    click(game, digit(8));
-    assert_eq!(list(game), [Forward(6), Left(108)]);
+    click_in(game, "F5L72");
+    assert_eq!((code(game), cursor(game)), ("F5L72", 5));
+    click(game, BACK);
     click(game, RUB);
-
-    click(game, MORE_TIMES);
-    click(game, REPEAT);
-    assert_eq!(list(game), [Forward(6), Repeat(5), End]);
-    click(game, RIGHT);
-    // The Repeat can be changed from inside it.
-    click(game, FEWER_TIMES);
-    click(game, FEWER_TIMES);
-    assert!(matches!(list(game), [_, Repeat(3), Right(_), End]));
-
-    click(game, LIST_UP);
-    assert_eq!(game.act().world().cursor, 2);
-    click(game, LIST_DOWN);
-    assert_eq!(game.act().world().cursor, 3);
-    click(game, LIST_TOP);
-    assert_eq!(game.act().world().cursor, 0);
-    // A click on an order puts the cursor after it.
-    click(game, vec2(900.0, 118.0 + 20.0));
-    assert_eq!(game.act().world().cursor, 1);
+    click_in(game, "10");
+    click(game, ON);
+    assert_eq!((code(game), cursor(game)), ("F5L102", 6));
+    click_in(game, "2(R)");
+    assert_eq!(code(game), "F5L1022(R)");
 
     click(game, CLEAR);
-    assert_eq!(list(game).len(), 4);
+    assert_eq!(code(game).len(), 10);
     click(game, CLEAR);
-    assert!(list(game).is_empty());
+    assert!(code(game).is_empty());
 }
 
 #[test]
-fn the_dial_takes_the_angle_that_is_pointed_at() {
+fn every_digit_has_its_key() {
+    let mut shell = ready(2);
+    for digit in '0'..='9' {
+        click(&mut shell, key(digit));
+        assert_eq!(code(&shell), digit.to_string());
+        click(&mut shell, RUB);
+    }
+}
+
+#[test]
+fn a_click_on_the_programme_puts_the_cursor_there() {
     let mut shell = ready(5);
-    let at = |turn: f32| {
-        let (sin, cos) = turn.to_radians().sin_cos();
-        DIAL + vec2(sin, -cos) * 74.0
+    let game = &mut shell;
+    type_in(game, "F5RF2");
+    // Left of it all, and right of it all.
+    click(game, vec2(820.0, 160.0));
+    assert_eq!(cursor(game), 0);
+    click(game, vec2(1_265.0, 160.0));
+    assert_eq!(cursor(game), 5);
+    // From left to right it goes to every place in turn.
+    let mut places = Vec::new();
+    for x in 820..1_265 {
+        click(game, vec2(x as f32, 160.0));
+        places.push(cursor(game));
+    }
+    places.dedup();
+    assert_eq!(places, [0, 1, 2, 3, 4, 5]);
+}
+
+/// A whole answer with a wrong number in the middle, which is mended after it has been tried.
+#[test]
+fn a_picture_can_be_drawn_with_either_hand_at_every_skill() {
+    for skill in 1..=5 {
+        for mouse in [false, true] {
+            let mut shell = ready(skill);
+            let game = &mut shell;
+            let right_one = answer(game);
+            let at = right_one.rfind('F').unwrap() + 1;
+            let wrong = if &right_one[at..=at] == "9" { "8" } else { "9" };
+            let mut spoilt = right_one.clone();
+            spoilt.replace_range(at..=at, wrong);
+
+            let write = if mouse { click_in } else { type_in };
+            let play = |game: &mut Shell<SnailTrail>| {
+                if mouse {
+                    click(game, PLAY);
+                } else {
+                    game.answer(&enter(), 1);
+                }
+            };
+            write(game, &spoilt);
+            assert!(game.act().world().trail().is_empty());
+            play(game);
+            assert_eq!(watch(game), Phase::Wrong, "{spoilt}");
+            game.answer(&Keys::default(), 120);
+            assert_eq!(code(game), spoilt);
+
+            while cursor(game) > at + 1 {
+                if mouse {
+                    click(game, BACK);
+                } else {
+                    game.answer(&left(), 1);
+                }
+            }
+            if mouse {
+                click(game, RUB);
+            } else {
+                game.answer(&rub(), 1);
+            }
+            write(game, &right_one[at..=at]);
+            assert_eq!(code(game), right_one);
+            play(game);
+            assert_eq!(watch(game), Phase::Right, "{right_one}");
+        }
+    }
+}
+
+#[test]
+fn there_are_no_brackets_before_skill_4() {
+    for skill in 1..=5 {
+        for mouse in [false, true] {
+            let mut shell = ready(skill);
+            if mouse {
+                click_in(&mut shell, "()");
+            } else {
+                type_in(&mut shell, "()");
+            }
+            // In the same place as the brackets there are longer letters and arrows.
+            let found = code(&shell).contains(['(', ')']);
+            assert_eq!(found, skill > 3, "skill {skill}");
+        }
+    }
+}
+
+#[test]
+fn letters_that_pause_and_mute_other_games_are_only_letters_here() {
+    let mut shell = ready(2);
+    type_in(&mut shell, "PMF");
+    assert_eq!((shell.showing(), code(&shell)), ("play", "F"));
+    click(&mut shell, SPEAKER);
+    assert_eq!((shell.showing(), code(&shell)), ("play", "F"));
+    let escape = Keys {
+        escape: true,
+        pause: true,
+        back: true,
+        ..Keys::default()
     };
-    // The snail faces up, so the dial does too. Both sides turn by the same amount.
-    for (turn, angle) in [
-        (72.0, 72),
-        (-72.0, 72),
-        (18.0, 18),
-        (-144.4, 144),
-        (179.0, 180),
-    ] {
-        click(&mut shell, at(turn));
-        assert_eq!(shell.act().world().angle, angle, "{turn}");
-    }
-    // Once he has turned to the right, straight on is to the right.
-    click(&mut shell, RIGHT);
-    click(&mut shell, at(90.0));
-    assert_eq!(list(&shell), [Order::Right(90)]);
-    click(&mut shell, FORWARD);
-    click(&mut shell, at(90.0 + 45.0));
-    assert_eq!(shell.act().world().angle, 45);
-    assert_eq!(list(&shell)[0], Order::Right(90), "it is not in hand");
+    shell.answer(&escape, 1);
+    assert_eq!(shell.showing(), "pause");
 }
 
 #[test]
-fn a_hand_on_the_dial_turns_it() {
+fn space_does_not_play() {
+    let mut shell = ready(2);
+    type_in(&mut shell, "F5");
+    let space = Keys {
+        space: true,
+        confirm: true,
+        fire: true,
+        text: [Some(' '), None, None, None],
+        fresh: true,
+        ..Keys::default()
+    };
+    shell.answer(&space, 1);
+    assert_eq!(shell.act().world().phase, Phase::Writing);
+    assert_eq!(code(&shell), "F5");
+}
+
+#[test]
+fn what_is_typed_in_one_frame_keeps_its_order() {
     let mut shell = ready(5);
-    for (turn, click) in [(30.0_f32, true), (60.0, false), (90.0, false)] {
-        let (sin, cos) = turn.to_radians().sin_cos();
-        let keys = Keys {
-            pointer: DIAL + vec2(sin, -cos) * 74.0,
-            click,
-            button: true,
-            ..Keys::default()
-        };
-        shell.answer(&keys, 1);
-        assert_eq!(f32::from(shell.act().world().angle), turn);
-    }
+    let keys = Keys {
+        letter: Some(b'F'),
+        digit: Some(4),
+        text: [Some('4'), Some('('), Some('F'), None],
+        fresh: true,
+        ..Keys::default()
+    };
+    shell.answer(&keys, 3);
+    assert_eq!(code(&shell), "4(F");
 }
 
 #[test]
-fn a_digit_at_skill_1_is_always_how_far() {
-    let mut shell = ready(1);
-    shell.answer(&right(), 1);
-    number(&mut shell, &[5]);
-    shell.answer(&up(), 1);
-    assert_eq!(list(&shell), [Order::Right(90), Order::Forward(5)]);
+fn a_programme_that_makes_no_sense_is_not_played_and_can_be_mended() {
+    let mut shell = ready(2);
+    type_in(&mut shell, "F5R72");
+    shell.answer(&enter(), 1);
+    let world = shell.act().world();
+    assert_eq!(world.phase, Phase::Writing);
+    assert_eq!(world.fault.as_ref().unwrap().at, 2..5);
+    assert_eq!(world.failures, 0);
+    shell.answer(&rub(), 1);
+    assert!(shell.act().world().fault.is_none());
 }
 
 #[test]
 fn a_press_in_a_frame_with_no_steps_is_not_lost_or_doubled() {
     let mut shell = ready(2);
-    shell.answer(&up(), 0);
-    shell.answer(&right(), 0);
-    assert!(list(&shell).is_empty());
+    shell.answer(&typed('F'), 0);
+    shell.answer(&typed('5'), 0);
+    assert!(code(&shell).is_empty());
     shell.answer(&Keys::default(), 5);
-    assert_eq!(list(&shell).len(), 2);
+    assert_eq!(code(&shell), "F5");
 }
 
 #[test]
 fn a_key_that_is_held_counts_once() {
     let mut shell = ready(4);
+    type_in(&mut shell, "R");
     let held = Keys {
-        letter: Some(b'R'),
         fresh: false,
-        ..Keys::default()
+        ..typed('R')
     };
     shell.answer(&held, 1);
-    assert!(list(&shell).is_empty());
+    assert_eq!(code(&shell), "R");
 }
 
 #[test]
@@ -297,12 +380,12 @@ fn enter_and_the_button_send_him_off_and_hurry_him() {
         let mut shell = ready(2);
         let go = |shell: &mut Shell<SnailTrail>| {
             if mouse {
-                click(shell, GO);
+                click(shell, PLAY);
             } else {
                 shell.answer(&enter(), 1);
             }
         };
-        shell.answer(&up(), 1);
+        type_in(&mut shell, "F");
         go(&mut shell);
         assert_eq!(shell.act().world().phase, Phase::Drawing);
         assert!(!shell.act().world().hurried);
@@ -314,7 +397,7 @@ fn enter_and_the_button_send_him_off_and_hurry_him() {
 #[test]
 fn an_impatient_enter_does_not_spend_another_try() {
     let mut shell = ready(2);
-    shell.answer(&up(), 1);
+    type_in(&mut shell, "F");
     for _ in 0..40 {
         shell.answer(&enter(), 1);
         if shell.act().world().phase == Phase::Wrong {
@@ -407,31 +490,17 @@ fn nor_is_the_longest_trail() {
         while game.world().phase != Phase::Writing {
             game.play(&Keys::default(), 1, &mut silence);
         }
-        let digits = |game: &mut SnailTrail, digits: &[u8]| {
-            for &digit in digits {
-                let keys = Keys {
-                    digit: Some(digit),
-                    fresh: true,
-                    ..Keys::default()
-                };
-                game.play(&keys, 1, &mut Audio::silent());
-            }
+        // As many orders as he will do, and no line of them twice.
+        let long = if game.world().spaces() < 6 {
+            "36(F2R71)"
+        } else {
+            "36(36(F2R71))"
         };
-        let repeat = Keys {
-            letter: Some(b'R'),
-            fresh: true,
-            ..Keys::default()
-        };
-        // As many orders as he will do, and no line of them twice: [36 [36 F2 R71]].
-        for _ in 0..2 {
-            game.play(&repeat, 1, &mut silence);
-            digits(&mut game, &[3, 6]);
+        for key in long.chars() {
+            game.play(&typed(key), 1, &mut silence);
         }
-        game.play(&up(), 1, &mut silence);
-        digits(&mut game, &[2]);
-        game.play(&right(), 1, &mut silence);
-        digits(&mut game, &[7, 1]);
         game.play(&enter(), 1, &mut silence);
+        assert_eq!(game.world().phase, Phase::Drawing);
         let mut step = 0;
         while game.world().phase != Phase::Writing {
             if step % 20 == 0 {

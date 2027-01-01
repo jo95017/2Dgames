@@ -1,4 +1,4 @@
-//! The orders as pictures, the same in the list, on the buttons and on the dial.
+//! The orders as pictures, the same on the keys and on the dial.
 
 use macroquad::math::{Vec2, vec2};
 use macroquad::prelude::Color;
@@ -6,7 +6,7 @@ use macroquad::prelude::Color;
 use super::palette::{AMBER, CREAM, ROSE, SOOT, TEAL, VIOLET, WHITE};
 use super::patio::way;
 use crate::shared::ink::{Ink, fade, mix};
-use crate::shared::lettering::{Align, Lettering, Style};
+use crate::shared::lettering::{Lettering, Style};
 use crate::snail_trail::Order;
 
 /// Each kind has its own colour, and its own shape.
@@ -76,69 +76,6 @@ pub fn turn(ink: &mut Ink, middle: Vec2, half: f32, sweep: f32, colour: Color) {
     ink.line(at, at - vec2(0.0, radius), half * 0.15, fade(colour, 0.8));
     arrow(ink, at, at + way(sweep) * radius, half * 0.3, colour);
     ink.circle(at, half * 0.2, colour);
-}
-
-/// Round and round.
-pub fn round(ink: &mut Ink, at: Vec2, radius: f32, colour: Color) {
-    arc(ink, at, radius, 40.0, 300.0, radius * 0.3, colour);
-}
-
-/// A number of degrees, with its little ring. Returns its width.
-pub fn degrees(ink: &mut Ink, letters: &Lettering, text: &str, at: Vec2, style: &Style) -> f32 {
-    let ring = style.size * 0.15;
-    let all = letters.width(text, style) + ring * 3.0;
-    let left = match style.align {
-        Align::Left => at.x,
-        Align::Centre => at.x - letters.width(text, style) / 2.0,
-        Align::Right => at.x - all,
-    };
-    let plain = Style {
-        align: Align::Left,
-        ..*style
-    };
-    let wide = letters.write(ink, text, vec2(left, at.y), &plain);
-    ink.ring(
-        vec2(left + wide + ring * 1.9, at.y + ring * 1.1),
-        ring,
-        style.size * 0.09,
-        style.colour,
-    );
-    all
-}
-
-/// The picture of an order at the left of a place `wide` across and `high` tall.
-pub fn picture(ink: &mut Ink, order: Order, corner: Vec2, wide: f32, high: f32, paint: Color) {
-    let middle = corner + vec2(high * 0.5, high * 0.5);
-    match order {
-        Order::Forward(long) => {
-            // As many pieces as there are steps.
-            let piece = (wide / 9.6).min(high * 0.62);
-            let y = middle.y;
-            let end = corner.x + 6.0 + piece * f32::from(long);
-            for k in 0..long {
-                let x = corner.x + 6.0 + piece * f32::from(k);
-                let last = k + 1 == long;
-                let wide = if last { piece * 0.5 } else { piece - 2.2 };
-                ink.rect(x, y - high * 0.11, wide, high * 0.22, paint);
-            }
-            head(ink, vec2(end + 2.0, y), vec2(1.0, 0.0), high * 0.25, paint);
-        }
-        Order::Left(angle) => turn(ink, middle, high * 0.5, -f32::from(angle), paint),
-        Order::Right(angle) => turn(ink, middle, high * 0.5, f32::from(angle), paint),
-        Order::Repeat(_) => round(ink, middle, high * 0.27, paint),
-        Order::End => {
-            // Back up to the top.
-            let (x, y) = (corner.x + high * 0.34, middle.y + high * 0.16);
-            ink.line(vec2(x + high * 0.55, y), vec2(x, y), high * 0.12, paint);
-            arrow(
-                ink,
-                vec2(x, y + high * 0.06),
-                vec2(x, y - high * 0.5),
-                high * 0.12,
-                paint,
-            );
-        }
-    }
 }
 
 /// A rectangle with its corners cut off.

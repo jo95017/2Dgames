@@ -636,6 +636,21 @@ fn drawing(letter: char) -> Option<(f32, &'static [Stroke])> {
                 (&[(2.4, 9.8, 0.), (2.4, 10., 0.)], false),
             ],
         ),
+        // Brackets reach a little above and below the other letters.
+        '(' => (
+            2.4,
+            &[(
+                &[(2.4, -1., 0.), (0., 1.6, R), (0., 8.4, R), (2.4, 11., 0.)],
+                false,
+            )],
+        ),
+        ')' => (
+            2.4,
+            &[(
+                &[(0., -1., 0.), (2.4, 1.6, R), (2.4, 8.4, R), (0., 11., 0.)],
+                false,
+            )],
+        ),
         '/' => (4.2, &[(&[(4.2, 0., 0.), (0., 10., 0.)], false)]),
         _ => return None,
     })

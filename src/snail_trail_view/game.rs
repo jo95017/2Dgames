@@ -5,18 +5,20 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::f32::consts::PI;
 
-use macroquad::math::{Vec2, vec2};
+use macroquad::math::{Rect, Vec2, vec2};
 
 use super::artist::{Plan, Prop, artist, from_above};
-use super::controls::{self, Press, buttons, controls};
-use super::dial;
+use super::controls::{self, buttons, controls};
 use super::effects::{Effects, gate};
 use super::folk::{NOTING, at_ease, critic, ladybird, lettuce, stump};
-use super::garden::{FRAME, Work, backdrop, borders, easel, framed, gallery, hook, nameplate};
-use super::list::{self, BEGIN, MOVES, PAD};
+use super::garden::{
+    FRAME, SPEAKER, Work, backdrop, borders, easel, framed, gallery, hook, nameplate,
+};
+use super::page::{self, PAD, Page};
 use super::palette::{CLAY, CREAM, GOLD, Nest, PAPER, PINE, RUBY, SOOT, WHITE, pen};
 use super::patio::{
-    self, CORNER, Line, SIDE, Stretch, chalk, once, paving, place, stretches, trail,
+    self, CORNER, Line, SIDE, Stretch, chalk, once, paving, place, stretches, trail, waiting_place,
+    way,
 };
 use super::quips::{Cue, Quips, Who, bubble};
 use super::screens;
@@ -33,19 +35,22 @@ use crate::shared::screens::Theme;
 use crate::shared::stage::STEP;
 use crate::snail_trail::autopilot::Player;
 use crate::snail_trail::{
-    ARRIVING, Edit, Event, FIELD, Input, NAMES, Order, Phase, RIGHT, SPENT, Snail, World, end_of,
+    ARRIVING, Edit, Event, FIELD, Input, NAMES, Order, Phase, RIGHT, SPENT, Snail, World, counts,
+    write,
 };
 
 /// More presses than this waiting are a cat on the keyboard.
-const QUEUE: usize = 8;
-/// How many times a Repeat may go round.
-const TIMES: std::ops::RangeInclusive<u16> = 2..=36;
+const QUEUE: usize = 32;
 /// Seconds in which Clear must be asked for again.
 const SURE: f32 = 2.5;
 /// Seconds with nothing pressed before the first picture shows what to press, and before
 /// somebody remarks on it.
-const PATIENCE: f32 = 1.4;
+const PATIENCE: f32 = 0.7;
+/// Seconds before somebody who began it in a way of their own is taken to be stuck.
+const STUCK: f32 = 6.0;
 const IDLE: f32 = 15.0;
+/// Least seconds that a word is lit, so that nothing flashes, however fast the snail goes.
+const LIT: f32 = 0.17;
 /// The rules show the last scene for this long before an ending.
 const ENDING: f32 = 2.0;
 
@@ -73,21 +78,16 @@ pub struct Props {
 pub struct SnailTrail {
     world: World,
     /// Presses that no step has answered yet.
-    waiting: VecDeque<Press>,
+    waiting: VecDeque<Edit>,
     pointer: Vec2,
-    /// The angle last asked for by a hand that is still on the dial.
-    turning: Option<i32>,
-    /// Digits typed one after another, as the rules keep them, and whether they are only the
-    /// beginning of a number.
-    typed: u16,
-    pending: Option<u16>,
-    /// How many times the next Repeat goes round.
-    times: u8,
+    /// Whether the cursor stays at the end of a line, and not at the beginning of the next.
+    stays: bool,
+    /// Seconds in which Clear is still believed.
     sure: f32,
-    /// The first order in view on the pad.
-    top: usize,
-    pressed: (Option<Press>, f32),
-    /// Seconds since a press, since an order was written, and since something was refused.
+    pressed: (Option<Edit>, f32),
+    /// The word that is lit, and for how long it has been.
+    lit: (Option<usize>, f32),
+    /// Seconds since a press, since something was written, and since something was refused.
     idle: f32,
     written: f32,
     refused: f32,
@@ -115,13 +115,10 @@ impl SnailTrail {
         Self {
             waiting: VecDeque::new(),
             pointer: Vec2::ZERO,
-            turning: None,
-            typed: 0,
-            pending: None,
-            times: 4,
+            stays: true,
             sure: 0.0,
-            top: 0,
             pressed: (None, 9.0),
+            lit: (None, 0.0),
             idle: 0.0,
             written: 9.0,
             refused: 9.0,
@@ -145,11 +142,11 @@ impl SnailTrail {
         &self.world
     }
 
-    fn ask(&mut self, press: Press) {
+    fn ask(&mut self, edit: Edit) {
         if self.waiting.len() < QUEUE {
-            self.waiting.push_back(press);
+            self.waiting.push_back(edit);
         }
-        self.pressed = (Some(press), 0.0);
+        self.pressed = (Some(edit), 0.0);
         self.idle = 0.0;
     }
 
@@ -158,33 +155,24 @@ impl SnailTrail {
         if keys.click {
             self.click(keys.pointer);
         }
-        self.turn_dial(keys);
-
-        let arrows = [
-            (keys.up, Edit::Forward),
-            (keys.left, Edit::Left),
-            (keys.right, Edit::Right),
-            (keys.backspace, Edit::Rub),
-            (keys.confirm, Edit::Go),
-        ];
-        for (_, edit) in arrows.into_iter().filter(|(down, _)| *down) {
-            self.ask(Press::Do(edit));
-        }
         // A key that is held types its letter again, and is not a fresh press.
-        if !keys.fresh {
-            return;
+        if keys.fresh {
+            for key in keys.text.into_iter().flatten() {
+                match key {
+                    'C' => self.ask(Edit::Clear),
+                    '(' | ')' | '0'..='9' | 'A'..='Z' => self.ask(Edit::Type(key)),
+                    _ => {}
+                }
+            }
         }
-        let asked = keys.letter.and_then(|letter| match letter {
-            b'W' => Some(Press::Do(Edit::Move(-1))),
-            b'S' => Some(Press::Do(Edit::Move(1))),
-            b'A' => Some(Press::Do(Edit::Nudge(-1))),
-            b'D' => Some(Press::Do(Edit::Nudge(1))),
-            b'R' => Some(Press::Repeat),
-            b'C' => Some(Press::Clear),
-            _ => None,
-        });
-        for press in asked.into_iter().chain(keys.digit.map(Press::Digit)) {
-            self.ask(press);
+        let others = [
+            (keys.left, Edit::Move(-1)),
+            (keys.right, Edit::Move(1)),
+            (keys.backspace, Edit::Rub),
+            (keys.enter, Edit::Go),
+        ];
+        for (_, edit) in others.into_iter().filter(|(down, _)| *down) {
+            self.ask(edit);
         }
     }
 
@@ -193,37 +181,11 @@ impl SnailTrail {
             .into_iter()
             .find(|button| button.place.contains(at));
         if let Some(button) = button {
-            self.ask(button.press);
-        } else if let Some((_, by, _)) = MOVES.iter().find(|(place, ..)| place.contains(at)) {
-            self.ask(Press::Do(Edit::Move(*by)));
-        } else if let Some(cursor) = list::cursor_at(&self.world, self.top, at) {
-            self.ask(Press::Do(Edit::Pick(cursor)));
+            self.ask(button.edit);
+        } else if let Some((cursor, stays)) = Page::new(&self.world).under(at) {
+            self.ask(Edit::Pick(cursor));
+            self.stays = stays;
         }
-    }
-
-    /// A hand on the dial turns it until it lets go.
-    fn turn_dial(&mut self, keys: &Keys) {
-        if !keys.click && !keys.button {
-            self.turning = None;
-            return;
-        }
-        let under = dial::under(&self.world, keys.pointer);
-        if (keys.click || self.turning.is_some())
-            && let Some(turn) = under
-            && self.turning != Some(turn)
-        {
-            self.turning = Some(turn);
-            self.ask(Press::Do(Edit::Angle(turn.unsigned_abs() as u16)));
-        }
-    }
-
-    /// The Repeat that the cursor is just after, or inside.
-    fn around(&self) -> Option<u8> {
-        let (list, cursor) = (&self.world.list, self.world.cursor);
-        (0..cursor).rev().find_map(|at| match list[at] {
-            Order::Repeat(times) if end_of(list, at) >= cursor => Some(times),
-            _ => None,
-        })
     }
 
     /// The next thing for the rules to do. What makes no sense in this phase is dropped, but
@@ -231,16 +193,16 @@ impl SnailTrail {
     fn take_edit(&mut self, audio: &mut Audio) -> Option<Edit> {
         match self.world.phase {
             Phase::Writing => {
-                let press = self.waiting.pop_front()?;
-                self.edit(press, audio)
+                let edit = self.waiting.pop_front()?;
+                self.edit(edit, audio)
             }
             Phase::Drawing => {
-                let go = self.waiting.contains(&Press::Do(Edit::Go));
+                let go = self.waiting.contains(&Edit::Go);
                 self.waiting.clear();
                 go.then_some(Edit::Go)
             }
             Phase::Arriving | Phase::Wrong => {
-                self.waiting.retain(|press| *press != Press::Do(Edit::Go));
+                self.waiting.retain(|edit| *edit != Edit::Go);
                 None
             }
             _ => {
@@ -250,69 +212,20 @@ impl SnailTrail {
         }
     }
 
-    fn edit(&mut self, press: Press, audio: &mut Audio) -> Option<Edit> {
-        self.pending = None;
-        if !matches!(press, Press::Digit(_)) {
-            self.typed = 0;
-        }
-        if press != Press::Clear {
-            self.sure = 0.0;
-        }
-        match press {
-            Press::Do(edit) => Some(edit),
-            Press::Digit(digit) => Some(self.digit(digit)),
-            Press::Repeat => Some(Edit::Loop(self.times)),
-            Press::Times(by) => {
-                let next = i32::from(self.around().unwrap_or(self.times)) + by;
-                let next = next.clamp(2, 36) as u8;
-                self.times = next;
-                if self.around().is_some() {
-                    return Some(Edit::Times(next));
-                }
-                audio.play("write", 0.4, 0.3, 1.0);
-                None
-            }
-            Press::Clear if self.sure > 0.0 || self.world.list.is_empty() => {
-                self.sure = 0.0;
-                Some(Edit::Clear)
-            }
-            Press::Clear => {
+    /// Clear must be asked for twice.
+    fn edit(&mut self, edit: Edit, audio: &mut Audio) -> Option<Edit> {
+        let sure = std::mem::take(&mut self.sure) > 0.0;
+        match edit {
+            Edit::Clear if !sure && !self.world.code.is_empty() => {
                 self.sure = SURE;
                 audio.play("ui_move", 0.5, 0.3, 1.0);
-                None
+                return None;
             }
+            Edit::Type(_) | Edit::Rub | Edit::Clear => self.stays = true,
+            Edit::Move(_) => self.stays = false,
+            Edit::Pick(_) | Edit::Go => {}
         }
-    }
-
-    /// A digit is for the order before the cursor, or else for how far to go next.
-    fn digit(&mut self, digit: u8) -> Edit {
-        let world = &self.world;
-        let last = world.list[..world.cursor].last().copied();
-        let fits = |number: u16| match last {
-            Some(Order::Left(_) | Order::Right(_)) => world.skill.allows_turn(number),
-            Some(Order::Repeat(_)) => TIMES.contains(&number),
-            _ => (1..=9).contains(&number),
-        };
-        let counts = matches!(last, Some(Order::End) | None) || world.skill.at_once;
-        if counts && digit > 0 {
-            return Edit::Length(digit);
-        }
-        // The rules keep digits in the same way.
-        let digits = u16::from(digit);
-        let together = (self.typed * 10 + digits) % 1_000;
-        if fits(together) {
-            self.typed = together;
-        } else {
-            let longer = self.typed > 0 && together < 360;
-            self.typed = if longer { together } else { digits };
-            let begun = self.typed;
-            let goes_on = begun > 0
-                && (begun * 10..begun * 10 + 10)
-                    .chain(begun * 100..begun * 100 + 100)
-                    .any(fits);
-            self.pending = (!fits(digits) && goes_on).then_some(begun);
-        }
-        Edit::Digit(digit)
+        Some(edit)
     }
 
     fn step(&mut self, audio: &mut Audio) {
@@ -325,6 +238,7 @@ impl SnailTrail {
             &mut self.written,
             &mut self.refused,
             &mut self.pressed.1,
+            &mut self.lit.1,
         ] {
             *timer += STEP;
         }
@@ -337,16 +251,8 @@ impl SnailTrail {
             self.quips.say(Cue::Hurried);
         }
         for event in self.world.take_events() {
-            // The first digits of a number are not a mistake.
-            if event == Event::Refused && self.pending.is_some() {
-                audio.play("write", 0.4, 0.3, 1.0);
-                continue;
-            }
             self.band.react(&event, &self.world, audio);
-            self.show(&event);
-        }
-        if let Some(times) = self.around() {
-            self.times = times;
+            self.show(&event, edit);
         }
         if self.world.phase == phase {
             self.moments(before, audio);
@@ -358,12 +264,10 @@ impl SnailTrail {
         self.look_into_trail();
         self.move_about();
 
-        let world = &self.world;
-        let focus = world
-            .running()
-            .or(world.marked.filter(|_| world.phase == Phase::Wrong))
-            .unwrap_or(world.cursor);
-        self.top = list::follow(world, self.top, focus);
+        let now = self.world.running();
+        if self.lit.0 != now && (now.is_none() || self.lit.0.is_none() || self.lit.1 >= LIT) {
+            self.lit = (now, 0.0);
+        }
     }
 
     /// What happens part of the way through a phase.
@@ -399,13 +303,14 @@ impl SnailTrail {
         }
     }
 
-    fn show(&mut self, event: &Event) {
+    /// `edit` is what the player had just done.
+    fn show(&mut self, event: &Event, edit: Option<Edit>) {
         let world = &self.world;
         match *event {
             Event::PictureStarted => {
                 self.lines = once(&world.picture.lines);
                 self.cut.clear();
-                self.top = 0;
+                self.stays = true;
                 self.idle = 0.0;
                 let first = world.number == 1 && self.works.is_empty() && world.lettuces == 3;
                 self.quips
@@ -414,9 +319,14 @@ impl SnailTrail {
             Event::Written => self.written = 0.0,
             Event::Refused => {
                 self.refused = 0.0;
-                let full = world.list.len() >= world.spaces();
-                self.quips.say(if full { Cue::PadFull } else { Cue::No });
+                let full = world.used() >= world.spaces();
+                self.quips.say(match edit {
+                    Some(Edit::Type(key)) if full && counts(key) => Cue::PadFull,
+                    Some(Edit::Go) => Cue::Blank,
+                    _ => Cue::No,
+                });
             }
+            Event::Senseless(_) => self.quips.say(Cue::Senseless),
             Event::SetOff => self.quips.say(Cue::SetOff),
             Event::Strayed => {
                 let at = place(world.snail().at);
@@ -458,40 +368,31 @@ impl SnailTrail {
     /// Everybody goes smoothly to where they should be.
     fn move_about(&mut self) {
         let world = &self.world;
+        let waits = waiting_place(&world.picture);
         let real = world.snail();
-        let start = Snail {
-            at: world.picture.start,
-            facing: f32::from(world.picture.facing),
-        };
-        // Once a try is over he goes back to where the next one begins.
-        let back = world.phase == Phase::Writing && !world.skill.at_once;
-        let aim = if back { start } else { real };
-        let gap = self.shown.at.distance(aim.at);
-        let turn = (aim.facing - self.shown.facing + 540.0).rem_euclid(360.0) - 180.0;
         if world.phase == Phase::Arriving {
             let t = smoothstep(0.0, ARRIVING * 0.9, world.phase_time);
             self.shown = Snail {
-                at: vec2(-3.0, start.at.y).lerp(start.at, t),
-                facing: start.facing + 90.0 * (1.0 - smoothstep(0.7, 1.0, t)),
+                at: vec2(-3.0, waits.y).lerp(waits, t),
+                facing: real.facing + 90.0 * (1.0 - smoothstep(0.7, 1.0, t)),
             };
-        } else if gap > 0.5 || (back && (gap > 0.01 || turn.abs() > 0.5)) {
-            self.shown.at = self.shown.at.lerp(aim.at, 0.14);
-            self.shown.facing += turn * 0.14;
         } else {
-            self.shown = aim;
+            // While the programme is written he waits beside the start. Then he catches up with
+            // where he is.
+            let (at, share) = if world.phase == Phase::Writing {
+                (waits, 0.14)
+            } else {
+                (real.at, 0.3)
+            };
+            let turn = (real.facing - self.shown.facing + 540.0).rem_euclid(360.0) - 180.0;
+            self.shown.at = at + (self.shown.at - at) * (1.0 - share);
+            self.shown.facing = real.facing - turn * (1.0 - share);
         }
 
-        let called = match world.phase {
-            Phase::Wrong => Some(world.marked.unwrap_or(world.list.len())),
-            Phase::Writing => world.marked,
-            _ => None,
-        };
-        let to = called
-            .and_then(|index| {
-                let last = world.spaces() - 1;
-                list::row(world, self.top, index.min(last))
-            })
-            .map_or(HOME, |row| vec2(PAD.x - 24.0, row.y + row.h / 2.0 + 28.0));
+        // She points at the line of the programme that has something wrong with it.
+        let to = Page::new(world).called().map_or(HOME, |word| {
+            vec2(PAD.x - 24.0, word.y + word.h / 2.0 + 28.0)
+        });
         self.bird = self.bird.lerp(to, 0.09);
     }
 
@@ -514,37 +415,70 @@ impl SnailTrail {
         }
     }
 
-    /// The press that brings the first picture nearer, for whoever has never played.
+    /// The key that brings the first picture nearer, for whoever has never played. Somebody who
+    /// draws it in a way of their own is left to it for a while.
     fn lesson(&self) -> Option<Edit> {
         let world = &self.world;
-        let teaches = world.skill.at_once
+        let teaches = world.skill.level == 1
             && world.number == 1
             && world.phase == Phase::Writing
-            && self.idle > PATIENCE
-            && world.cursor == world.list.len();
+            && self.idle > PATIENCE;
         if !teaches {
             return None;
         }
-        let answer = world.answer();
-        let same = world
-            .list
+        if world.cursor < world.code.len() {
+            return Some(Edit::Move(1));
+        }
+        let (words, answer) = (world.words(), world.answer());
+        let same = words
             .iter()
             .zip(answer)
-            .take_while(|(a, b)| a == b)
+            .take_while(|(word, order)| word.order == Ok(**order))
             .count();
-        if same == world.list.len() {
-            return Some(match answer.get(same)? {
-                Order::Forward(_) => Edit::Forward,
-                Order::Left(_) => Edit::Left,
-                Order::Right(_) => Edit::Right,
-                Order::Repeat(_) | Order::End => return None,
-            });
+        let next = answer.get(same).map(|&order| write(&[order]));
+        let begun = match &words[same..] {
+            [] => Some(""),
+            [last] => Some(&world.code[last.at.clone()]),
+            _ => None,
+        };
+        let key = next
+            .as_deref()
+            .zip(begun)
+            .and_then(|(next, begun)| next.strip_prefix(begun)?.chars().next());
+        if let Some(key) = key {
+            return Some(Edit::Type(key));
         }
-        match (world.list[same], answer.get(same)) {
-            (Order::Forward(_), Some(&Order::Forward(long))) if same + 1 == world.list.len() => {
-                Some(Edit::Length(long))
+
+        let picture = &world.picture;
+        let (mut at, mut facing) = (picture.start, f32::from(picture.facing));
+        let (mut lines, mut lost) = (Vec::new(), false);
+        for word in &words {
+            match word.order {
+                Ok(Order::Forward(long)) => {
+                    let to = at + way(facing) * f32::from(long);
+                    lost = !picture.holds(at, to);
+                    lines.push((at, to));
+                    at = to;
+                }
+                Ok(Order::Left(angle)) => facing -= f32::from(angle),
+                Ok(Order::Right(angle)) => facing += f32::from(angle),
+                _ => {}
             }
-            _ => Some(Edit::Rub),
+            if lost {
+                break;
+            }
+        }
+        // A turn must lead somewhere.
+        let turned = !matches!(
+            words.last().map(|word| &word.order),
+            Some(Ok(Order::Forward(_)))
+        );
+        if picture.is_drawn_by(&lines) {
+            Some(Edit::Go)
+        } else if lost || (turned && !picture.holds(at, at + way(facing))) || self.idle > STUCK {
+            Some(Edit::Rub)
+        } else {
+            None
         }
     }
 
@@ -589,7 +523,7 @@ impl SnailTrail {
         let going = world.running().is_some() || world.phase == Phase::Arriving;
         // He looks where he is going, and at the pad while it is being written on.
         let look = if going {
-            patio::way(self.shown.facing) * 0.8
+            way(self.shown.facing) * 0.8
         } else {
             vec2(0.9, 0.0)
         };
@@ -794,7 +728,7 @@ impl SnailTrail {
         bubble(ink, letters, talk, |who| match who {
             Who::Artist => vec2(450.0, 622.0),
             Who::Critic => vec2(308.0, 648.0),
-            Who::Ladybird => vec2(604.0, 654.0),
+            Who::Ladybird => self.bird - vec2(20.0, 57.0),
             Who::Lettuce => vec2(214.0, 690.0),
         });
     }
@@ -808,13 +742,13 @@ impl Act for SnailTrail {
     const START: &'static str = "MAKE ART";
     const SKILLS: [&'static str; 5] = NAMES;
     const KEYS: &'static [(&'static str, &'static str)] = &[
-        ("ARROWS", "WRITE ORDERS"),
-        ("0 - 9", "HOW FAR"),
-        ("A D", "LESS, MORE"),
-        ("ENTER", "GO!"),
-        ("W S", "UP, DOWN THE LIST"),
+        ("F5", "FORWARD 5"),
+        ("L  R", "TURN"),
+        ("R45", "TURN 45 DEGREES"),
+        ("4(F5R)", "DO IT 4 TIMES"),
+        ("ENTER", "PLAY"),
         ("BACKSPACE", "RUB OUT"),
-        ("MOUSE", "ALL OF IT"),
+        ("C", "CLEAR"),
         ("ESC", "PAUSE, LEAVE"),
     ];
     const THEME: Theme = Theme {
@@ -827,6 +761,8 @@ impl Act for SnailTrail {
     };
     const NOBODY: &'static str = "NO ARTISTS YET";
     const MOUSE: bool = true;
+    const TYPING: bool = true;
+    const SPEAKER: Option<Rect> = Some(SPEAKER);
 
     type Props = Props;
 
@@ -864,7 +800,6 @@ impl Act for SnailTrail {
 
     fn paused(&mut self) {
         self.waiting.clear();
-        self.turning = None;
     }
 
     fn is_finished(&self) -> bool {
@@ -897,26 +832,21 @@ impl Act for SnailTrail {
 
     fn draw_front(&self, ink: &mut Ink, letters: &Lettering, _props: &Props) {
         let world = &self.world;
-        nameplate(ink, letters, world.picture.name, world.number);
-        let look = list::Look {
-            top: self.top,
+        let name = world.picture.name;
+        nameplate(ink, letters, name, world.number, world.score);
+        let look = page::Look {
             written: self.written,
             refused: self.refused,
-            writing: world.phase == Phase::Writing,
-            unfinished: world.phase == Phase::Wrong && world.marked.is_none(),
+            lit: self.lit.0,
+            stays: self.stays,
             time: self.time,
         };
-        list::pad(ink, letters, world, &look);
-        list::moves(ink, letters, self.pointer);
+        page::pad(ink, letters, world, &Page::new(world), &look);
         let look = controls::Look {
             pointer: self.pointer,
-            times: self.times,
-            pending: self.pending,
             sure: self.sure > 0.0,
             lesson: self.lesson(),
             pressed: self.pressed,
-            mood: self.mood(),
-            gaze: vec2(-0.7, 0.0),
             time: self.time,
         };
         controls(ink, letters, world, &look);
@@ -947,70 +877,144 @@ impl Act for SnailTrail {
 }
 
 impl SnailTrail {
-    /// What somebody would press or click to make this edit, or to come nearer to it.
+    /// What somebody would press or click to make this edit.
     fn pressed_for(&self, edit: Edit) -> Keys {
-        let world = &self.world;
-        let click = |pointer: Vec2| Keys {
-            pointer,
-            click: true,
-            ..Keys::default()
-        };
-        let letter = |letter: u8| Keys {
-            letter: Some(letter),
+        let none = Keys::default();
+        let key = |key: char| Keys {
+            text: [Some(key), None, None, None],
             fresh: true,
-            ..Keys::default()
-        };
-        let digit = |digit: u8| Keys {
-            digit: Some(digit),
-            fresh: true,
-            ..Keys::default()
+            ..none
         };
         match edit {
-            Edit::Forward => Keys {
-                up: true,
-                ..Keys::default()
-            },
-            Edit::Left => Keys {
-                left: true,
-                ..Keys::default()
-            },
-            Edit::Right => Keys {
-                right: true,
-                ..Keys::default()
+            Edit::Type(typed) => key(typed),
+            Edit::Clear => key('C'),
+            Edit::Rub => Keys {
+                backspace: true,
+                back: true,
+                ..none
             },
             Edit::Go => Keys {
                 confirm: true,
                 enter: true,
-                ..Keys::default()
+                ..none
             },
-            Edit::Rub => Keys {
-                backspace: true,
-                back: true,
-                ..Keys::default()
+            Edit::Move(by) => Keys {
+                left: by < 0,
+                right: by > 0,
+                ..none
             },
-            Edit::Loop(_) => letter(b'R'),
-            Edit::Clear => letter(b'C'),
-            Edit::Digit(number) => digit(number),
-            Edit::Times(times) => {
-                let (tens, ones) = (times / 10, times % 10);
-                let begun = tens > 0 && self.typed == u16::from(tens);
-                digit(if tens == 0 || begun { ones } else { tens })
-            }
-            Edit::Nudge(by) => letter(if by < 0 { b'A' } else { b'D' }),
-            Edit::Move(by) => letter(if by < 0 { b'W' } else { b'S' }),
-            Edit::Pick(0) => click(BEGIN.center()),
-            Edit::Pick(cursor) => match list::row(world, self.top, cursor - 1) {
-                Some(row) => click(row.center()),
-                None => letter(if cursor < world.cursor { b'W' } else { b'S' }),
+            Edit::Pick(cursor) => Keys {
+                pointer: Page::new(&self.world).spot(cursor),
+                click: true,
+                ..none
             },
-            Edit::Length(_) => buttons(world)
-                .iter()
-                .find(|button| button.press == Press::Do(edit))
-                .map_or_else(Keys::default, |button| click(button.place.center())),
-            Edit::Angle(angle) => click(dial::spot(world, i32::from(angle))),
         }
     }
 }
 
 /// The paving is all in view, with its kerb, beside the pad.
 const _: () = assert!(CORNER.x + FIELD.x * SIDE < PAD.x);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn wait(game: &mut SnailTrail, steps: usize) {
+        for _ in 0..steps {
+            game.play(&Keys::default(), 1, &mut Audio::silent());
+        }
+    }
+
+    fn press(game: &mut SnailTrail, edit: Edit) {
+        let keys = game.pressed_for(edit);
+        game.play(&keys, 1, &mut Audio::silent());
+    }
+
+    /// Does what the hand points at until the snail is sent off.
+    fn follow_the_hand(game: &mut SnailTrail) {
+        for _ in 0..80 {
+            // Longer than it takes to be stuck.
+            wait(game, 370);
+            let edit = game.lesson().expect("something to press");
+            press(game, edit);
+            if edit == Edit::Go {
+                break;
+            }
+        }
+        while game.world.phase == Phase::Drawing {
+            wait(game, 1);
+        }
+        assert_eq!(game.world.phase, Phase::Right);
+    }
+
+    #[test]
+    fn the_hand_leads_to_the_first_picture_from_nothing_and_from_a_mistake() {
+        for seed in 0..20 {
+            for begun in ["", "F", "F9", "LF2", "RRF1R", "90"] {
+                let mut game = SnailTrail::at_picture(1, seed, 1);
+                wait(&mut game, 90);
+                for key in begun.chars() {
+                    press(&mut game, Edit::Type(key));
+                }
+                // The cursor is not at the end either.
+                press(&mut game, Edit::Move(-1));
+                follow_the_hand(&mut game);
+                wait(&mut game, 400);
+                assert_eq!(
+                    game.lesson(),
+                    None,
+                    "the second picture is the player's own"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn nobody_points_after_skill_1() {
+        for level in 2..=5 {
+            let mut game = SnailTrail::at_picture(level, 1, 1);
+            wait(&mut game, 300);
+            assert_eq!(game.lesson(), None);
+        }
+    }
+
+    /// Two words that take turns are each lit no more than three times a second.
+    #[test]
+    fn no_word_flashes_however_fast_the_snail_goes() {
+        let mut game = SnailTrail::at_picture(5, 1, 9);
+        wait(&mut game, 90);
+        for key in "36(FR10)".chars() {
+            press(&mut game, Edit::Type(key));
+        }
+        press(&mut game, Edit::Go);
+        press(&mut game, Edit::Go);
+        assert!(game.world.hurried);
+        let (mut lit, mut since, mut changes) = (game.lit.0, 0, 0);
+        while game.world.phase == Phase::Drawing {
+            wait(&mut game, 1);
+            since += 1;
+            if game.lit.0 != lit && game.lit.0.is_some() {
+                assert!(lit.is_none() || since >= 10, "{since} steps");
+                (lit, since, changes) = (game.lit.0, 0, changes + 1);
+            }
+        }
+        assert!(changes > 5, "{changes}");
+    }
+
+    #[test]
+    fn he_waits_beside_the_start_and_sets_off_from_it() {
+        for level in 1..=5 {
+            for number in 1..=crate::snail_trail::PICTURES {
+                let mut game = SnailTrail::at_picture(level, 1, number);
+                wait(&mut game, 200);
+                let start = game.world.picture.start;
+                assert!(game.shown.at.distance(start) > 0.9, "{level}, {number}");
+                press(&mut game, Edit::Type('F'));
+                press(&mut game, Edit::Type('9'));
+                press(&mut game, Edit::Go);
+                wait(&mut game, 30);
+                assert!(game.shown.at.distance(game.world.snail().at) < 0.2);
+            }
+        }
+    }
+}

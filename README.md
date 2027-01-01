@@ -27,7 +27,7 @@ Pi 5. They are native programs, not browser games.
 | **The Stamp Mystery**: work out which of 193 countries a letter is for, and fill a stamp album | Released |
 | **Fairy Lights**: untangle the wires of a garden's firefly lamps, and light up eight tiny villages | Built, not released |
 | **Tea Tray Derby**: race four kittens down eight daft mountains on a tea tray | Built, not released |
-| **Snail Trail**: write a list of steps and turns, and a proud snail draws it in silver | Built, not released |
+| **Snail Trail**: write a short programme, and a proud snail draws it in silver | Built, not released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
@@ -476,28 +476,35 @@ Five kittens race down a mountain on tea trays, through eight daft fairs, while 
 
 ### Snail Trail
 
-A snail who thinks himself a great artist draws whatever you write. Copy ten pictures, each drawn
-without lifting the trail.
+A snail who thinks himself a great artist draws whatever you programme. Copy ten pictures, each drawn
+without lifting the trail. Type a programme such as `F5RF2RF3`, then press play.
+
+| Code | What the snail does |
+|---|---|
+| `F5` | Goes forward 5 steps, from 1 to 9. `F` alone is 1 |
+| `R`, `L` | Turns right or left by 90 degrees |
+| `R45` | Turns by 45 degrees, from skill 2 |
+| `4(F5R)` | Does what is in the brackets 4 times, from skill 4 |
 
 | Key | Action |
 |---|---|
-| Up, Left, Right | Write an order: forward, or turn left or right |
-| 1 to 9 | How many steps forward. At skill 5 any turn can be typed as well |
-| A, D | Less, more: the number of the order just written, or the dial |
-| W, S | Up and down the list |
-| R | Repeat, from skill 4 |
-| Backspace, C twice | Rub out one order, or all of them |
-| Enter | Go. Enter again hurries him |
-| Mouse | All of it |
+| Letters, digits, brackets | Type the programme |
+| Left, Right | Move along it |
+| Backspace, C twice | Rub out one character, or all of them |
+| Enter | Play. Enter again hurries him |
+| Mouse | All of it, on the keyboard on the screen |
 
-- **Turns:** the dial shows a turn before you choose it. It is how far the snail turns from straight on.
-- **A wrong trail** stays on show, with a cross by the first wrong order. Your list stays too, to be
-  mended.
-- **Points:** fewer tries and a shorter list earn more. There is no clock.
-- **Skills:** at skill 1 turns are all 90 degrees, and he draws each order as you write it. Turns of 45
-  degrees come next, then 30. Skill 4 needs Repeat, and skill 5 needs repeats inside repeats. From
-  skill 2 there are six tries at each picture. When they run out he eats one of three lettuces, and you
-  get another picture. The game ends when they are gone.
+- **Turns** are how far the snail turns from straight on. A small dial shows the one you have typed.
+- **Code that makes no sense** is marked, with the reason, and costs no try.
+- **A wrong trail** stays on show, and the code that first went wrong is marked. Your programme stays
+  too, to be mended.
+- **Points:** fewer tries and shorter code earn more. Letters and brackets count, and numbers are
+  free. There is no clock.
+- **Skills:** at skill 1 turns are all 90 degrees. Turns of 45 degrees come next, then 30. Skill 4 needs
+  brackets, and skill 5 needs brackets inside brackets. From skill 2 there are six tries at each picture.
+  When they run out he eats one of three lettuces, and you get another picture. The game ends when they
+  are gone.
+- P and M are ordinary letters here. Esc pauses, and the speaker button turns the sound off.
 
 ### Checking pictures and speed
 

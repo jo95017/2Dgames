@@ -37,6 +37,7 @@ const NONE: Keys = Keys {
     fresh: false,
     letter: None,
     digit: None,
+    text: [None; 4],
     pointer: Vec2::ZERO,
     click: false,
     button: false,

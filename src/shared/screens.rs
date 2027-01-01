@@ -215,6 +215,43 @@ impl Sheets<'_> {
         }
     }
 
+    /// The button that turns the sound off and on: a speaker, crossed out when it is off.
+    pub fn speaker(&self, ink: &mut Ink, place: Rect, muted: bool, over: bool) {
+        let Theme { ink: line, .. } = self.theme;
+        let (corner, size) = (place.point(), place.size());
+        ink.rect(corner.x, corner.y, size.x, size.y, line);
+        let inside = size - Vec2::splat(4.0);
+        let paper = mix(self.theme.paper, line, if over { 0.25 } else { 0.0 });
+        ink.rect(corner.x + 2.0, corner.y + 2.0, inside.x, inside.y, paper);
+
+        let unit = size.min_element() / 20.0;
+        let at = |x: f32, y: f32| corner + size / 2.0 + vec2(x, y) * unit;
+        ink.convex(
+            &[at(-6.5, -2.0), at(-3.5, -2.0), at(-3.5, 2.0), at(-6.5, 2.0)],
+            line,
+        );
+        ink.convex(
+            &[at(-4.0, -2.0), at(0.0, -5.5), at(0.0, 5.5), at(-4.0, 2.0)],
+            line,
+        );
+        if muted {
+            for side in [-1.0, 1.0] {
+                let wide = 1.8 * unit;
+                ink.line(
+                    at(2.0, -2.5 * side),
+                    at(7.0, 2.5 * side),
+                    wide,
+                    self.theme.lit,
+                );
+            }
+            return;
+        }
+        for (x, tall) in [(2.4, 2.4), (5.0, 4.6)] {
+            let wave = [at(x, -tall), at(x + 1.5, 0.0), at(x, tall)];
+            ink.stroke(&wave, 1.5 * unit, line, false);
+        }
+    }
+
     /// A sheet of paper with a coloured edge, for words that need a calm background.
     pub fn sheet(&self, ink: &mut Ink, corner: Vec2, size: Vec2, heading: &str) {
         ink.rect(

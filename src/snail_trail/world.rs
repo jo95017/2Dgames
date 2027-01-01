@@ -1,12 +1,13 @@
-//! A whole game: ten pictures, and a list to write for each.
+//! A whole game: ten pictures, and a programme to write for each.
 
 use macroquad::math::Vec2;
 
+use super::code::{self, Fault, Word};
 use super::events::Event;
-use super::order::{Order, depth, end_of};
+use super::order::Order;
 use super::picture::Picture;
 use super::pictures;
-use super::skill::{LONG, Skill, TIMES};
+use super::skill::Skill;
 use super::walk::{Snail, Step, Walk};
 use crate::shared::random::Random;
 
@@ -32,35 +33,22 @@ const DRAWING: u32 = 100;
 const TRY: u32 = 40;
 const SPACE: u32 = 10;
 
-/// Something done to the list, or to the numbers that go into it.
+/// The most digits in a row: a turn, and then how many times a bracket is done.
+const DIGITS: usize = 5;
+
+/// Something done to the programme.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Edit {
-    /// Puts an order in at the cursor, with the number that was used last.
-    Forward,
-    Left,
-    Right,
-    /// Puts in a Repeat and its End, with the cursor between them.
-    Loop(u8),
-    /// The length or the angle to use. It also changes the order before the cursor, if that is
-    /// of the same kind.
-    Length(u8),
-    Angle(u16),
-    /// Changes the Repeat before the cursor.
-    Times(u8),
-    /// A digit of the number of the order before the cursor. Digits typed together make one
-    /// number.
-    Digit(u8),
-    /// The next number up or down for the order before the cursor. If that has none, turns the
-    /// dial.
-    Nudge(i32),
-    /// Takes out the order before the cursor. A Repeat and its End go together.
+    /// Puts a character in at the cursor.
+    Type(char),
+    /// Takes out the character before the cursor.
     Rub,
     Clear,
-    /// Moves the cursor along the list.
+    /// Moves the cursor along the programme.
     Move(i32),
-    /// Puts the cursor before an order.
+    /// Puts the cursor after this many characters.
     Pick(usize),
-    /// Sends the snail off, or hurries it along.
+    /// Plays the programme, or hurries the snail along.
     Go,
 }
 
@@ -75,7 +63,7 @@ pub enum Phase {
     Arriving,
     Writing,
     Drawing,
-    /// The trail is not the picture. The list and the trail stay.
+    /// The trail is not the picture. The programme and the trail stay.
     Wrong,
     Right,
     /// A lettuce is spent on another picture.
@@ -96,19 +84,17 @@ pub struct World {
     /// Which picture, from 1.
     pub number: usize,
     pub picture: Picture,
-    pub list: Vec<Order>,
-    /// How many orders are before the cursor.
+    /// The programme: letters, digits and brackets, and nothing else.
+    pub code: String,
+    /// How many characters are before the cursor.
     pub cursor: usize,
-    /// What the next Forward and the next turn will be. The dial shows the angle.
-    pub length: u8,
-    pub angle: u16,
+    /// What is wrong with the programme, if it could not be played.
+    pub fault: Option<Fault>,
     /// Tries at this picture that came to nothing.
     pub failures: u32,
-    /// Where in the list the last try first left the picture.
+    /// Which word of the programme first left the picture in the last try.
     pub marked: Option<usize>,
     pub hurried: bool,
-    /// Digits typed one after another for the order before the cursor.
-    typed: u16,
     walk: Walk,
     strayed: bool,
     /// Pictures in the order that they will come.
@@ -138,14 +124,12 @@ impl World {
             lettuces: LETTUCES,
             number,
             picture,
-            list: Vec::new(),
+            code: String::new(),
             cursor: 0,
-            length: 3,
-            angle: 90,
+            fault: None,
             failures: 0,
             marked: None,
             hurried: false,
-            typed: 0,
             walk: Walk::default(),
             strayed: false,
             queue,
@@ -163,12 +147,22 @@ impl World {
         matches!(self.phase, Phase::Won | Phase::Lost) && self.phase_time > ENDING
     }
 
-    /// How long the list may be.
+    /// How many letters and brackets the programme may have.
     pub fn spaces(&self) -> usize {
         self.picture.spaces
     }
 
-    /// A list that draws this picture.
+    /// How many it has.
+    pub fn used(&self) -> usize {
+        self.code.chars().filter(|&key| code::counts(key)).count()
+    }
+
+    /// The programme in words: each letter or bracket with its number.
+    pub fn words(&self) -> Vec<Word> {
+        code::words(&self.code, &self.skill)
+    }
+
+    /// Orders that draw this picture.
     pub fn answer(&self) -> &[Order] {
         &self.picture.answer
     }
@@ -179,9 +173,10 @@ impl World {
         Some(tries.saturating_sub(self.failures))
     }
 
-    /// Where the snail is, and which way it faces.
+    /// Where the snail is, and which way it faces. It waits at the start until it is sent off.
     pub fn snail(&self) -> Snail {
-        self.walk.snail().unwrap_or(Snail {
+        let walk = (self.phase != Phase::Writing).then_some(&self.walk);
+        walk.and_then(|walk| walk.snail()).unwrap_or(Snail {
             at: self.picture.start,
             facing: f32::from(self.picture.facing),
         })
@@ -197,18 +192,12 @@ impl World {
         self.walk.current()
     }
 
-    /// Where in the list the order that the snail is doing is written.
+    /// Which word of the programme the snail is doing.
     pub fn running(&self) -> Option<usize> {
-        let moving = self.phase == Phase::Drawing || (self.at_once() && !self.walk.is_over());
         let last = self.walk.steps.last();
-        moving
+        (self.phase == Phase::Drawing)
             .then(|| self.walk.current().or(last).map(|step| step.index))
             .flatten()
-    }
-
-    /// Whether the snail is drawing what is written as it is written.
-    fn at_once(&self) -> bool {
-        self.skill.at_once && self.phase == Phase::Writing
     }
 
     fn enter(&mut self, phase: Phase) {
@@ -224,12 +213,6 @@ impl World {
             Phase::Writing => {
                 if let Some(edit) = input.edit {
                     self.edit(edit);
-                }
-                if self.at_once() {
-                    self.follow(dt);
-                    if self.walk.is_over() && self.picture.is_drawn_by(&self.walk.trail()) {
-                        self.finish();
-                    }
                 }
             }
             Phase::Drawing => {
@@ -257,206 +240,76 @@ impl World {
     // --- writing -------------------------------------------------------------------------
 
     fn edit(&mut self, edit: Edit) {
-        if !matches!(edit, Edit::Digit(_)) {
-            self.typed = 0;
-        }
-        let long = self.list.len();
-        let changed = match edit {
-            Edit::Go => {
-                self.set_off();
-                return;
-            }
+        let long = self.code.len();
+        match edit {
+            Edit::Go => self.set_off(),
             Edit::Move(by) => {
                 self.cursor = self.cursor.saturating_add_signed(by as isize).min(long);
-                return;
             }
-            Edit::Pick(index) => {
-                self.cursor = index.min(long);
-                return;
-            }
-            Edit::Rub | Edit::Clear => {
-                self.rub(edit == Edit::Clear);
-                return;
-            }
-            Edit::Forward => self.put_in(&[Order::Forward(self.length)]),
-            Edit::Left => self.put_in(&[Order::Left(self.angle)]),
-            Edit::Right => self.put_in(&[Order::Right(self.angle)]),
-            Edit::Loop(times) => {
-                let times = times.clamp(2, TIMES);
-                depth(&self.list, self.cursor) < self.skill.nesting
-                    && self.put_in(&[Order::Repeat(times), Order::End])
-            }
-            Edit::Length(long) => self.set_length(long),
-            Edit::Angle(angle) => self.set_angle(angle),
-            Edit::Times(times) => self.set_times(times),
-            Edit::Digit(digit) => self.type_digit(digit),
-            Edit::Nudge(by) => self.nudge(by),
-        };
-        if changed {
-            self.rewrite();
-            self.events.push(Event::Written);
-        } else {
-            self.events.push(Event::Refused);
-        }
-    }
-
-    /// The list is not what it was, so the mark no longer means anything.
-    fn rewrite(&mut self) {
-        self.marked = None;
-        if self.skill.at_once {
-            self.walk.change(Walk::new(&self.list, &self.picture));
-            self.strayed = self.walk.strayed().is_some();
-        }
-    }
-
-    fn put_in(&mut self, orders: &[Order]) -> bool {
-        if self.list.len() + orders.len() > self.spaces() {
-            return false;
-        }
-        self.list
-            .splice(self.cursor..self.cursor, orders.iter().copied());
-        self.cursor += 1;
-        true
-    }
-
-    fn rub(&mut self, all: bool) {
-        if all {
-            self.list.clear();
-            self.cursor = 0;
-        } else if self.cursor > 0 {
-            self.cursor -= 1;
-            match self.list[self.cursor] {
-                Order::Repeat(_) => {
-                    let end = end_of(&self.list, self.cursor);
-                    self.list.remove(end);
-                }
-                Order::End => {
-                    let begin = (0..self.cursor)
-                        .rev()
-                        .find(|&at| end_of(&self.list, at) == self.cursor);
-                    if let Some(begin) = begin {
-                        self.list.remove(begin);
-                        self.cursor -= 1;
-                    }
-                }
-                _ => {}
-            }
-            self.list.remove(self.cursor);
-        } else {
-            self.events.push(Event::Refused);
-            return;
-        }
-        self.rewrite();
-        self.events.push(Event::Rubbed);
-    }
-
-    /// The order before the cursor.
-    fn last(&mut self) -> Option<&mut Order> {
-        self.list[..self.cursor].last_mut()
-    }
-
-    fn set_length(&mut self, long: u8) -> bool {
-        if !(1..=LONG).contains(&long) {
-            return false;
-        }
-        self.length = long;
-        if let Some(Order::Forward(now)) = self.last() {
-            *now = long;
-        }
-        true
-    }
-
-    fn set_angle(&mut self, angle: u16) -> bool {
-        if !self.skill.allows_turn(angle) {
-            return false;
-        }
-        self.angle = angle;
-        if let Some(Order::Left(now) | Order::Right(now)) = self.last() {
-            *now = angle;
-        }
-        true
-    }
-
-    /// Changes the Repeat just before the cursor, or the one that the cursor is inside.
-    fn set_times(&mut self, times: u8) -> bool {
-        if !(2..=TIMES).contains(&times) {
-            return false;
-        }
-        let around = (0..self.cursor).rev().find(|&at| {
-            matches!(self.list[at], Order::Repeat(_)) && end_of(&self.list, at) >= self.cursor
-        });
-        match around {
-            Some(at) => {
-                self.list[at] = Order::Repeat(times);
-                true
-            }
-            None => false,
-        }
-    }
-
-    fn set_number(&mut self, number: u16) -> bool {
-        let small = u8::try_from(number).unwrap_or(0);
-        match self.last() {
-            Some(Order::Forward(_)) => self.set_length(small),
-            Some(Order::Left(_) | Order::Right(_)) => self.set_angle(number),
-            Some(Order::Repeat(_)) => self.set_times(small),
-            Some(Order::End) | None => false,
-        }
-    }
-
-    /// The first digits of a number may not be allowed by themselves, so they are only kept.
-    fn type_digit(&mut self, digit: u8) -> bool {
-        let digit = u16::from(digit.min(9));
-        let together = (self.typed * 10 + digit) % 1_000;
-        if self.set_number(together) {
-            self.typed = together;
-            return true;
-        }
-        // Not a number that goes on from the last, so perhaps one that begins again.
-        let longer = self.typed > 0 && together < 360;
-        self.typed = if longer { together } else { digit };
-        self.set_number(digit)
-    }
-
-    fn nudge(&mut self, by: i32) -> bool {
-        let next = |now: u8, most: u8, least: u8| {
-            (i32::from(now) + by.signum()).clamp(i32::from(least), i32::from(most)) as u8
-        };
-        match self.last().copied() {
-            Some(Order::Forward(long)) => self.set_length(next(long, LONG, 1)),
-            Some(Order::Repeat(times)) => self.set_times(next(times, TIMES, 2)),
-            _ => {
-                let turns = self.skill.turns;
-                let now = self.angle;
-                let angle = if by > 0 {
-                    turns.iter().copied().find(|&turn| turn > now)
+            Edit::Pick(place) => self.cursor = place.min(long),
+            Edit::Type(key) => {
+                if self.has_room_for(key) {
+                    self.code.insert(self.cursor, key);
+                    self.cursor += 1;
+                    self.rewrite(Event::Written);
                 } else {
-                    turns.iter().rev().copied().find(|&turn| turn < now)
-                };
-                // Round from the end to the beginning.
-                let ends = if by > 0 { turns.first() } else { turns.last() };
-                self.set_angle(angle.or(ends.copied()).unwrap_or(now))
+                    self.events.push(Event::Refused);
+                }
             }
+            Edit::Rub if self.cursor > 0 => {
+                self.cursor -= 1;
+                self.code.remove(self.cursor);
+                self.rewrite(Event::Rubbed);
+            }
+            Edit::Clear if long > 0 => {
+                self.code.clear();
+                self.cursor = 0;
+                self.rewrite(Event::Rubbed);
+            }
+            Edit::Rub | Edit::Clear => self.events.push(Event::Refused),
         }
+    }
+
+    /// Whether a key may be typed. What it then means is looked into when it is played.
+    fn has_room_for(&self, key: char) -> bool {
+        if code::counts(key) {
+            let bracket = matches!(key, '(' | ')');
+            return self.used() < self.spaces() && (!bracket || self.skill.nesting > 0);
+        }
+        // All the digits that this one would stand among.
+        let digit = |key: &char| key.is_ascii_digit();
+        let before = self.code[..self.cursor].chars().rev().take_while(digit);
+        let after = self.code[self.cursor..].chars().take_while(digit);
+        digit(&key) && before.count() + after.count() < DIGITS
+    }
+
+    /// The programme is not what it was, so the marks no longer mean anything.
+    fn rewrite(&mut self, event: Event) {
+        self.marked = None;
+        self.fault = None;
+        self.events.push(event);
     }
 
     // --- drawing -------------------------------------------------------------------------
 
     fn set_off(&mut self) {
-        let walk = Walk::new(&self.list, &self.picture);
+        let list = match code::read(&self.code, &self.skill) {
+            Ok(list) => list,
+            Err(fault) => {
+                self.events.push(Event::Senseless(fault.why));
+                self.fault = Some(fault);
+                return;
+            }
+        };
+        let walk = Walk::new(&list, &self.picture);
         if walk.steps.is_empty() {
             self.events.push(Event::Refused);
             return;
         }
         self.hurried = false;
         self.marked = None;
-        if self.skill.at_once {
-            // Most of it is drawn already.
-            self.walk.change(walk);
-        } else {
-            self.walk = walk;
-            self.strayed = false;
-        }
+        self.walk = walk;
+        self.strayed = false;
         self.enter(Phase::Drawing);
         self.events.push(Event::SetOff);
     }
@@ -488,14 +341,14 @@ impl World {
 
     fn finish(&mut self) {
         let saved = 3_u32.saturating_sub(self.failures);
-        let unused = (self.spaces() - self.list.len()) as u32;
+        let unused = self.spaces().saturating_sub(self.used()) as u32;
         let points = (DRAWING + TRY * saved + SPACE * unused) * self.skill.points();
         self.score += points;
         self.events.push(Event::Right { points });
         self.enter(Phase::Right);
     }
 
-    /// Back to the list, or to another picture if that was the last try.
+    /// Back to the programme, or to another picture if that was the last try.
     fn try_again(&mut self) {
         if self.tries_left() != Some(0) {
             self.enter(Phase::Writing);
@@ -517,11 +370,11 @@ impl World {
 
     fn new_picture(&mut self) {
         self.picture = Picture::new(&self.skill, self.queue[self.number - 1], &mut self.random);
-        self.list.clear();
+        self.code.clear();
         self.cursor = 0;
         self.failures = 0;
         self.marked = None;
-        self.typed = 0;
+        self.fault = None;
         self.walk = Walk::default();
         self.strayed = false;
         self.enter(Phase::Arriving);

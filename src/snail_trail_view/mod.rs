@@ -9,7 +9,7 @@ mod effects;
 mod folk;
 mod game;
 mod garden;
-mod list;
+mod page;
 mod palette;
 mod patio;
 mod quips;

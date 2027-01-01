@@ -1,7 +1,9 @@
-//! Snail Trail's working parts: the pictures, typing numbers, and the players made of code.
+//! Snail Trail's working parts: the pictures, the language, and the players made of code.
 
 use retro2d::snail_trail::autopilot::Player;
-use retro2d::snail_trail::{Edit, Event, FIELD, Input, LONGEST, Order, PICTURES, Phase, World};
+use retro2d::snail_trail::{
+    Edit, Event, FIELD, Input, LONGEST, Order, PICTURES, Phase, Why, World, write,
+};
 
 const DT: f32 = 1.0 / 60.0;
 
@@ -18,10 +20,10 @@ fn edit(world: &mut World, edit: Edit) {
     world.step(&Input { edit: Some(edit) }, DT);
 }
 
-/// Sends the snail off with a list, and says whether that drew the picture.
+/// Plays a programme, and says whether that drew the picture.
 fn draws(world: &World, list: &[Order]) -> bool {
     let mut world = world.clone();
-    world.list = list.to_vec();
+    world.code = write(list);
     edit(&mut world, Edit::Go);
     while world.phase == Phase::Drawing {
         world.step(&Input::default(), DT);
@@ -53,7 +55,7 @@ fn every_picture_fits_the_paving_and_takes_no_more_than_a_minute() {
                 );
 
                 let mut world = world.clone();
-                world.list = world.answer().to_vec();
+                world.code = write(world.answer());
                 edit(&mut world, Edit::Go);
                 while world.phase == Phase::Drawing {
                     world.step(&Input::default(), DT);
@@ -84,72 +86,123 @@ fn a_shape_can_be_drawn_either_way_round() {
     assert!(!draws(&world, &round(Order::Left(45), Order::Left(90))));
 }
 
-#[test]
-fn digits_typed_together_make_one_number() {
-    let mut world = ready(5, 1, 1);
-    edit(&mut world, Edit::Right);
-    for (digit, shown) in [(1, 1), (4, 14), (4, 144), (7, 7), (2, 72)] {
-        edit(&mut world, Edit::Digit(digit));
-        assert_eq!(world.list, [Order::Right(shown)]);
-    }
-    let mut world = ready(4, 1, 1);
-    edit(&mut world, Edit::Loop(4));
-    edit(&mut world, Edit::Digit(1));
-    edit(&mut world, Edit::Digit(2));
-    assert_eq!(world.list, [Order::Repeat(12), Order::End]);
+/// What a programme's words are at a skill level, whether or not it can be played.
+fn words(level: u8, code: &str) -> Vec<(String, Result<Order, Why>)> {
+    let mut world = ready(level, 1, 1);
+    world.code = code.to_owned();
+    let words = world.words().into_iter();
+    words
+        .map(|word| (code[word.at].to_owned(), word.order))
+        .collect()
+}
 
-    // At skill 2, 4 is not a turn by itself, but 45 is.
-    let mut world = ready(2, 1, 1);
-    edit(&mut world, Edit::Left);
-    edit(&mut world, Edit::Digit(4));
-    assert_eq!(world.list, [Order::Left(90)]);
-    edit(&mut world, Edit::Digit(5));
-    assert_eq!(world.list, [Order::Left(45)]);
-    edit(&mut world, Edit::Forward);
-    for (digit, long) in [(5, 5), (7, 7), (0, 7)] {
-        edit(&mut world, Edit::Digit(digit));
-        assert_eq!(world.list[1], Order::Forward(long));
+#[test]
+fn a_number_before_a_bracket_is_shared_with_the_turn_before_it() {
+    use Order::{Forward, Left, Repeat, Right};
+    let shared = [
+        ("R454(", Right(45), 4),
+        ("R4(", Right(90), 4),
+        ("R12(", Right(90), 12),
+        ("R185(", Right(18), 5),
+        ("L1204(", Left(120), 4),
+        ("R3012(", Right(30), 12),
+        ("R1443(", Right(144), 3),
+        ("F54(", Forward(5), 4),
+        ("F512(", Forward(5), 12),
+        ("F12(", Forward(1), 2),
+    ];
+    for (code, first, times) in shared {
+        let orders: Vec<_> = words(5, code).into_iter().map(|word| word.1).collect();
+        assert_eq!(orders, [Ok(first), Ok(Repeat(times))], "{code}");
     }
 }
 
 #[test]
-fn a_repeat_and_its_end_come_and_go_together() {
-    for after in [false, true] {
-        let mut world = ready(4, 1, 2);
-        edit(&mut world, Edit::Loop(4));
-        edit(&mut world, Edit::Forward);
-        edit(&mut world, Edit::Pick(if after { 3 } else { 1 }));
-        edit(&mut world, Edit::Rub);
-        assert!(
-            matches!(world.list[..], [Order::Forward(_)]),
-            "{:?}",
-            world.list
-        );
-        assert!(world.cursor <= 1);
+fn every_answer_reads_back_as_it_was_written() {
+    for level in 1..=5 {
+        for seed in 1..=20 {
+            for number in 1..=PICTURES {
+                let world = ready(level, seed, number);
+                let code = write(world.answer());
+                let orders: Option<Vec<_>> = words(level, &code)
+                    .into_iter()
+                    .map(|word| word.1.ok())
+                    .collect();
+                assert_eq!(orders.as_deref(), Some(world.answer()), "{code}");
+            }
+        }
     }
+}
+
+#[test]
+fn what_is_wrong_with_a_programme_is_said() {
+    let faults = [
+        (5, "F10", Why::Length),
+        (5, "R360", Why::Turn),
+        (3, "R72", Why::Turn),
+        (5, "37(F)", Why::Times),
+        (5, "04(F)", Why::Times),
+        (5, "(F)", Why::NoTimes),
+        (5, "44", Why::Alone),
+        (5, "4(F", Why::Open),
+        (5, "F)", Why::Close),
+        (4, "2(2(F))", Why::Deep),
+    ];
+    for (level, code, why) in faults {
+        let mut world = ready(level, 1, 1);
+        world.code = code.to_owned();
+        edit(&mut world, Edit::Go);
+        assert_eq!(world.take_events(), [Event::Senseless(why)], "{code}");
+        assert_eq!(world.fault.map(|fault| fault.why), Some(why), "{code}");
+    }
+}
+
+/// Nothing in the brackets is nothing to do, and is no mistake.
+#[test]
+fn a_programme_that_does_nothing_is_not_played() {
+    for code in ["", "4()"] {
+        let mut world = ready(5, 1, 1);
+        world.code = code.to_owned();
+        edit(&mut world, Edit::Go);
+        assert_eq!(world.take_events(), [Event::Refused], "{code}");
+        assert_eq!((world.phase, world.failures), (Phase::Writing, 0));
+    }
+}
+
+#[test]
+fn letters_stop_when_the_spaces_are_full_and_numbers_do_not() {
+    let mut world = ready(1, 1, 1);
+    for _ in 0..world.spaces() {
+        edit(&mut world, Edit::Type('F'));
+    }
+    world.take_events();
+    edit(&mut world, Edit::Type('R'));
+    assert_eq!(world.take_events(), [Event::Refused]);
+    edit(&mut world, Edit::Type('4'));
+    assert_eq!(world.take_events(), [Event::Written]);
+    assert_eq!(world.used(), world.spaces());
 }
 
 #[test]
 fn nothing_that_is_pressed_does_harm() {
     let presses = [
-        Edit::Forward,
-        Edit::Loop(0),
-        Edit::Loop(255),
-        Edit::Length(0),
-        Edit::Length(255),
-        Edit::Angle(0),
-        Edit::Angle(u16::MAX),
-        Edit::Times(1),
-        Edit::Digit(255),
-        Edit::Digit(9),
-        Edit::Nudge(i32::MIN),
-        Edit::Nudge(i32::MAX),
+        Edit::Type('F'),
+        Edit::Type('L'),
+        Edit::Type('R'),
+        Edit::Type('('),
+        Edit::Type(')'),
+        Edit::Type('0'),
+        Edit::Type('1'),
+        Edit::Type('4'),
+        Edit::Type('9'),
+        Edit::Type('é'),
+        Edit::Type('\0'),
         Edit::Move(i32::MIN),
         Edit::Move(i32::MAX),
+        Edit::Move(-1),
         Edit::Pick(usize::MAX),
-        Edit::Left,
+        Edit::Pick(3),
         Edit::Rub,
-        Edit::Right,
         Edit::Go,
     ];
     for level in 1..=5 {
@@ -159,25 +212,23 @@ fn nothing_that_is_pressed_does_harm() {
             for _ in 0..4_000 {
                 at = (at * 31 + 7) % 1_009;
                 edit(&mut world, presses[at % presses.len()]);
-                assert!(world.list.len() <= world.spaces() && world.cursor <= world.list.len());
-                let begun = world.list.iter().filter(|o| matches!(o, Order::Repeat(_)));
-                let ended = world.list.iter().filter(|&&o| o == Order::End);
-                assert_eq!(begun.count(), ended.count());
+                assert!(world.used() <= world.spaces() && world.cursor <= world.code.len());
+                // Every character belongs to one word, whatever has been typed.
+                let words = world.words();
+                let ends = words.iter().map(|word| word.at.end);
+                let starts = words.iter().map(|word| word.at.start);
+                assert!(starts.eq(std::iter::once(0).chain(ends).take(words.len())));
+                let last = words.last().map_or(0, |word| word.at.end);
+                assert_eq!(last, world.code.len());
             }
         }
     }
 }
 
 #[test]
-fn a_very_long_list_comes_to_an_end() {
+fn a_very_long_programme_comes_to_an_end() {
     let mut world = ready(5, 1, 1);
-    world.list = vec![
-        Order::Repeat(36),
-        Order::Repeat(36),
-        Order::Right(1),
-        Order::End,
-        Order::End,
-    ];
+    world.code = "36(36(R1))".to_owned();
     edit(&mut world, Edit::Go);
     let mut begun = 0;
     while world.phase == Phase::Drawing {

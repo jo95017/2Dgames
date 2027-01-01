@@ -1,5 +1,6 @@
-//! Which sound each event makes. Orders are notes on one scale, so a list is a tune.
+//! Which sound each event makes. Orders are notes on one scale, so a programme is a tune.
 
+use super::page::beside;
 use super::patio::place;
 use crate::shared::audio::Audio;
 use crate::shared::stage::WIDTH;
@@ -50,15 +51,16 @@ impl Band {
             Event::PictureStarted => audio.play("easel", 0.5, 0.2, 1.0),
             Event::Written => {
                 audio.play("write", 0.4, 0.3, 1.0);
-                if let Some(&order) = world.list[..world.cursor].last()
-                    && !world.skill.at_once
-                {
+                let words = world.words();
+                let order = beside(&words, world.cursor).and_then(|at| words[at].order.ok());
+                if let Some(order) = order {
                     let (name, rate) = note(order);
                     audio.play(name, 0.3, 0.3, rate);
                 }
             }
             Event::Rubbed => audio.play("rub", 0.5, 0.3, 1.0),
             Event::Refused => audio.play("refuse", 0.5, 0.2, 1.0),
+            Event::Senseless(_) => audio.play("unfinished", 0.4, 0.2, 1.0),
             Event::SetOff => audio.play("setoff", 0.5, pan, 1.0),
             Event::Began { order, .. } => {
                 if self.rested >= REST {

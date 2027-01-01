@@ -1,7 +1,7 @@
 //! The garden round the patio: a white wall where pictures are hung, a hedge, and the
 //! vegetable bed.
 
-use macroquad::math::{Vec2, vec2};
+use macroquad::math::{Rect, Vec2, vec2};
 use macroquad::prelude::Color;
 
 use super::palette::{
@@ -182,31 +182,27 @@ pub fn gallery(
     }
 }
 
-/// The name of the picture, on a card over the pad.
-pub fn nameplate(ink: &mut Ink, letters: &Lettering, name: &str, number: usize) {
-    let (corner, size) = (vec2(818.0, 7.0), vec2(208.0, 50.0));
+/// The button for the sound, at the end of the plate over the pad.
+pub const SPEAKER: Rect = Rect::new(1_226.0, 14.0, 38.0, 38.0);
+
+/// The name of the picture and the score, on a plate over the pad.
+pub fn nameplate(ink: &mut Ink, letters: &Lettering, name: &str, number: usize, score: u32) {
+    let (corner, size) = (vec2(806.0, 7.0), vec2(466.0, 52.0));
     ink.convex(&plate(corner + vec2(4.0, 5.0), size, 6.0), fade(SOOT, 0.5));
     ink.convex(&plate(corner, size, 6.0), GOLD);
-    ink.convex(
-        &plate(corner + Vec2::splat(3.0), size - Vec2::splat(6.0), 5.0),
-        PINE,
-    );
-    let middle = corner.x + size.x / 2.0;
-    let small = Style::new(11.0, SPROUT)
-        .weight(0.2)
-        .spread(0.08)
-        .centred()
-        .light();
-    letters.write(
-        ink,
-        &format!("PICTURE {number} OF {PICTURES}"),
-        vec2(middle, corner.y + 8.0),
-        &small,
-    );
-    let large = Style::new(18.0, WHITE).weight(0.2).centred().light();
-    let wide = letters.width(name, &large);
-    let large = large.narrow((188.0 / wide).min(1.0));
-    letters.write(ink, name, vec2(middle, corner.y + 24.0), &large);
+    let inside = size - Vec2::splat(6.0);
+    ink.convex(&plate(corner + Vec2::splat(3.0), inside, 5.0), PINE);
+
+    let small = Style::new(12.0, SPROUT).weight(0.2).spread(0.06).light();
+    let large = Style::new(20.0, WHITE).weight(0.2).light();
+    let (left, right) = (corner.x + 18.0, SPEAKER.x - 16.0);
+    let above = corner.y + 9.0;
+    let below = corner.y + 26.0;
+    let count = format!("PICTURE {number} OF {PICTURES}");
+    letters.write(ink, &count, vec2(left, above), &small);
+    letters.write(ink, name, vec2(left, below), &large);
+    letters.write(ink, "SCORE", vec2(right, above), &small.right());
+    letters.write(ink, &score.to_string(), vec2(right, below), &large.right());
 }
 
 /// The picture to copy, on an easel in the vegetable bed.

@@ -30,6 +30,10 @@ pub enum Cue {
     Right,
     Spent,
     LastLettuce,
+    /// The programme cannot be read.
+    Senseless,
+    /// There is no programme.
+    Blank,
     PadFull,
     No,
     Idle,
@@ -99,6 +103,15 @@ fn lines(cue: Cue) -> &'static [(Who, &'static str)] {
             (Lettuce, "QUICK! LOOK LIKE A CABBAGE."),
         ],
         Cue::LastLettuce => &[(Artist, "THAT WAS THE LAST ONE. I AM FINISHED.")],
+        Cue::Senseless => &[
+            (Ladybird, "NEARLY, MAESTRO! JUST THIS BIT."),
+            (Artist, "IS IT POETRY? I DO NOT SLIDE TO POETRY."),
+            (Critic, "I TURNED MY NOTEBOOK ROUND. STILL NO."),
+        ],
+        Cue::Blank => &[
+            (Artist, "A BLANK PAGE. HOW MODERN. NOW WRITE ON IT."),
+            (Ladybird, "HE NEEDS SOMETHING TO DO, PLEASE!"),
+        ],
         Cue::PadFull => &[(Ladybird, "THERE'S NO ROOM LEFT ON THE PAD!")],
         Cue::No => &[
             (Artist, "NON."),
@@ -179,6 +192,7 @@ pub fn bubble(ink: &mut Ink, letters: &Lettering, talk: &Talk, tails: impl Fn(Wh
     // From the nearest part of the bubble, so that the tail is short.
     let room = size / 2.0 - vec2(20.0, 12.0);
     let edge = tip.clamp(middle - room, middle + room);
+    let tip = edge + (tip - edge).clamp_length_max(44.0);
     let side = (tip - edge).normalize_or_zero().perp() * 10.0;
     let corner = middle - size / 2.0;
     ink.convex(&plate(corner + vec2(4.0, 5.0), size, 9.0), fade(SOOT, 0.45));
