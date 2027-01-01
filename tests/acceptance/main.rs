@@ -6,6 +6,7 @@ mod clean_plate;
 mod creature_detective;
 mod fairy_lights;
 mod gem_drop;
+mod installer;
 mod legion_bridge;
 mod moon_cheese;
 mod moon_guard;
