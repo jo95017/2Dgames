@@ -21,3 +21,4 @@
 | [FDR-017](FDR-017-fairy-lights.md) | Fairy Lights | Active | 2027-01-01 |
 | [FDR-018](FDR-018-tea-tray-derby.md) | Tea Tray Derby | Active | 2027-01-01 |
 | [FDR-019](FDR-019-snail-trail.md) | Snail Trail | Active | 2027-01-01 |
+| [FDR-020](FDR-020-picnic-chess.md) | Picnic Chess | Active | 2027-01-01 |

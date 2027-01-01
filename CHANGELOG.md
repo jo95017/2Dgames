@@ -126,3 +126,5 @@
 - Fairy Lights: untangle the wires of firefly lamps to light eight tiny villages in a garden.
 - Tea Tray Derby: race four kittens down eight daft mountains on a tea tray.
 - Snail Trail: programme a proud snail, in code such as F5RF2RF3, to draw ten pictures in silver.
+- Picnic Chess: chess against a hungry barbarian chief or a friend, with six lessons. Whoever is taken
+  goes to the picnic.

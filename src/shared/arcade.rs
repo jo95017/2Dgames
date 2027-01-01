@@ -79,6 +79,15 @@ pub trait Act: Sized {
     fn is_won(&self) -> bool;
     fn score(&self) -> u32;
 
+    /// The tune for the end. None if the game has played one of its own, as for a draw.
+    fn jingle(&self) -> Option<&'static str> {
+        Some(if self.is_won() {
+            "jingle_win"
+        } else {
+            "jingle_lose"
+        })
+    }
+
     /// Whether this game is played for a place in the high scores.
     fn is_scored(&self) -> bool {
         true
@@ -111,6 +120,11 @@ pub trait Act: Sized {
     }
 
     fn draw_extra(_ink: &mut Ink, _letters: &Lettering, _props: &Self::Props, _time: f32) {}
+
+    /// Whether the player left the extra screen by a button of its own, and wants no game.
+    fn left_extra(_props: &Self::Props) -> bool {
+        false
+    }
 
     /// Whether the extra screen comes before a game, because something must be asked first.
     fn asks_first(_props: &Self::Props) -> bool {
@@ -357,7 +371,7 @@ impl<A: Act> Shell<A> {
             }
             Screen::Extra { then_play } => {
                 if !A::update_extra(&mut self.props, keys, &mut self.audio) {
-                    if then_play && !keys.escape {
+                    if then_play && !keys.escape && !A::left_extra(&self.props) {
                         self.start();
                     } else {
                         self.screen = Screen::Title {
@@ -458,12 +472,9 @@ impl<A: Act> Shell<A> {
         if self.act.is_finished() {
             self.audio.stop_loops();
             self.audio.stop_music();
-            let jingle = if self.act.is_won() {
-                "jingle_win"
-            } else {
-                "jingle_lose"
-            };
-            self.audio.play(jingle, 0.8, 0.0, 1.0);
+            if let Some(jingle) = self.act.jingle() {
+                self.audio.play(jingle, 0.8, 0.0, 1.0);
+            }
             self.screen = self.end_screen();
         }
     }

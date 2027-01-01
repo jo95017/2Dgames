@@ -28,6 +28,7 @@ Pi 5. They are native programs, not browser games.
 | **Fairy Lights**: untangle the wires of a garden's firefly lamps, and light up eight tiny villages | Built, not released |
 | **Tea Tray Derby**: race four kittens down eight daft mountains on a tea tray | Built, not released |
 | **Snail Trail**: write a short programme, and a proud snail draws it in silver | Built, not released |
+| **Picnic Chess**: chess for children and grown-ups, where whoever is taken goes to the picnic | Built, not released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
@@ -80,7 +81,8 @@ Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`
 `brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard`, `castle-cannon`,
 `legion-bridge`, `river-hop`, `robot-orders`, `tile-palace`, `moon-cheese`,
 `creature-detective`, `museum-night-1`, `museum-night-2`, `museum-night-3`, `stamp-mystery`,
-`fairy-lights`, `tea-tray-derby` or `snail-trail`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
+`fairy-lights`, `tea-tray-derby`,
+`snail-trail` or `picnic-chess`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
 player of 6 or 7. P or Esc pauses, M mutes and F11 fills the screen, except where a game
 below says otherwise.
 
@@ -505,6 +507,27 @@ without lifting the trail. Type a programme such as `F5RF2RF3`, then press play.
   When they run out he eats one of three lettuces, and you get another picture. The game ends when they
   are gone.
 - P and M are ordinary letters here. Esc pauses, and the speaker button turns the sound off.
+
+### Picnic Chess
+
+Chess between Romans and barbarians. Nobody is hurt: whoever is taken goes to sit at a long table and
+eat. You are the Romans, and move first.
+
+| Key | Action |
+|---|---|
+| Mouse | Drag a piece, or click on it and then on a square |
+| Arrows, then Space | Choose a piece and pick it up, then choose a square and put it down |
+| Backspace | Take back a move |
+
+- **LEARN:** six short lessons, one for each piece, in any order.
+- **PLAY:** a whole game against the barbarian chief.
+- **TWO PLAYERS:** take turns at the same computer. No score is kept.
+- **A move that is not allowed** goes back, with the reason, and costs nothing.
+- **Points:** winning earns points, and so does each of your pieces that is still on the board. A draw
+  earns some.
+- **Skills:** the chief plays better at each. At skills 1 and 2 you see where a piece can go, are warned
+  before a move that loses one, and can take back as many moves as you like. At skill 3 you can take
+  back three. At skill 4 you only see where pieces can go, and at skill 5 there is no help.
 
 ### Checking pictures and speed
 

@@ -5,7 +5,7 @@
 # It also puts an icon on the desktop, Update Games, which downloads this script and runs it.
 set -eu
 
-ALL="storm-petrel word-rocket clean-plate brick-bounce gem-drop playground-tag moon-guard castle-cannon legion-bridge river-hop robot-orders tile-palace moon-cheese creature-detective museum-night-1 museum-night-2 museum-night-3 stamp-mystery fairy-lights tea-tray-derby snail-trail"
+ALL="storm-petrel word-rocket clean-plate brick-bounce gem-drop playground-tag moon-guard castle-cannon legion-bridge river-hop robot-orders tile-palace moon-cheese creature-detective museum-night-1 museum-night-2 museum-night-3 stamp-mystery fairy-lights tea-tray-derby snail-trail picnic-chess"
 RELEASES=https://github.com/jo95017/2Dgames/releases
 SOURCE=https://raw.githubusercontent.com/jo95017/2Dgames/main/packaging
 
