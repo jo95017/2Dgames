@@ -2,6 +2,9 @@
 
 **Date:** 2026-12-29
 
+**Status:** In force, except that on the Mac all of the games share one version and one release: see
+[ADR-005](ADR-005-one-mac-package.md) (2027-01-01)
+
 **Character:** concrete for the separate programs, provisional for the shell
 
 ## Context
