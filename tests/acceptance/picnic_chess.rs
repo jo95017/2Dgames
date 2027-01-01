@@ -273,7 +273,7 @@ fn the_barbarians_answer_with_a_legal_move_within_two_seconds() {
 
 /// Plays two strengths against each other. 1 is a win for the first, and -1 a loss.
 fn match_of(strong: u8, weak: u8, seed: u64) -> i32 {
-    let romans = seed % 2 == 0;
+    let romans = seed.is_multiple_of(2);
     let mut board = Board::start();
     let mut past = vec![board.clone()];
     for step in 0..240 {
@@ -395,7 +395,7 @@ fn a_win_is_worth_most_and_more_at_higher_skills_and_with_pieces_kept() {
     let mut last = 0;
     for level in SKILLS {
         let few = won(level, "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1");
-        let many = won(level, "6k1/5ppp/8/8/8/8/PP6/RNB3K1 w - - 0 1");
+        let many = won(level, "6k1/5ppp/8/8/8/8/1PP5/RNB3K1 w - - 0 1");
         assert!(few > last, "skill {level}");
         assert!(many > few, "skill {level}");
         last = few;
