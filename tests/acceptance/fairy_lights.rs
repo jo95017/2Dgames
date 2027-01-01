@@ -443,7 +443,14 @@ fn fewer_moves_are_worth_more() {
     for level in SKILLS {
         let earned = |wasted: usize| {
             let mut world = ready(level, 8, 1);
-            dither(&mut world, wasted);
+            // Away and straight back, so that the tangle is as it was.
+            let bulb = world.bulbs.iter().position(|bulb| !bulb.nailed).unwrap();
+            let home = world.bulbs[bulb].at;
+            for step in 0..wasted {
+                let to = if step % 2 == 0 { Vec2::ZERO } else { home };
+                drag(&mut world, bulb, to);
+            }
+            assert_eq!(world.moves, wasted as u32);
             follow_hints(&mut world)
         };
         assert!(earned(0) > earned(4), "skill {level}");
