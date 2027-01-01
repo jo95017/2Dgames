@@ -121,3 +121,6 @@
 - Tile Palace, Moon Cheese, Creature Detective, Museum Night I, II and III and The Stamp Mystery are
   released. Playground Tag 0.1.2, and 0.1.1 of Tile Palace, Moon Cheese, Creature Detective, Castle
   Cannon, Legion Bridge and River Hop, have the corrections above.
+
+## 2027-01-01
+- Fairy Lights: untangle the wires of firefly lamps to light eight tiny villages in a garden.
