@@ -27,6 +27,7 @@ Pi 5. They are native programs, not browser games.
 | **The Stamp Mystery**: work out which of 193 countries a letter is for, and fill a stamp album | Released |
 | **Fairy Lights**: untangle the wires of a garden's firefly lamps, and light up eight tiny villages | Built, not released |
 | **Tea Tray Derby**: race four kittens down eight daft mountains on a tea tray | Built, not released |
+| **Snail Trail**: write a list of steps and turns, and a proud snail draws it in silver | Built, not released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
@@ -79,7 +80,7 @@ Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`
 `brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard`, `castle-cannon`,
 `legion-bridge`, `river-hop`, `robot-orders`, `tile-palace`, `moon-cheese`,
 `creature-detective`, `museum-night-1`, `museum-night-2`, `museum-night-3`, `stamp-mystery`,
-`fairy-lights` or `tea-tray-derby`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
+`fairy-lights`, `tea-tray-derby` or `snail-trail`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
 player of 6 or 7. P or Esc pauses, M mutes and F11 fills the screen, except where a game
 below says otherwise.
 
@@ -472,6 +473,31 @@ Five kittens race down a mountain on tea trays, through eight daft fairs, while 
 - **Skills:** at skill 1 you only have to reach the bottom. After that you must beat one kitten, then
   two, then three. Falling short costs one of three spare trays, and the run starts again. Ice comes
   at skill 3, and kittens who get in the way at skill 4.
+
+### Snail Trail
+
+A snail who thinks himself a great artist draws whatever you write. Copy ten pictures, each drawn
+without lifting the trail.
+
+| Key | Action |
+|---|---|
+| Up, Left, Right | Write an order: forward, or turn left or right |
+| 1 to 9 | How many steps forward. At skill 5 any turn can be typed as well |
+| A, D | Less, more: the number of the order just written, or the dial |
+| W, S | Up and down the list |
+| R | Repeat, from skill 4 |
+| Backspace, C twice | Rub out one order, or all of them |
+| Enter | Go. Enter again hurries him |
+| Mouse | All of it |
+
+- **Turns:** the dial shows a turn before you choose it. It is how far the snail turns from straight on.
+- **A wrong trail** stays on show, with a cross by the first wrong order. Your list stays too, to be
+  mended.
+- **Points:** fewer tries and a shorter list earn more. There is no clock.
+- **Skills:** at skill 1 turns are all 90 degrees, and he draws each order as you write it. Turns of 45
+  degrees come next, then 30. Skill 4 needs Repeat, and skill 5 needs repeats inside repeats. From
+  skill 2 there are six tries at each picture. When they run out he eats one of three lettuces, and you
+  get another picture. The game ends when they are gone.
 
 ### Checking pictures and speed
 

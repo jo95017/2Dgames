@@ -125,3 +125,4 @@
 ## 2027-01-01
 - Fairy Lights: untangle the wires of firefly lamps to light eight tiny villages in a garden.
 - Tea Tray Derby: race four kittens down eight daft mountains on a tea tray.
+- Snail Trail: write a list of steps and turns, and a proud snail draws ten pictures in silver.
