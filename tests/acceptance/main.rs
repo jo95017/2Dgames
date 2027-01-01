@@ -10,6 +10,7 @@ mod legion_bridge;
 mod moon_cheese;
 mod moon_guard;
 mod museum_night;
+mod picnic_chess;
 mod playground_tag;
 mod river_hop;
 mod robot_orders;
