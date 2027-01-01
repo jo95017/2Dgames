@@ -236,6 +236,8 @@ impl World {
                 let half = SHUFFLE / 2.0;
                 if age < half && age + dt >= half {
                     self.board.shuffle(self.skill.need, &mut self.random);
+                    // A swap asked for before this was meant for the old places.
+                    self.queued = None;
                 }
                 if age + dt >= SHUFFLE {
                     self.rest();

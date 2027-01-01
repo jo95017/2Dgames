@@ -314,6 +314,25 @@ fn a_kept_swap_is_forgotten_if_one_of_its_gems_goes() {
     assert_eq!(world.queued(), None);
 }
 
+/// The gems are somewhere else afterwards, so the swap is no longer the one asked for.
+#[test]
+fn a_kept_swap_is_forgotten_when_the_board_shuffles() {
+    for seed in 0..40 {
+        let mut world = World::laid(1, seed, 0, Board::drawn(&READY));
+        world.phase = Phase::Shuffling { age: 0.0 };
+        let moves = world.moves;
+        for input in [press(at(2, 5)), Input::default(), press(at(2, 6))] {
+            step(&mut world, &input);
+        }
+        assert!(world.queued().is_some(), "seed {seed}");
+        settle(&mut world);
+        for _ in 0..30 {
+            step(&mut world, &Input::default());
+        }
+        assert_eq!(world.moves, moves, "seed {seed}");
+    }
+}
+
 // --- scores ----------------------------------------------------------------------
 
 #[test]
