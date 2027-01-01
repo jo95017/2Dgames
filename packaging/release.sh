@@ -3,6 +3,8 @@
 # pushes the tags that make GitHub build and release them. The tests need cargo-nextest.
 #   packaging/release.sh GAME VERSION [GAME VERSION]...
 # such as: packaging/release.sh clean-plate 0.1.2 gem-drop 0.1.3
+# The name "mac" stands for the Mac package, which holds every game and has one version:
+#   packaging/release.sh mac 1.0.0
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -26,7 +28,7 @@ while [ $# -gt 0 ]; do
     case "$game" in
         "" | *[!a-z0-9-]*) fail "'$game' is not a game's name" ;;
     esac
-    [ -f "packaging/$game/title" ] || fail "there is no game called $game"
+    [ "$game" = mac ] || [ -f "packaging/$game/title" ] || fail "there is no game called $game"
     case "$games" in
         *" $game "*) fail "$game is named twice" ;;
     esac
@@ -38,7 +40,11 @@ while [ $# -gt 0 ]; do
     esac
 
     games="$games$game "
-    tags="$tags $game-v$version"
+    # Without the v, GitHub does not take the Mac package for a Raspberry Pi game.
+    case "$game" in
+        mac) tags="$tags mac-$version" ;;
+        *) tags="$tags $game-v$version" ;;
+    esac
 done
 
 [ "$(git branch --show-current)" = main ] || fail "this is not the main branch"
@@ -48,7 +54,8 @@ commit="$(git rev-parse HEAD)"
 [ "$commit" = "$(git rev-parse FETCH_HEAD)" ] || fail "main here and on GitHub differ"
 
 for tag in $tags; do
-    last="$(git tag --list "${tag%-v*}-v*" --sort=-version:refname | head -n 1)"
+    before_version="${tag%"${tag##*[!0-9.]}"}"
+    last="$(git tag --list "$before_version[0-9]*" --sort=-version:refname | head -n 1)"
     newest="$(printf '%s\n%s\n' "$last" "$tag" | sort -V | tail -n 1)"
     if [ "$tag" = "$last" ] || [ "$newest" != "$tag" ]; then
         fail "$last is already out, so the version must be higher"

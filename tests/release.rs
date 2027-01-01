@@ -153,6 +153,29 @@ fn three_games_are_released_after_one_round_of_checks() {
 }
 
 #[test]
+fn the_mac_package_is_released_by_the_name_mac() {
+    let desk = Desk::new("mac");
+    let output = desk.release(&["mac", "1.0.0"]);
+    assert!(output.status.success(), "{output:?}");
+    assert!(desk.published().contains("refs/tags/mac-1.0.0\n"));
+    let asked = fs::read_to_string(desk.0.join("asked")).unwrap();
+    assert_eq!(asked, CHECKS);
+
+    desk.refuses(&["mac", "1.0.0"], "mac-1.0.0 is already out");
+    desk.refuses(&["mac", "0.9.0"], "mac-1.0.0 is already out");
+    desk.refuses(&["mac", "1.0"], "is not a version");
+
+    let output = desk.release(&["mac", "1.0.10", "clean-plate", "0.2.0"]);
+    assert!(output.status.success(), "{output:?}");
+    let published = desk.published();
+    for tag in ["mac-1.0.10", "clean-plate-v0.2.0"] {
+        let tag = format!("refs/tags/{tag}\n");
+        assert!(published.contains(&tag), "{published}");
+    }
+    desk.refuses(&["mac", "1.0.9"], "mac-1.0.10 is already out");
+}
+
+#[test]
 fn one_wrong_game_stops_them_all() {
     let desk = Desk::new("several");
     desk.refuses(
