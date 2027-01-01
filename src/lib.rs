@@ -32,6 +32,7 @@ pub mod robot_orders;
 pub mod robot_orders_view;
 pub mod shared;
 pub mod snail_trail;
+pub mod snail_trail_view;
 pub mod stamp_mystery;
 pub mod stamp_mystery_view;
 pub mod storm_petrel;
