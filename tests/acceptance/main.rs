@@ -15,5 +15,6 @@ mod river_hop;
 mod robot_orders;
 mod stamp_mystery;
 mod storm_petrel;
+mod tea_tray_derby;
 mod tile_palace;
 mod word_rocket;
