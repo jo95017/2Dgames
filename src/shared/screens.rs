@@ -22,7 +22,9 @@ const MENU_TOP: f32 = 384.0;
 /// How far apart the title menu's rows are, and how tall. A fifth row fits only if they are
 /// all a little shorter.
 fn menu_rows(items: usize) -> (f32, f32) {
-    if items > 4 {
+    if items > 5 {
+        (38.0, 33.0)
+    } else if items > 4 {
         (46.0, 39.0)
     } else {
         (53.0, 43.0)
@@ -305,6 +307,16 @@ impl Sheets<'_> {
         let number = Style::new(40.0, self.theme.paper).weight(0.19).right();
         self.letters
             .write(ink, &score.to_string(), at + vec2(width, 15.0), &number);
+    }
+
+    /// Along the bottom of both ends of a game that was not played for a score.
+    pub fn leave(&self, ink: &mut Ink) {
+        ink.rect(-4.0, SCENE, WIDTH + 8.0, PANEL + 4.0, self.theme.paper);
+        ink.rect(-4.0, SCENE, WIDTH + 8.0, 5.0, self.theme.ink);
+        let style = Style::new(18.0, self.theme.ink).weight(0.19).spread(0.06);
+        let at = vec2(WIDTH / 2.0, SCENE + 45.0);
+        self.letters
+            .write(ink, "ENTER - CARRY ON", at, &style.centred());
     }
 
     /// Along the bottom of both ends: the name to sign with, or where the score came.

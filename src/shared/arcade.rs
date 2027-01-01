@@ -27,6 +27,9 @@ pub trait Act: Sized {
     const FOLDER: &'static str;
     /// The menu's word for starting.
     const START: &'static str = "PLAY";
+    /// Other ways to start, listed under [`START`](Self::START). Each starts a game, after
+    /// [`choose_mode`](Self::choose_mode) has been told which it is.
+    const MODES: &'static [&'static str] = &[];
     /// Another item for the menu, which opens the game's own screen.
     const EXTRA: Option<&'static str> = None;
     const SKILLS: [&'static str; 5];
@@ -42,6 +45,15 @@ pub trait Act: Sized {
 
     /// Shapes cut once, and whatever is remembered between games.
     type Props;
+
+    /// A game was asked for from the menu: one of [`MODES`](Self::MODES), or None for START.
+    fn choose_mode(_props: &mut Self::Props, _mode: Option<usize>) {}
+
+    /// Another name for `--screen`, which starts a game set up in its own way, for captures.
+    /// Returns false if the name is not known.
+    fn set_up(_props: &mut Self::Props, _name: &str) -> bool {
+        false
+    }
 
     /// `testing` is true when nothing of the player's may be read or saved.
     fn props(testing: bool) -> Self::Props;
@@ -64,6 +76,11 @@ pub trait Act: Sized {
     fn is_finished(&self) -> bool;
     fn is_won(&self) -> bool;
     fn score(&self) -> u32;
+
+    /// Whether this game is played for a place in the high scores.
+    fn is_scored(&self) -> bool {
+        true
+    }
 
     fn shake(&self) -> Vec2 {
         Vec2::ZERO
@@ -140,6 +157,8 @@ pub struct Shell<A: Act> {
     /// Where the table is kept. None while testing, so that a test never saves.
     file: Option<PathBuf>,
     time: f32,
+    /// The menu's item that started the game, to go back to.
+    began: usize,
     pointer: Vec2,
     muted: bool,
     full_screen: bool,
@@ -195,6 +214,7 @@ impl<A: Act> Shell<A> {
             table: file.as_deref().map(Table::load).unwrap_or_default(),
             file,
             time: 0.0,
+            began: 0,
             pointer: Vec2::ZERO,
             muted: false,
             full_screen: options.fullscreen,
@@ -209,12 +229,18 @@ impl<A: Act> Shell<A> {
             "won" => shell.rehearse(A::autopilot),
             "lost" => shell.rehearse(A::give_up),
             "icon" => Screen::Icon,
-            "extra" if A::EXTRA.is_some() => Screen::Extra { then_play: false },
+            "extra" if Self::has_extra() => Screen::Extra {
+                then_play: A::EXTRA.is_none(),
+            },
             other if Some(other) == A::SHEET => Screen::Sheet,
+            other if A::set_up(&mut shell.props, other) => {
+                shell.start();
+                Screen::Play
+            }
             other => {
                 return Err(format!(
                     "--screen {other}: choose from title, scores, play, pause, won, lost, icon{}{}",
-                    if A::EXTRA.is_some() { ", extra" } else { "" },
+                    if Self::has_extra() { ", extra" } else { "" },
                     A::SHEET.map(|name| format!(", {name}")).unwrap_or_default()
                 ));
             }
@@ -236,7 +262,8 @@ impl<A: Act> Shell<A> {
 
     fn end_screen(&self) -> Screen {
         Screen::End {
-            signature: self.table.admits(self.act.score()).then(Signature::default),
+            signature: (self.act.is_scored() && self.table.admits(self.act.score()))
+                .then(Signature::default),
             place: None,
             age: 0.0,
         }
@@ -274,8 +301,15 @@ impl<A: Act> Shell<A> {
         self.choice.level()
     }
 
+    /// Whether the game has a screen of its own, from the menu or on the way to a game.
+    fn has_extra() -> bool {
+        A::EXTRA.is_some() || !A::MODES.is_empty()
+    }
+
     fn menu() -> Vec<&'static str> {
-        let mut menu = vec![A::START, "SKILL"];
+        let mut menu = vec![A::START];
+        menu.extend(A::MODES);
+        menu.push("SKILL");
         menu.extend(A::EXTRA);
         menu.extend(["HIGH SCORES", "QUIT"]);
         menu
@@ -320,7 +354,11 @@ impl<A: Act> Shell<A> {
                         self.start();
                     } else {
                         self.screen = Screen::Title {
-                            item: if then_play { 0 } else { 2 },
+                            item: if then_play {
+                                self.began
+                            } else {
+                                A::MODES.len() + 2
+                            },
                         };
                     }
                 }
@@ -387,6 +425,8 @@ impl<A: Act> Shell<A> {
             _ => {
                 // Each game from the title is a different one.
                 self.seed = self.seed.wrapping_add(1);
+                self.began = next;
+                A::choose_mode(&mut self.props, next.checked_sub(1));
                 if A::asks_first(&self.props) {
                     self.screen = Screen::Extra { then_play: true };
                 } else {
@@ -441,7 +481,7 @@ impl<A: Act> Shell<A> {
         self.audio.play("ui_select", 0.6, 0.0, 1.0);
         match next {
             1 if confirm => self.start(),
-            2 if confirm => self.screen = Screen::Title { item: 0 },
+            2 if confirm => self.screen = Screen::Title { item: self.began },
             _ => self.screen = Screen::Play,
         }
     }
@@ -462,7 +502,12 @@ impl<A: Act> Shell<A> {
         let Some(signed) = signature else {
             if ready && (keys.enter || keys.back || (A::MOUSE && keys.click)) {
                 self.audio.play("ui_select", 0.6, 0.0, 1.0);
-                self.screen = Screen::Title { item: 0 };
+                // With no score to sign for, straight back to where the next can be chosen.
+                self.screen = if !self.act.is_scored() && A::asks_first(&self.props) {
+                    Screen::Extra { then_play: true }
+                } else {
+                    Screen::Title { item: self.began }
+                };
             }
             return;
         };
@@ -545,6 +590,7 @@ impl<A: Act> run::Show for Shell<A> {
                     self.sheets().pause(ink, item);
                 }
             }
+            Screen::End { .. } if !self.act.is_scored() => self.sheets().leave(ink),
             Screen::End {
                 signature, place, ..
             } => self
@@ -560,10 +606,16 @@ mod tests {
     use super::*;
     use macroquad::prelude::WHITE;
 
-    /// Scores a point each step, and ends after ten.
-    struct Counter(u32);
+    /// Scores a point each step, and ends after ten. With `MORE` it can also be started as a
+    /// lesson, which asks something first, or by two players. Neither is for a score.
+    struct Game<const MORE: bool> {
+        count: u32,
+        mode: Option<usize>,
+    }
 
-    impl Act for Counter {
+    type Counter = Game<false>;
+
+    impl<const MORE: bool> Act for Game<MORE> {
         const FOLDER: &'static str = "no-such-game";
         const SKILLS: [&'static str; 5] = ["A", "B", "C", "D", "E"];
         const KEYS: &'static [(&'static str, &'static str)] = &[];
@@ -575,14 +627,36 @@ mod tests {
             lit: WHITE,
             bright: WHITE,
         };
-        type Props = ();
+        const MODES: &'static [&'static str] = if MORE { &["LEARN", "TWO"] } else { &[] };
+        type Props = Option<usize>;
 
-        fn props(_: bool) {}
-        fn new(_: u8, _: u64, (): &()) -> Self {
-            Self(0)
+        fn props(_: bool) -> Option<usize> {
+            None
+        }
+        fn choose_mode(props: &mut Option<usize>, mode: Option<usize>) {
+            *props = mode;
+        }
+        fn set_up(props: &mut Option<usize>, name: &str) -> bool {
+            *props = Some(1);
+            MORE && name == "two"
+        }
+        fn asks_first(props: &Option<usize>) -> bool {
+            *props == Some(0)
+        }
+        fn update_extra(_: &mut Option<usize>, keys: &Keys, _: &mut Audio) -> bool {
+            !keys.confirm && !keys.escape
+        }
+        fn is_scored(&self) -> bool {
+            self.mode.is_none()
+        }
+        fn new(_: u8, _: u64, mode: &Option<usize>) -> Self {
+            Self {
+                count: 0,
+                mode: *mode,
+            }
         }
         fn play(&mut self, _: &Keys, steps: u32, _: &mut Audio) {
-            self.0 += steps;
+            self.count += steps;
         }
         fn autopilot(&self) -> Keys {
             Keys::default()
@@ -591,19 +665,19 @@ mod tests {
             Keys::default()
         }
         fn is_finished(&self) -> bool {
-            self.0 >= 10
+            self.count >= 10
         }
         fn is_won(&self) -> bool {
             true
         }
         fn score(&self) -> u32 {
-            self.0
+            self.count
         }
-        fn draw_title(_: &mut Ink, _: &Lettering, (): &(), _: f32) {}
-        fn draw_scene(&self, _: &mut Ink, _: &Lettering, (): &()) {}
-        fn draw_front(&self, _: &mut Ink, _: &Lettering, (): &()) {}
-        fn draw_end(&self, _: &mut Ink, _: &Lettering, (): &(), _: f32) {}
-        fn draw_icon(_: &mut Ink, _: &Lettering, (): &()) {}
+        fn draw_title(_: &mut Ink, _: &Lettering, _: &Option<usize>, _: f32) {}
+        fn draw_scene(&self, _: &mut Ink, _: &Lettering, _: &Option<usize>) {}
+        fn draw_front(&self, _: &mut Ink, _: &Lettering, _: &Option<usize>) {}
+        fn draw_end(&self, _: &mut Ink, _: &Lettering, _: &Option<usize>, _: f32) {}
+        fn draw_icon(_: &mut Ink, _: &Lettering, _: &Option<usize>) {}
     }
 
     const NONE: Keys = Keys {
@@ -638,7 +712,7 @@ mod tests {
         ..NONE
     };
 
-    fn shell(screen: &str) -> Shell<Counter> {
+    fn shell<A: Act>(screen: &str) -> Shell<A> {
         let options = Options {
             screen: Some(screen.to_owned()),
             ..Options::default()
@@ -648,7 +722,7 @@ mod tests {
 
     #[test]
     fn a_game_runs_from_the_title_to_a_signed_score_and_back() {
-        let mut shell = shell("title");
+        let mut shell = shell::<Counter>("title");
         shell.answer(&ENTER, 1);
         assert_eq!(shell.showing(), "play");
 
@@ -672,7 +746,7 @@ mod tests {
 
     #[test]
     fn a_paused_game_stands_still() {
-        let mut shell = shell("play");
+        let mut shell = shell::<Counter>("play");
         let pause = Keys {
             pause: true,
             ..NONE
@@ -718,5 +792,59 @@ mod tests {
             ..Options::default()
         };
         assert!(Shell::<Counter>::new(&options, Audio::silent()).is_err());
+    }
+
+    const DOWN: Keys = Keys { down: true, ..NONE };
+    const ESCAPE: Keys = Keys {
+        escape: true,
+        ..NONE
+    };
+
+    #[test]
+    fn a_game_with_no_score_is_not_signed_for_and_goes_back_to_its_own_item() {
+        let mut shell = shell::<Game<true>>("title");
+        shell.answer(&DOWN, 1);
+        shell.answer(&DOWN, 1);
+        shell.answer(&ENTER, 1);
+        assert_eq!((shell.showing(), shell.act().mode), ("play", Some(1)));
+
+        shell.answer(&NONE, 50);
+        assert!(matches!(
+            shell.screen,
+            Screen::End {
+                signature: None,
+                ..
+            }
+        ));
+        shell.answer(&NONE, 50);
+        shell.answer(&ENTER, 1);
+        assert!(matches!(shell.screen, Screen::Title { item: 2 }));
+        assert!(shell.table.entries.is_empty());
+    }
+
+    #[test]
+    fn a_lesson_asks_which_before_it_and_again_after_it() {
+        let mut shell = shell::<Game<true>>("title");
+        shell.answer(&DOWN, 1);
+        shell.answer(&ENTER, 1);
+        assert_eq!(shell.showing(), "extra");
+        shell.answer(&ENTER, 1);
+        assert_eq!((shell.showing(), shell.act().mode), ("play", Some(0)));
+
+        shell.answer(&NONE, 50);
+        shell.answer(&NONE, 50);
+        shell.answer(&ENTER, 1);
+        assert_eq!(shell.showing(), "extra");
+        shell.answer(&ESCAPE, 1);
+        assert!(matches!(shell.screen, Screen::Title { item: 1 }));
+    }
+
+    #[test]
+    fn an_ordinary_game_after_another_kind_is_scored_again() {
+        let mut shell = shell::<Game<true>>("two");
+        assert_eq!((shell.showing(), shell.act().mode), ("play", Some(1)));
+        shell.screen = Screen::Title { item: 0 };
+        shell.answer(&ENTER, 1);
+        assert!(shell.act().is_scored());
     }
 }
