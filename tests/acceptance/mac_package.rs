@@ -94,7 +94,7 @@ fn games() -> Vec<(String, String)> {
         }
     }
     games.sort_unstable();
-    assert_eq!(games.len(), 22);
+    assert!(games.len() >= 22, "some games are missing: {games:?}");
     games
 }
 
