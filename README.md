@@ -26,6 +26,7 @@ Pi 5. They are native programs, not browser games.
 | **Museum Night III**: everything is awake, in the last eight halls and with the last eight dinosaurs | Released |
 | **The Stamp Mystery**: work out which of 193 countries a letter is for, and fill a stamp album | Released |
 | **Fairy Lights**: untangle the wires of a garden's firefly lamps, and light up eight tiny villages | Built, not released |
+| **Tea Tray Derby**: race four kittens down eight daft mountains on a tea tray | Built, not released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
@@ -77,7 +78,8 @@ cargo run --release --bin storm-petrel -- --help
 Put another game's name in place of `storm-petrel`: `word-rocket`, `clean-plate`,
 `brick-bounce`, `gem-drop`, `playground-tag`, `moon-guard`, `castle-cannon`,
 `legion-bridge`, `river-hop`, `robot-orders`, `tile-palace`, `moon-cheese`,
-`creature-detective`, `museum-night-1`, `museum-night-2`, `museum-night-3`, `stamp-mystery` or `fairy-lights`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
+`creature-detective`, `museum-night-1`, `museum-night-2`, `museum-night-3`, `stamp-mystery`,
+`fairy-lights` or `tea-tray-derby`. Each has five skills, chosen on its title screen and remembered for the next time. Skill 1 is meant for a
 player of 6 or 7. P or Esc pauses, M mutes and F11 fills the screen, except where a game
 below says otherwise.
 
@@ -451,6 +453,25 @@ cross, and the village lights up.
 - **Skills:** 5 or 6 lamps at skill 1, and about 20 at skill 5. From skill 3 a few are nailed in place.
   From skill 4 moves are limited: running out costs one of three fuses and brings a new tangle. The
   game ends when they are gone.
+
+### Tea Tray Derby
+
+Five kittens race down a mountain on tea trays, through eight daft fairs, while a goose commentates.
+
+| Key | Action |
+|---|---|
+| Left, Right | Steer |
+| Up | Faster |
+| Down | Brake |
+
+- **In the way:** trees, rocks and walking geese tip you off the tray, which costs time. Ramps throw
+  you over them.
+- **Flags:** passing between two gives points and a burst of speed. Missing them costs nothing.
+- **Deep snow:** it lies beyond the banks, and slows you to a stop until you steer out.
+- **Points:** a better place earns more.
+- **Skills:** at skill 1 you only have to reach the bottom. After that you must beat one kitten, then
+  two, then three. Falling short costs one of three spare trays, and the run starts again. Ice comes
+  at skill 3, and kittens who get in the way at skill 4.
 
 ### Checking pictures and speed
 

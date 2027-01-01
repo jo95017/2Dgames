@@ -36,6 +36,7 @@ pub mod stamp_mystery;
 pub mod stamp_mystery_view;
 pub mod storm_petrel;
 pub mod tea_tray_derby;
+pub mod tea_tray_derby_view;
 pub mod tile_palace;
 pub mod tile_palace_view;
 pub mod word_rocket;
