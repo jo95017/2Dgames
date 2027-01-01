@@ -133,3 +133,6 @@
   with cargo-nextest.
 - The Raspberry Pi installer and **Update Games** download only the games that are new or have a
   newer version, and keep the games' icons in a folder on the desktop called `games`.
+- A Mac package is ready to be released: every game as an app of its own, in one folder, from one
+  Homebrew command. `packaging/release.sh mac 1.0.0` starts a release, and GitHub builds, checks, signs
+  and publishes it. None has been released yet.

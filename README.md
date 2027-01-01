@@ -60,6 +60,29 @@ icons. Games start full screen. To update, open the **Update Games** icon, which
 on the desktop, or run `sh install-all.sh` again. Only games that are new or have a newer version
 are downloaded. High scores are kept elsewhere and survive.
 
+### Mac
+
+Every game comes in one [Homebrew](https://brew.sh) package, for Macs with Apple silicon. It can
+be installed once its first version is on the
+[releases page](https://github.com/jo95017/2Dgames/releases), under a name such as "2D Games for
+Mac 1.0.0". Until then, build the games [from source](#from-source). In a terminal:
+
+```sh
+brew install --cask jo95017/tap/2d-games
+```
+
+This puts a folder called `2D Games` in Applications, with an app for each game. To update all of
+them together, or to remove them:
+
+```sh
+brew upgrade --cask 2d-games
+brew uninstall --cask 2d-games
+```
+
+Uninstalling deletes the whole folder, **with anything else that you have put in it**. High scores
+and skill levels are kept elsewhere and survive both. To delete those too, use
+`brew uninstall --zap --cask 2d-games`.
+
 ### From source
 
 Install [Rust](https://rustup.rs). On Raspberry Pi OS, also install:
@@ -582,6 +605,36 @@ Each tag makes GitHub build that game's Raspberry Pi package, play it on clean D
 and Trixie systems, open its icon on the desktop that the Pi uses and mash its keys to see
 that it does not freeze (`packaging/check/desktop.sh`), and publish it. The steps are in
 `.github/workflows/release.yml`.
+
+### Making a Mac release
+
+The Mac package holds every game and has one version number of its own, which has nothing to do with
+the games' own numbers. It is released like a game, under the name `mac`, and can be named beside
+games:
+
+```sh
+packaging/release.sh mac 1.0.0
+```
+
+After the same checks, this pushes the tag `mac-1.0.0`. GitHub then builds the package, starts every
+game in it, signs it, has Apple notarise it, publishes it, and lists it in the
+[Homebrew tap](https://github.com/jo95017/homebrew-tap). It stops at the first step that fails. The
+steps are in `.github/workflows/mac.yml`, and the decisions behind them in
+[ADR-005](docs/adr/ADR-005-one-mac-package.md).
+
+- **To try it without releasing:** on GitHub, choose Actions, **Mac package**, **Run workflow**. This
+  builds and checks the package, and can neither sign nor publish.
+- **If publishing or listing fails:** choose **Re-run failed jobs** in that run, within 30 days. It
+  carries on with the same signed package. Don't re-run all jobs: that makes a different package, and
+  a published one is never replaced.
+
+On a Mac, this makes the same package without Apple's approval, in `package/`:
+
+```sh
+cargo build --release --bins
+packaging/mac.sh 1.0.0
+packaging/check/mac.sh "package/mac/2D Games"
+```
 
 ### Art and sound
 
