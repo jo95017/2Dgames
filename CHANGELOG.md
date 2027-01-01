@@ -131,3 +131,5 @@
 - Fairy Lights, Tea Tray Derby, Snail Trail and Picnic Chess 0.1.0 are released.
 - `packaging/release.sh` can release up to three games after one round of checks, and runs the tests
   with cargo-nextest.
+- The Raspberry Pi installer and **Update Games** download only the games that are new or have a
+  newer version, and keep the games' icons in a folder on the desktop called `games`.

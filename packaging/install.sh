@@ -43,15 +43,18 @@ menu=/usr/local/share/applications
 as_admin=sudo
 [ "$(id -u)" != 0 ] || as_admin=
 
+# The version goes last, because install-all.sh skips a game whose version is the newest: one
+# that was cut off partway must not look finished.
 install_for_everyone() {
   $as_admin rm -rf "$home" &&
     $as_admin mkdir -p "$home" "$menu" &&
-    $as_admin cp -r "$DIR/@SLUG@" "$DIR/@SLUG@.png" "$DIR/VERSION" "$DIR/LICENSE" \
+    $as_admin cp -r "$DIR/@SLUG@" "$DIR/@SLUG@.png" "$DIR/LICENSE" \
       "$DIR/LIBRARIES.txt" "$DIR/assets" "$home/" &&
     $as_admin chown -R root:root "$home" &&
     $as_admin chmod -R u=rwX,go=rX "$home" &&
     entry "$home" | $as_admin tee "$menu/@SLUG@.desktop" > /dev/null &&
-    $as_admin chmod 644 "$menu/@SLUG@.desktop"
+    $as_admin chmod 644 "$menu/@SLUG@.desktop" &&
+    $as_admin install -m 644 "$DIR/VERSION" "$home/VERSION"
 }
 
 desktop="$(xdg-user-dir DESKTOP 2>/dev/null || true)"

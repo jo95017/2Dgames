@@ -44,7 +44,7 @@ loop, and `arcade.rs` is the title, scores, pause and endings around a new game.
 ### Raspberry Pi 5
 
 There is nothing to build. In a terminal on the 64-bit Raspberry Pi OS desktop, this
-downloads the newest release of every game and installs it:
+installs the newest release of every game:
 
 ```sh
 wget -O install-all.sh https://raw.githubusercontent.com/jo95017/2Dgames/main/packaging/install-all.sh
@@ -55,9 +55,10 @@ For only some of the games, name them: `sh install-all.sh clean-plate gem-drop`.
 are under [Usage](#usage).
 
 Each game goes in a folder of its own in `/opt`, which may need your password, and is added
-to the applications menu and the desktop. Games start full screen. To update every game, open
-the **Update Games** icon, which this also puts on the desktop, or run `sh install-all.sh`
-again. High scores are kept elsewhere and survive.
+to the applications menu and to a folder on the desktop called `games`: open it to see the
+icons. Games start full screen. To update, open the **Update Games** icon, which this also puts
+on the desktop, or run `sh install-all.sh` again. Only games that are new or have a newer version
+are downloaded. High scores are kept elsewhere and survive.
 
 ### From source
 

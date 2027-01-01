@@ -1,12 +1,15 @@
 #!/bin/sh
-# Downloads the newest release of every game and installs it on a Raspberry Pi 5. Run it
-# again to update them. Give it names, such as clean-plate, to install only those.
+# Installs the newest release of every game on a Raspberry Pi 5, downloading only those that
+# are new or have a newer version. Run it again to update them. Give it names, such as
+# clean-plate, to look at only those.
 #
-# It also puts an icon on the desktop, Update Games, which downloads this script and runs it.
+# The icons go in a folder on the desktop called games. It also puts an icon on the desktop
+# itself, Update Games, which downloads this script and runs it.
 set -eu
 
 ALL="storm-petrel word-rocket clean-plate brick-bounce gem-drop playground-tag moon-guard castle-cannon legion-bridge river-hop robot-orders tile-palace moon-cheese creature-detective museum-night-1 museum-night-2 museum-night-3 stamp-mystery fairy-lights tea-tray-derby snail-trail picnic-chess"
 RELEASES=https://github.com/jo95017/2Dgames/releases
+TAGS="https://github.com/jo95017/2Dgames.git/info/refs?service=git-upload-pack"
 SOURCE=https://raw.githubusercontent.com/jo95017/2Dgames/main/packaging
 
 if [ "$(uname -s)-$(uname -m)" != "Linux-aarch64" ]; then
@@ -25,11 +28,67 @@ done
 # In the home folder, because a game that cannot go in /opt has to stay where it is unpacked.
 work="$(mktemp -d "$HOME/2dgames-XXXXXX")"
 cd "$work"
-installed="" waiting="" failed=""
+installed="" current="" waiting="" failed=""
+
+# Git's own list of the tags, because GitHub's list of releases can be asked for only 60 times
+# an hour by everyone who shares an internet connection.
+if ! wget -q -O versions "$TAGS" || ! grep -a -q refs/tags/ versions; then
+  echo "The newest versions could not be looked up. Check the internet connection, then run this again." >&2
+  rm -f versions
+  cd "$HOME"
+  rmdir "$work"
+  exit 1
+fi
+
+# The newest version of game $1, such as v0.1.2, or nothing if it has none.
+newest() {
+  grep -a -o "refs/tags/$1-v[0-9][0-9.]*" versions | sed 's/.*-v/v/' | sort -V | tail -n 1
+}
+
+desktop="$(xdg-user-dir DESKTOP 2>/dev/null || true)"
+[ -n "$desktop" ] || desktop="$HOME/Desktop"
+icons="$desktop/games"
+if ! mkdir -p "$icons"; then
+  echo "The folder $icons could not be made, so nothing was installed." >&2
+  rm -f versions
+  cd "$HOME"
+  rmdir "$work"
+  exit 1
+fi
+
+# Moves the icon of game $1 off the desktop into the folder, or makes it if there is none.
+# $2 is what the game's VERSION file says, such as Clean Plate v0.1.2.
+file_icon() {
+  if [ -e "$desktop/$1.desktop" ]; then
+    mv -f "$desktop/$1.desktop" "$icons/"
+  elif [ ! -e "$icons/$1.desktop" ]; then
+    cat > "$icons/$1.desktop" <<LINK
+[Desktop Entry]
+Type=Link
+Name=${2% v*}
+Icon=/opt/$1/$1.png
+URL=/usr/local/share/applications/$1.desktop
+LINK
+  fi || echo "The icon of $1 could not be put in $icons." >&2
+}
 
 for game; do
   echo
   echo "== $game"
+  version="$(newest "$game")"
+  if [ -z "$version" ]; then
+    echo "Not released yet."
+    waiting="$waiting $game"
+    continue
+  fi
+  have="$(cat "/opt/$game/VERSION" 2>/dev/null || true)"
+  if [ "${have##* }" = "$version" ]; then
+    echo "Already up to date: $version."
+    file_icon "$game" "$have"
+    current="$current $game"
+    continue
+  fi
+
   package="$game-pi5.tar.gz"
   # Storm Petrel has the repository's one "latest" release. The rest have one each.
   case "$game" in
@@ -44,6 +103,7 @@ for game; do
     echo "Not released yet."
     waiting="$waiting $game"
   elif [ "$got" = 0 ] && tar xf "$package" && "./$game/install.sh"; then
+    file_icon "$game" "$(cat "$game/VERSION")"
     installed="$installed $game"
     if cmp -s "$game/VERSION" "/opt/$game/VERSION"; then
       rm -r "./$game"
@@ -103,10 +163,7 @@ ENTRY
     $as_admin install -m 644 update.png "$place/update.png" &&
     $as_admin install -m 644 update.desktop "$menu/2dgames-update.desktop" || return 1
 
-  desktop="$(xdg-user-dir DESKTOP 2>/dev/null || true)"
-  [ -n "$desktop" ] || desktop="$HOME/Desktop"
-  mkdir -p "$desktop" &&
-    cat > "$desktop/2dgames-update.desktop" <<LINK
+  cat > "$desktop/2dgames-update.desktop" <<LINK
 [Desktop Entry]
 Type=Link
 Name=Update Games
@@ -122,11 +179,12 @@ if add_updater; then
 else
   echo "The Update Games icon could not be added. To update, run this again." >&2
 fi
-rm -f update.sh update.png update.desktop
+rm -f versions update.sh update.png update.desktop
 
 cd "$HOME"
 echo
 [ -z "$installed" ] || echo "Installed:$installed"
+[ -z "$current" ] || echo "Already up to date:$current"
 [ -z "$waiting" ] || echo "Not released yet:$waiting"
 rmdir "$work" 2>/dev/null || echo "Keep the folder $work, which still holds something."
 if [ -n "$failed" ]; then

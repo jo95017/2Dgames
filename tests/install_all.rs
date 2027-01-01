@@ -8,8 +8,9 @@ use std::process::{Command, Output};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
-/// A computer that says it is a Raspberry Pi. Its `wget` knows only `released`, finds
-/// nothing called anything else, and cannot reach `unreachable`.
+/// A computer that says it is a Raspberry Pi, with no games. Its `wget` can fetch Clean Plate
+/// and Storm Petrel, cannot reach Gem Drop, and finds that Word Rocket has a tag but no package
+/// yet. No other game has a tag.
 struct Pi(PathBuf);
 
 impl Pi {
@@ -34,6 +35,13 @@ impl Pi {
 if [ "$3" = update.png ]; then
   [ ! -e "$HOME/no-icon" ] || exit 4
   echo picture > "$3"
+  exit
+fi
+if [ "$3" = versions ]; then
+  if [ -e "$HOME/login-page" ]; then echo "<html>Log in</html>" > "$3"; exit; fi
+  for game in clean-plate storm-petrel gem-drop word-rocket; do
+    echo "003f0123 refs/tags/$game-v9"
+  done > "$3"
   exit
 fi
 game="$(basename "$3" -pi5.tar.gz)"
@@ -124,6 +132,38 @@ fn one_failure_does_not_stop_the_other_games() {
     assert!(links.contains(&format!(
         "{releases}/download/clean-plate/clean-plate-pi5.tar.gz\n"
     )));
+}
+
+#[test]
+fn a_reply_without_any_versions_is_a_failure() {
+    let pi = Pi::new("login");
+    fs::write(pi.0.join("home/login-page"), "").unwrap();
+    let output = pi.install(&[]);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("could not be looked up"));
+    assert_eq!(pi.note("ran"), "");
+}
+
+#[test]
+fn a_file_in_the_way_of_the_games_folder_stops_it_before_installing() {
+    let pi = Pi::new("in-the-way");
+    fs::create_dir_all(pi.0.join("home/Desktop")).unwrap();
+    fs::write(pi.0.join("home/Desktop/games"), "mine").unwrap();
+    let output = pi.install(&[]);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("could not be made"));
+    assert_eq!(pi.note("ran"), "");
+    assert_eq!(pi.note("Desktop/games"), "mine");
+}
+
+/// A half-copied game must not look finished to the installer, which goes by its version.
+#[test]
+fn a_package_records_its_version_last() {
+    let script = fs::read_to_string(Path::new(ROOT).join("packaging/install.sh")).unwrap();
+    let steps = script.split("install_for_everyone() {").nth(1).unwrap();
+    let steps = steps.split("\n}").next().unwrap();
+    assert!(steps.trim_end().ends_with("\"$home/VERSION\""), "{steps}");
+    assert_eq!(steps.matches("$DIR/VERSION").count(), 1, "{steps}");
 }
 
 #[test]
