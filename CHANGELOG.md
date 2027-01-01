@@ -128,3 +128,4 @@
 - Snail Trail: programme a proud snail, in code such as F5RF2RF3, to draw ten pictures in silver.
 - Picnic Chess: chess against a hungry barbarian chief or a friend, with six lessons. Whoever is taken
   goes to the picnic.
+- Fairy Lights, Tea Tray Derby, Snail Trail and Picnic Chess 0.1.0 are released.

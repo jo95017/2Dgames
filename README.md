@@ -25,10 +25,10 @@ Pi 5. They are native programs, not browser games.
 | **Museum Night II**: a sleepover in a doll's house museum, with eight more halls and dinosaurs | Released |
 | **Museum Night III**: everything is awake, in the last eight halls and with the last eight dinosaurs | Released |
 | **The Stamp Mystery**: work out which of 193 countries a letter is for, and fill a stamp album | Released |
-| **Fairy Lights**: untangle the wires of a garden's firefly lamps, and light up eight tiny villages | Built, not released |
-| **Tea Tray Derby**: race four kittens down eight daft mountains on a tea tray | Built, not released |
-| **Snail Trail**: write a short programme, and a proud snail draws it in silver | Built, not released |
-| **Picnic Chess**: chess for children and grown-ups, where whoever is taken goes to the picnic | Built, not released |
+| **Fairy Lights**: untangle the wires of a garden's firefly lamps, and light up eight tiny villages | Released |
+| **Tea Tray Derby**: race four kittens down eight daft mountains on a tea tray | Released |
+| **Snail Trail**: write a short programme, and a proud snail draws it in silver | Released |
+| **Picnic Chess**: chess for children and grown-ups, where whoever is taken goes to the picnic | Released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
