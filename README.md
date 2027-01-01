@@ -551,20 +551,33 @@ Raspberry Pi:
 /opt/storm-petrel/storm-petrel --fullscreen --stats
 ```
 
+### Running the tests
+
+```sh
+cargo nextest run
+```
+
+This runs every test from one command, several at a time. It needs
+[cargo-nextest](https://nexte.st): `brew install cargo-nextest`, or
+`cargo install --locked cargo-nextest`. Don't start several `cargo test` commands at once instead:
+each briefly removes the programs that another's tests may be starting. Plain `cargo test` also works.
+
 ### Making a release
 
-Each game has its own releases:
+Each game has its own releases. Name one game, or up to three:
 
 ```sh
 packaging/release.sh clean-plate 0.2.0
+packaging/release.sh clean-plate 0.2.0 gem-drop 0.2.0 river-hop 0.2.0
 ```
 
-This stops unless everything is committed and pushed to `main`, the version is higher than the
-last, and the formatting, linter and tests pass. Then it pushes a tag made of the game's name
-and version, such as `clean-plate-v0.2.0`. Release at most three games at a time, because
-GitHub starts nothing when more than three tags arrive at once.
+This stops unless everything is committed and pushed to `main`, each version is higher than that
+game's last, and the formatting, linter and tests pass. They are checked once, however many games are
+named. Then it pushes a tag for each, made of the game's name and version, such as
+`clean-plate-v0.2.0`. If one cannot go, none does. Three is the most because GitHub starts nothing
+when more than three tags arrive at once.
 
-The tag makes GitHub build that game's Raspberry Pi package, play it on clean Debian Bookworm
+Each tag makes GitHub build that game's Raspberry Pi package, play it on clean Debian Bookworm
 and Trixie systems, open its icon on the desktop that the Pi uses and mash its keys to see
 that it does not freeze (`packaging/check/desktop.sh`), and publish it. The steps are in
 `.github/workflows/release.yml`.

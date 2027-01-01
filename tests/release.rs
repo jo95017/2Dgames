@@ -1,4 +1,4 @@
-//! The script that publishes a game, run in a small repository with a stand-in for GitHub
+//! The script that publishes games, run in a small repository with a stand-in for GitHub
 //! and for cargo.
 #![cfg(unix)]
 
@@ -9,29 +9,34 @@ use std::process::{Command, Output};
 
 const SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/packaging/release.sh");
 
-/// A folder with a repository in `work`, whose origin is `github`. Clean Plate v0.1.9 is out.
+/// What cargo is asked for, whether one game is released or three.
+const CHECKS: &str = "nextest --version\nfmt --check\nclippy --locked\nnextest run\n";
+
+/// A folder with a repository in `work`, whose origin is `github`. It has four games, of which
+/// only Clean Plate is out, at v0.1.9.
 struct Desk(PathBuf);
 
 impl Desk {
     fn new(name: &str) -> Self {
         let folder = std::env::temp_dir().join(format!("release-{name}-{}", std::process::id()));
         fs::create_dir_all(folder.join("bin")).unwrap();
-        fs::create_dir_all(folder.join("work/packaging/clean-plate")).unwrap();
+        fs::create_dir_all(folder.join("work/packaging")).unwrap();
         let desk = Self(folder);
 
         // Writes down what it was asked, and fails at what `broken` names.
         let cargo = desk.0.join("bin/cargo");
-        let script = "#!/bin/sh\necho \"$1\" >> ../asked\n[ \"$1\" != \"$(cat ../broken)\" ]\n";
+        let script =
+            "#!/bin/sh\necho \"$1 $2\" >> ../asked\n[ \"$1 $2\" != \"$(cat ../broken)\" ]\n";
         fs::write(&cargo, script).unwrap();
         fs::set_permissions(&cargo, fs::Permissions::from_mode(0o755)).unwrap();
         desk.break_check("nothing");
 
         fs::copy(SCRIPT, desk.work().join("packaging/release.sh")).unwrap();
-        fs::write(
-            desk.work().join("packaging/clean-plate/title"),
-            "Clean Plate\n",
-        )
-        .unwrap();
+        for game in ["clean-plate", "gem-drop", "moon-guard", "river-hop"] {
+            let folder = desk.work().join("packaging").join(game);
+            fs::create_dir(&folder).unwrap();
+            fs::write(folder.join("title"), game).unwrap();
+        }
         desk.git(&["init", "--quiet", "--bare", "../github"]);
         desk.git(&["init", "--quiet", "--initial-branch=main"]);
         desk.git(&["remote", "add", "origin", "../github"]);
@@ -119,7 +124,67 @@ fn a_pushed_and_passing_commit_is_released() {
     let line = format!("{}\trefs/tags/clean-plate-v0.1.10", head.trim());
     assert!(desk.published().contains(&line), "{}", desk.published());
     let asked = fs::read_to_string(desk.0.join("asked")).unwrap();
-    assert_eq!(asked, "fmt\nclippy\ntest\n");
+    assert_eq!(asked, CHECKS);
+}
+
+#[test]
+fn three_games_are_released_after_one_round_of_checks() {
+    let desk = Desk::new("three");
+    let words = [
+        "clean-plate",
+        "0.2.0",
+        "gem-drop",
+        "0.1.0",
+        "river-hop",
+        "1.0.0",
+    ];
+    let output = desk.release(&words);
+    assert!(output.status.success(), "{output:?}");
+
+    let published = desk.published();
+    for tag in ["clean-plate-v0.2.0", "gem-drop-v0.1.0", "river-hop-v1.0.0"] {
+        assert!(
+            published.contains(&format!("refs/tags/{tag}\n")),
+            "{published}"
+        );
+    }
+    let asked = fs::read_to_string(desk.0.join("asked")).unwrap();
+    assert_eq!(asked, CHECKS);
+}
+
+#[test]
+fn one_wrong_game_stops_them_all() {
+    let desk = Desk::new("several");
+    desk.refuses(
+        &["gem-drop", "0.1.0", "river-hop"],
+        "give a game and a version",
+    );
+    desk.refuses(
+        &["gem-drop", "0.1.0", "soup-bowl", "0.1.0"],
+        "no game called soup-bowl",
+    );
+    desk.refuses(
+        &["gem-drop", "0.1.0", "clean-plate", "0.1.9"],
+        "already out",
+    );
+    desk.refuses(
+        &["gem-drop", "0.1.0", "gem-drop", "0.2.0"],
+        "gem-drop is named twice",
+    );
+    desk.refuses(
+        &[
+            "clean-plate",
+            "0.2.0",
+            "gem-drop",
+            "0.1.0",
+            "moon-guard",
+            "0.1.0",
+            "river-hop",
+            "0.1.0",
+        ],
+        "at most three",
+    );
+    assert!(!desk.0.join("asked").exists(), "checks ran for nothing");
 }
 
 #[test]
@@ -159,9 +224,10 @@ fn work_that_is_not_committed_and_pushed_is_refused() {
 fn a_failing_check_or_push_is_refused() {
     let desk = Desk::new("checks");
     for (check, reason) in [
-        ("fmt", "formatting"),
-        ("clippy", "linter"),
-        ("test", "a test failed"),
+        ("nextest --version", "cargo-nextest is missing"),
+        ("fmt --check", "formatting"),
+        ("clippy --locked", "linter"),
+        ("nextest run", "a test failed"),
     ] {
         desk.break_check(check);
         desk.refuses(&["clean-plate", "0.2.0"], reason);
@@ -173,4 +239,18 @@ fn a_failing_check_or_push_is_refused() {
     fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
     fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
     desk.refuses(&["clean-plate", "0.2.0"], "could not be pushed");
+
+    // GitHub turns down only the second game, and the first must not go out alone.
+    fs::write(&hook, "#!/bin/sh\n").unwrap();
+    let update = desk.0.join("github/hooks/update");
+    fs::write(
+        &update,
+        "#!/bin/sh\ncase \"$1\" in *gem-drop*) exit 1 ;; esac\n",
+    )
+    .unwrap();
+    fs::set_permissions(&update, fs::Permissions::from_mode(0o755)).unwrap();
+    desk.refuses(
+        &["clean-plate", "0.2.0", "gem-drop", "0.1.0"],
+        "could not be pushed",
+    );
 }

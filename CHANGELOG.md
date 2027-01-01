@@ -129,3 +129,5 @@
 - Picnic Chess: chess against a hungry barbarian chief or a friend, with six lessons. Whoever is taken
   goes to the picnic.
 - Fairy Lights, Tea Tray Derby, Snail Trail and Picnic Chess 0.1.0 are released.
+- `packaging/release.sh` can release up to three games after one round of checks, and runs the tests
+  with cargo-nextest.
