@@ -9,6 +9,7 @@ pub mod clean_plate_view;
 pub mod creature_detective;
 pub mod creature_detective_view;
 pub mod fairy_lights;
+pub mod fairy_lights_view;
 pub mod gem_drop;
 pub mod gem_drop_view;
 pub mod legion_bridge;
