@@ -1,7 +1,7 @@
 //! What the player asked for in Snail Trail.
 //!
-//! The figures here are the promises. What a list draws is worked out a second time here, from
-//! the rules alone.
+//! The figures here are the promises. What a programme draws is worked out a second time here,
+//! from the rules alone.
 
 use std::collections::HashSet;
 
@@ -22,7 +22,7 @@ fn ready(level: u8, seed: u64, number: usize) -> World {
     world
 }
 
-/// Waits until the list may be written, or the game is over.
+/// Waits until the programme may be written, or the game is over.
 fn wait(world: &mut World) {
     for _ in 0..60 * 300 {
         if world.phase == Phase::Writing || world.is_finished() {
@@ -30,39 +30,45 @@ fn wait(world: &mut World) {
         }
         world.step(&Input::default(), DT);
     }
-    panic!("the list could never be written: {:?}", world.phase);
+    panic!("the programme could never be written: {:?}", world.phase);
 }
 
 fn edit(world: &mut World, edit: Edit) {
     world.step(&Input { edit: Some(edit) }, DT);
 }
 
-/// Writes an order as a person would: the order, and then its number.
-fn write(world: &mut World, order: Order) {
-    match order {
-        Order::Forward(long) => {
-            edit(world, Edit::Forward);
-            edit(world, Edit::Length(long));
-        }
-        Order::Left(angle) => {
-            edit(world, Edit::Left);
-            edit(world, Edit::Angle(angle));
-        }
-        Order::Right(angle) => {
-            edit(world, Edit::Right);
-            edit(world, Edit::Angle(angle));
-        }
-        Order::Repeat(times) => edit(world, Edit::Loop(times)),
-        // It came with its Repeat.
-        Order::End => edit(world, Edit::Move(1)),
+fn type_in(world: &mut World, code: &str) {
+    for key in code.chars() {
+        edit(world, Edit::Type(key));
     }
 }
 
-fn write_all(world: &mut World, list: &[Order]) {
+/// Orders as a person would type them.
+fn code(list: &[Order]) -> String {
+    let turn = |letter: char, angle: u16| match angle {
+        90 => letter.to_string(),
+        _ => format!("{letter}{angle}"),
+    };
+    list.iter()
+        .map(|&order| match order {
+            Order::Forward(long) => format!("F{long}"),
+            Order::Left(angle) => turn('L', angle),
+            Order::Right(angle) => turn('R', angle),
+            Order::Repeat(times) => format!("{times}("),
+            Order::End => ")".to_owned(),
+        })
+        .collect()
+}
+
+/// Rubs out whatever is there and types a programme.
+fn write(world: &mut World, code: &str) {
     edit(world, Edit::Clear);
-    for &order in list {
-        write(world, order);
-    }
+    type_in(world, code);
+    assert_eq!(world.code, code);
+}
+
+fn write_all(world: &mut World, list: &[Order]) {
+    write(world, &code(list));
 }
 
 /// The list without its Repeats.
@@ -116,6 +122,12 @@ fn from_line(p: Point, ((ax, ay), (bx, by)): Line) -> f64 {
     let (dx, dy) = (bx - ax, by - ay);
     let along = (((p.0 - ax) * dx + (p.1 - ay) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
     (p.0 - ax - dx * along).hypot(p.1 - ay - dy * along)
+}
+
+fn trail(world: &World) -> Vec<Line> {
+    let point = |at: macroquad::math::Vec2| (f64::from(at.x), f64::from(at.y));
+    let lines = world.trail();
+    lines.iter().map(|&(a, b)| (point(a), point(b))).collect()
 }
 
 /// Whether every part of some lines is on others.
@@ -185,7 +197,7 @@ fn pieces(lines: &[Line]) -> usize {
     pieces.len()
 }
 
-/// Sends the snail off, and waits until it is right, or it is time to mend the list.
+/// Presses play, and waits until the trail is right, or it is time to mend the programme.
 fn go(world: &mut World) -> Vec<Event> {
     if world.phase == Phase::Writing {
         edit(world, Edit::Go);
@@ -206,8 +218,8 @@ fn points(events: &[Event]) -> Option<u32> {
     })
 }
 
-/// A list that is allowed at every skill and draws no picture.
-const WRONG: [Order; 1] = [Order::Forward(9)];
+/// A programme that is allowed at every skill and draws no picture.
+const WRONG: &str = "F9";
 
 // --- pictures -------------------------------------------------------------------------
 
@@ -222,9 +234,6 @@ fn every_picture_can_be_drawn_with_the_orders_and_spaces_given() {
                 assert!(answer.len() <= world.spaces(), "{name}");
                 assert!(draws_it(&world, &answer), "{name}");
                 write_all(&mut world, &answer);
-                if world.phase == Phase::Writing {
-                    assert_eq!(world.list, answer, "{name}");
-                }
                 assert!(points(&go(&mut world)).is_some(), "{name}");
             }
         }
@@ -258,56 +267,201 @@ fn ten_different_pictures_make_a_game() {
     }
 }
 
-// --- orders ---------------------------------------------------------------------------
+// --- the language ---------------------------------------------------------------------
+
+/// What the snail draws at a skill when a programme is played. None if it will not set off.
+fn played(level: u8, code: &str) -> Option<Vec<Line>> {
+    // A picture with room in its list for all of the programmes tried here.
+    let mut world = (1..=40)
+        .flat_map(|seed| (1..=PICTURES).map(move |number| (seed, number)))
+        .map(|(seed, number)| ready(level, seed, number))
+        .find(|world| world.spaces() >= 7)
+        .expect("no picture has seven spaces");
+    // From the middle, so that nothing tried here leaves the paving.
+    world.picture.start = macroquad::math::vec2(7.0, 5.0);
+    write(&mut world, code);
+    edit(&mut world, Edit::Go);
+    if world.phase != Phase::Drawing {
+        return None;
+    }
+    while world.phase == Phase::Drawing {
+        world.step(&Input::default(), DT);
+    }
+    Some(trail(&world))
+}
+
+fn same(one: &[Line], two: &[Line]) -> bool {
+    covered(one, two) && covered(two, one)
+}
+
+const MIDDLE: Point = (7.0, 5.0);
 
 #[test]
-fn each_skill_has_its_own_turns_and_repeats() {
-    let tries: [(u16, [bool; 5]); 5] = [
-        (90, [true; 5]),
-        (45, [false, true, true, true, true]),
-        (30, [false, false, true, true, true]),
-        (120, [false, false, true, true, true]),
-        (72, [false, false, false, false, true]),
+fn letters_and_numbers_are_steps_and_turns() {
+    use Order::{Forward, Left, Right};
+    let programmes: [(&str, &[Order]); 5] = [
+        (
+            "F4RF2RF3",
+            &[Forward(4), Right(90), Forward(2), Right(90), Forward(3)],
+        ),
+        ("F4LF2", &[Forward(4), Left(90), Forward(2)]),
+        // R and L alone are 90 degrees, and F alone is one step.
+        ("F4R90F2", &[Forward(4), Right(90), Forward(2)]),
+        ("FRFF", &[Forward(1), Right(90), Forward(2)]),
+        ("RRF3", &[Right(180), Forward(3)]),
     ];
-    for level in SKILLS {
-        let mut world = ready(level, 1, 1);
-        for (angle, allowed) in tries {
-            edit(&mut world, Edit::Clear);
-            write(&mut world, Order::Right(angle));
-            let written = world.list == [Order::Right(angle)];
-            assert_eq!(
-                written,
-                allowed[usize::from(level) - 1],
-                "skill {level}, {angle}"
-            );
+    for level in 1..=3 {
+        for (code, list) in programmes {
+            let lines = played(level, code).unwrap_or_else(|| panic!("{code} was refused"));
+            assert!(same(&lines, &drawn(list, MIDDLE, 0.0)), "{code}");
         }
-        edit(&mut world, Edit::Clear);
-        edit(&mut world, Edit::Loop(3));
-        assert_eq!(world.list.is_empty(), level < 4, "skill {level}");
-        edit(&mut world, Edit::Loop(2));
-        let nested = [Order::Repeat(3), Order::Repeat(2), Order::End, Order::End];
-        assert_eq!(world.list == nested, level == 5, "skill {level}");
+    }
+    let lines = played(3, "R30F4L45F2").unwrap();
+    let list = [Right(30), Forward(4), Left(45), Forward(2)];
+    assert!(same(&lines, &drawn(&list, MIDDLE, 0.0)));
+}
+
+/// The player's own example.
+#[test]
+fn f5rf2rf3_is_a_programme() {
+    for level in 1..=3 {
+        let mut world = (1..=40)
+            .map(|seed| ready(level, seed, 9))
+            .find(|world| world.spaces() >= 5)
+            .unwrap();
+        world.picture.start = macroquad::math::vec2(7.0, 7.0);
+        type_in(&mut world, "F5RF2RF3");
+        edit(&mut world, Edit::Go);
+        while world.phase == Phase::Drawing {
+            world.step(&Input::default(), DT);
+        }
+        let wanted = [
+            ((7.0, 7.0), (7.0, 2.0)),
+            ((7.0, 2.0), (9.0, 2.0)),
+            ((9.0, 2.0), (9.0, 5.0)),
+        ];
+        assert!(same(&trail(&world), &wanted), "skill {level}");
     }
 }
 
 #[test]
-fn the_dial_shows_the_turn_that_will_be_written() {
-    for level in SKILLS {
-        let mut world = ready(level, 1, 1);
-        for &angle in &[90, 45, 120, 72] {
-            edit(&mut world, Edit::Clear);
-            edit(&mut world, Edit::Angle(angle));
-            let shown = world.angle;
-            edit(&mut world, Edit::Left);
-            assert_eq!(world.list, [Order::Left(shown)], "skill {level}");
-        }
+fn a_number_and_brackets_do_something_again() {
+    let square = drawn(
+        &[Order::Forward(3), Order::Right(90)].repeat(4),
+        MIDDLE,
+        0.0,
+    );
+    for level in 4..=5 {
+        assert!(same(&played(level, "4(F3R)").unwrap(), &square), "{level}");
     }
+    // The turn and the number of times stand next to each other.
+    let turned = [
+        &[Order::Right(45)][..],
+        &[Order::Forward(3), Order::Right(90)].repeat(4),
+    ]
+    .concat();
+    let turned = drawn(&turned, MIDDLE, 0.0);
+    assert!(same(&played(5, "R454(F3R)").unwrap(), &turned));
+
+    let mut nested = Vec::new();
+    for _ in 0..4 {
+        nested.extend([Order::Forward(2), Order::Right(90)].repeat(4));
+        nested.push(Order::Right(90));
+    }
+    let nested = drawn(&nested, MIDDLE, 0.0);
+    assert!(same(&played(5, "4(4(F2R)R)").unwrap(), &nested));
+    assert_eq!(played(4, "4(4(F2R)R)"), None, "nested at skill 4");
+}
+
+#[test]
+fn each_skill_has_its_own_turns_and_brackets() {
+    let tries: [(&str, [bool; 5]); 5] = [
+        ("FR90F", [true; 5]),
+        ("FR45F", [false, true, true, true, true]),
+        ("FR30F", [false, false, true, true, true]),
+        ("FL120F", [false, false, true, true, true]),
+        ("FL72F", [false, false, false, false, true]),
+    ];
+    for level in SKILLS {
+        for (code, allowed) in tries {
+            let allowed = allowed[usize::from(level) - 1];
+            assert_eq!(
+                played(level, code).is_some(),
+                allowed,
+                "skill {level}, {code}"
+            );
+        }
+        let mut world = ready(level, 1, 1);
+        edit(&mut world, Edit::Type('('));
+        assert_eq!(world.code.is_empty(), level < 4, "skill {level}: a bracket");
+    }
+}
+
+#[test]
+fn keys_that_mean_nothing_do_nothing() {
+    for level in SKILLS {
+        let mut world = ready(level, 1, 2);
+        type_in(&mut world, "F2XZ+é R!\n");
+        assert_eq!(world.code, "F2R", "skill {level}");
+    }
+}
+
+#[test]
+fn a_programme_that_makes_no_sense_is_marked_and_costs_no_try() {
+    let faults: [(u8, &str, usize); 8] = [
+        (1, "FR45", 1),
+        (1, "F12", 0),
+        (1, "F0", 0),
+        (2, "5F", 0),
+        (4, "F4(F2R", 1),
+        (4, "F2)", 2),
+        (4, "1(F2)", 0),
+        (4, "(F2)", 0),
+    ];
+    for (level, code, at) in faults {
+        let mut world = ready(level, 12, 2);
+        write(&mut world, code);
+        world.take_events();
+        for _ in 0..10 {
+            edit(&mut world, Edit::Go);
+            assert_eq!(world.phase, Phase::Writing, "{code}");
+        }
+        let fault = world.fault.clone().expect("nothing is marked");
+        assert_eq!(fault.at.start, at, "{code}");
+        assert!(fault.at.end > at && fault.at.end <= code.len(), "{code}");
+        assert_eq!((world.failures, world.lettuces), (0, 3), "{code}");
+        assert_eq!(world.code, code, "the programme has gone");
+        // Mending it takes the mark away.
+        edit(&mut world, Edit::Rub);
+        assert!(world.fault.is_none(), "{code}");
+    }
+}
+
+#[test]
+fn a_programme_can_be_mended_anywhere() {
+    let mut world = ready(1, 1, 5);
+    type_in(&mut world, "F5RF2");
+    edit(&mut world, Edit::Rub);
+    assert_eq!(world.code, "F5RF");
+    edit(&mut world, Edit::Pick(2));
+    edit(&mut world, Edit::Rub);
+    edit(&mut world, Edit::Type('3'));
+    assert_eq!(world.code, "F3RF");
+    edit(&mut world, Edit::Move(1));
+    edit(&mut world, Edit::Move(1));
+    edit(&mut world, Edit::Type('7'));
+    assert_eq!(world.code, "F3RF7");
+    edit(&mut world, Edit::Move(-5));
+    edit(&mut world, Edit::Type('L'));
+    assert_eq!(world.code, "LF3RF7");
+    edit(&mut world, Edit::Clear);
+    assert_eq!((world.code.as_str(), world.cursor), ("", 0));
 }
 
 // --- drawing --------------------------------------------------------------------------
 
 #[test]
-fn the_snail_does_exactly_what_the_list_says() {
+fn the_snail_does_exactly_what_the_programme_says() {
     let lists: [&[Order]; 3] = [
         &[Order::Forward(2), Order::Right(90), Order::Forward(1)],
         &[
@@ -327,7 +481,6 @@ fn the_snail_does_exactly_what_the_list_says() {
                 continue;
             }
             write_all(&mut world, list);
-            assert_eq!(world.list, list);
             edit(&mut world, Edit::Go);
             while world.phase == Phase::Drawing {
                 world.step(&Input::default(), DT);
@@ -335,14 +488,7 @@ fn the_snail_does_exactly_what_the_list_says() {
             let start = world.picture.start;
             let start = (f64::from(start.x), f64::from(start.y));
             let wanted = drawn(list, start, f64::from(world.picture.facing));
-            let trail: Vec<Line> = world
-                .trail()
-                .iter()
-                .map(|&(a, b)| {
-                    let point = |p: macroquad::math::Vec2| (f64::from(p.x), f64::from(p.y));
-                    (point(a), point(b))
-                })
-                .collect();
+            let trail = trail(&world);
             assert!(
                 covered(&trail, &wanted) && covered(&wanted, &trail),
                 "{list:?}"
@@ -373,7 +519,7 @@ fn the_order_being_done_is_known_all_the_way() {
 
 /// Each way round a square, and with a line gone over twice.
 #[test]
-fn any_list_that_draws_the_picture_will_do() {
+fn any_programme_that_draws_the_picture_will_do() {
     let mut found = false;
     for seed in 1..=40 {
         for number in 1..=PICTURES {
@@ -408,7 +554,6 @@ fn any_list_that_draws_the_picture_will_do() {
                 }
                 let mut world = start.clone();
                 write_all(&mut world, &list);
-                assert_eq!(world.list, list);
                 assert!(points(&go(&mut world)).is_some(), "right: {right}");
             }
         }
@@ -446,10 +591,10 @@ fn part_of_a_picture_or_more_than_it_is_not_right() {
 // --- going wrong ----------------------------------------------------------------------
 
 #[test]
-fn the_list_and_the_trail_stay_after_a_wrong_try() {
-    for level in 2..=5 {
+fn the_programme_and_the_trail_stay_after_a_wrong_try() {
+    for level in SKILLS {
         let mut world = ready(level, 5, 3);
-        write_all(&mut world, &WRONG);
+        write(&mut world, WRONG);
         let events = go(&mut world);
         assert!(
             events
@@ -457,7 +602,7 @@ fn the_list_and_the_trail_stay_after_a_wrong_try() {
                 .any(|event| matches!(event, Event::WentWrong { .. }))
         );
         assert_eq!(world.phase, Phase::Writing, "skill {level}");
-        assert_eq!(world.list, WRONG);
+        assert_eq!(world.code, WRONG);
         assert!(
             !world.trail().is_empty(),
             "skill {level}: the trail has gone"
@@ -500,7 +645,7 @@ fn tries_are_unlimited_at_skill_1_and_six_after_that() {
     for level in SKILLS {
         let mut world = ready(level, 7, 2);
         let name = world.picture.name;
-        write_all(&mut world, &WRONG);
+        write(&mut world, WRONG);
         for tried in 1..=5 {
             go(&mut world);
             assert_eq!((world.picture.name, world.lettuces), (name, 3), "{tried}");
@@ -512,7 +657,7 @@ fn tries_are_unlimited_at_skill_1_and_six_after_that() {
         } else {
             assert_ne!(world.picture.name, name, "skill {level}: the same picture");
             assert_eq!((world.lettuces, world.number), (2, 2), "skill {level}");
-            assert!(world.list.is_empty());
+            assert!(world.code.is_empty());
         }
     }
 }
@@ -522,8 +667,8 @@ fn the_game_ends_when_no_lettuce_is_left() {
     for level in 2..=5 {
         let mut world = ready(level, 8, 1);
         for _ in 0..3 * 6 {
-            if world.list.is_empty() {
-                write_all(&mut world, &WRONG);
+            if world.code.is_empty() {
+                write(&mut world, WRONG);
             }
             go(&mut world);
             wait(&mut world);
@@ -537,24 +682,24 @@ fn the_game_ends_when_no_lettuce_is_left() {
 }
 
 #[test]
-fn at_skill_1_the_snail_draws_each_order_as_it_is_written() {
-    for number in 1..=PICTURES {
-        let mut world = ready(1, 9, number);
-        edit(&mut world, Edit::Forward);
-        for _ in 0..60 * 3 {
-            world.step(&Input::default(), DT);
+fn nothing_is_drawn_until_play_is_pressed() {
+    for level in SKILLS {
+        for number in 1..=PICTURES {
+            let mut world = ready(level, 9, number);
+            let start = world.snail();
+            let answer = code(world.answer());
+            for key in answer.chars() {
+                edit(&mut world, Edit::Type(key));
+                for _ in 0..30 {
+                    world.step(&Input::default(), DT);
+                }
+                assert!(world.trail().is_empty(), "skill {level}: {}", world.code);
+                assert_eq!(world.snail(), start, "skill {level}");
+                assert_eq!(world.phase, Phase::Writing, "skill {level}");
+            }
+            assert!(points(&go(&mut world)).is_some(), "skill {level}");
         }
-        assert!(!world.trail().is_empty(), "nothing was drawn");
-        edit(&mut world, Edit::Rub);
-        world.step(&Input::default(), DT);
-        assert!(world.trail().is_empty(), "the trail was not rubbed out");
     }
-    let mut later = ready(2, 9, 1);
-    edit(&mut later, Edit::Forward);
-    for _ in 0..60 * 3 {
-        later.step(&Input::default(), DT);
-    }
-    assert!(later.trail().is_empty(), "skill 2 draws before GO");
 }
 
 #[test]
@@ -571,11 +716,11 @@ fn there_is_no_clock() {
 // --- points ---------------------------------------------------------------------------
 
 #[test]
-fn fewer_tries_and_a_shorter_list_are_worth_more() {
-    for level in 2..=5 {
+fn fewer_tries_and_a_shorter_programme_are_worth_more() {
+    for level in SKILLS {
         let earned = |failures: usize, padded: bool| {
             let mut world = ready(level, 11, 2);
-            write_all(&mut world, &WRONG);
+            write(&mut world, WRONG);
             for _ in 0..failures {
                 go(&mut world);
             }
@@ -590,6 +735,25 @@ fn fewer_tries_and_a_shorter_list_are_worth_more() {
         assert!(best > earned(1, false), "skill {level}: tries");
         assert!(best > earned(0, true), "skill {level}: length");
         assert!(earned(5, true) > 0);
+    }
+}
+
+/// Only letters and brackets count.
+#[test]
+fn numbers_cost_nothing() {
+    for level in SKILLS {
+        let earned = |plain: bool| {
+            let mut world = ready(level, 11, 2);
+            let code = code(world.answer());
+            let code = if plain {
+                code
+            } else {
+                code.replace("RF", "R90F").replace("LF", "L90F")
+            };
+            write(&mut world, &code);
+            points(&go(&mut world)).unwrap()
+        };
+        assert_eq!(earned(true), earned(false), "skill {level}");
     }
 }
 
@@ -631,14 +795,14 @@ fn a_slow_and_clumsy_player_wins_at_skill_1() {
 fn doing_nothing_or_pressing_one_key_never_wins_and_never_scores() {
     for level in SKILLS {
         let edits = [
-            Edit::Forward,
-            Edit::Left,
-            Edit::Right,
-            Edit::Loop(4),
+            Edit::Type('F'),
+            Edit::Type('L'),
+            Edit::Type('R'),
+            Edit::Type('('),
+            Edit::Type('5'),
             Edit::Go,
             Edit::Rub,
-            Edit::Nudge(1),
-            Edit::Digit(5),
+            Edit::Clear,
         ];
         for press in edits.map(Some).into_iter().chain([None]) {
             for seed in 1..=4 {
