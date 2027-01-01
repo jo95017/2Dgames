@@ -156,14 +156,17 @@ fn a_file_in_the_way_of_the_games_folder_stops_it_before_installing() {
     assert_eq!(pi.note("Desktop/games"), "mine");
 }
 
-/// A half-copied game must not look finished to the installer, which goes by its version.
+/// An update that fails partway must leave the old game working, and a half-copied game must
+/// not look finished to the installer, which goes by its version.
 #[test]
-fn a_package_records_its_version_last() {
+fn a_package_replaces_the_old_game_only_when_the_new_one_is_complete() {
     let script = fs::read_to_string(Path::new(ROOT).join("packaging/install.sh")).unwrap();
     let steps = script.split("install_for_everyone() {").nth(1).unwrap();
     let steps = steps.split("\n}").next().unwrap();
-    assert!(steps.trim_end().ends_with("\"$home/VERSION\""), "{steps}");
-    assert_eq!(steps.matches("$DIR/VERSION").count(), 1, "{steps}");
+    let (before, after) = steps.split_once("rm -rf \"$home\" &&").unwrap();
+    assert!(before.contains("\"$DIR/VERSION\""), "{steps}");
+    assert!(!before.contains("\"$home/"), "{steps}");
+    assert_eq!(after.trim(), "$as_admin mv \"$home.new\" \"$home\"");
 }
 
 #[test]
