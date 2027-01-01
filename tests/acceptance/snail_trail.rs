@@ -394,7 +394,15 @@ fn any_list_that_draws_the_picture_will_do() {
                         Order::Left(angle)
                     }
                 };
-                let mut list = vec![turn(45)];
+                // The snail starts at a side corner, and the shape is on one side of it only.
+                let inward = start.answer()[0];
+                let first = match (inward, right) {
+                    (Order::Right(_), true) => Order::Right(45),
+                    (Order::Right(_), false) => Order::Right(135),
+                    (_, true) => Order::Left(135),
+                    (_, false) => Order::Left(45),
+                };
+                let mut list = vec![first];
                 for _ in 0..4 {
                     list.extend([Order::Forward(side), turn(90)]);
                 }
