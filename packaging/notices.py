@@ -1,6 +1,7 @@
-"""Writes the licences of the libraries inside a Raspberry Pi package.
+"""Writes the licences of the libraries inside a package, which is for the Raspberry Pi
+unless another of Rust's targets is named.
 
-    python3 packaging/notices.py > LIBRARIES.txt
+    python3 packaging/notices.py [TARGET] > LIBRARIES.txt
 
 It stops if a library brings no licence of its own and packaging/notices/ has none for it.
 """
@@ -12,7 +13,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-TARGET = "aarch64-unknown-linux-gnu"
+RASPBERRY_PI = "aarch64-unknown-linux-gnu"
 LICENCE = re.compile(r"(licen[cs]e|copying|copyright|notice|unlicense)", re.IGNORECASE)
 
 # Libraries that publish no licence text anywhere, only the licence's name.
@@ -51,13 +52,16 @@ def linked(metadata):
 def licence_files(package):
     folder = Path(package["manifest_path"]).parent
     own = sorted(f for f in folder.iterdir() if f.is_file() and LICENCE.match(f.name))
-    ours = HERE / "notices" / f"{package['name']}.txt"
-    return own or ([ours] if ours.is_file() else [])
+    # Ours are named after one library, or after the repository that several share.
+    names = [package["name"], (package["repository"] or "").rstrip("/").rpartition("/")[2]]
+    ours = [HERE / "notices" / f"{name}.txt" for name in names if name]
+    return own or [file for file in ours if file.is_file()][:1]
 
 
 def main():
+    target = sys.argv[1] if len(sys.argv) > 1 else RASPBERRY_PI
     command = ["cargo", "metadata", "--format-version", "1", "--locked"]
-    command += ["--filter-platform", TARGET, "--manifest-path", str(HERE.parent / "Cargo.toml")]
+    command += ["--filter-platform", target, "--manifest-path", str(HERE.parent / "Cargo.toml")]
     metadata = json.loads(subprocess.run(command, check=True, stdout=subprocess.PIPE).stdout)
 
     parts, printed, missing = [HEADING], {}, []
