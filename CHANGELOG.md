@@ -90,18 +90,17 @@
 - River Hop: hop twenty-five kittens home across five busy farms and a river.
 - Robot Orders: write a list of orders that takes a robot to its charger, through ten rooms.
 - Tile Palace: slide the tiles to mend six of a vain queen's pictures, which then come to life.
-  Not released yet.
 - Pictures made with `--capture` on a Mac no longer bring their window to the front.
 - Moon Cheese: a mouse in a rocket drifts through eight worlds of cheese, breaking up the lumps
-  and scooping up the crumbs. Not released yet.
+  and scooping up the crumbs.
 - Creature Detective: find the secret animal from 155 by asking questions, or let the detective
-  find yours. Not released yet.
+  find yours.
 - Pictures made with `--capture` on a Mac no longer show a window at all.
 - Creature Detective asks for the player's first name, and calls them Detective Mia, say.
 - Museum Night I, II and III: gather the bones of 24 dinosaurs in 24 halls, across three games
-  with the same rules and different looks. Not released yet.
+  with the same rules and different looks.
 - The Stamp Mystery: work out which of 193 countries each letter is for, from clues, flags and
-  maps, and collect their stamps in an album. Not released yet.
+  maps, and collect their stamps in an album.
 - Playground Tag and Creature Detective have Quit in their title menus, as the other games do.
 - The Stamp Mystery: a double press on the world map no longer costs an ink pad, and a country's page
   stays until its button shows. Damaged albums lose fewer stamps.
@@ -119,3 +118,6 @@
 - River Hop and Legion Bridge draw their busiest scenes with less, to stay quick on a Raspberry Pi.
 - Legion Bridge: a bridge that has to start again gives back the points for its stones, so losing
   lunches on purpose no longer scores more. The raid that ends the game takes none.
+- Tile Palace, Moon Cheese, Creature Detective, Museum Night I, II and III and The Stamp Mystery are
+  released. Playground Tag 0.1.2, and 0.1.1 of Tile Palace, Moon Cheese, Creature Detective, Castle
+  Cannon, Legion Bridge and River Hop, have the corrections above.

@@ -18,13 +18,13 @@ Pi 5. They are native programs, not browser games.
 | **Legion Bridge**: answer sums to build six Roman bridges before the barbarians pinch the lunch | Released |
 | **River Hop**: hop kittens home across a busy farm and a river | Released |
 | **Robot Orders**: write a list of orders, press go, and see if the robot gets to its charger | Released |
-| **Tile Palace**: slide the tiles to mend a vain queen's broken pictures, and see them come to life | Built, not released |
-| **Moon Cheese**: drift among huge lumps of cheese, break them up and scoop the crumbs | Built, not released |
-| **Creature Detective**: work out the secret animal from 155 by asking good questions | Built, not released |
-| **Museum Night I**: a night watchman gathers the bones of eight dinosaurs before opening time | Built, not released |
-| **Museum Night II**: a sleepover in a doll's house museum, with eight more halls and dinosaurs | Built, not released |
-| **Museum Night III**: everything is awake, in the last eight halls and with the last eight dinosaurs | Built, not released |
-| **The Stamp Mystery**: work out which of 193 countries a letter is for, and fill a stamp album | Built, not released |
+| **Tile Palace**: slide the tiles to mend a vain queen's broken pictures, and see them come to life | Released |
+| **Moon Cheese**: drift among huge lumps of cheese, break them up and scoop the crumbs | Released |
+| **Creature Detective**: work out the secret animal from 155 by asking good questions | Released |
+| **Museum Night I**: a night watchman gathers the bones of eight dinosaurs before opening time | Released |
+| **Museum Night II**: a sleepover in a doll's house museum, with eight more halls and dinosaurs | Released |
+| **Museum Night III**: everything is awake, in the last eight halls and with the last eight dinosaurs | Released |
+| **The Stamp Mystery**: work out which of 193 countries a letter is for, and fill a stamp album | Released |
 
 The design briefs are in `docs/private/plans/`, which is kept locally and not published here.
 
