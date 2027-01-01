@@ -3,8 +3,8 @@
 # each game. Without names it takes every game.
 #   packaging/mac.sh VERSION [GAME]...
 #
-# The apps are signed "ad hoc", which only says that they are whole. Before anyone else can open
-# them without a warning, they have to be signed with a Developer ID and notarised by Apple.
+# The apps are signed "ad hoc", which only says that they are whole. packaging/mac-sign.sh makes
+# them open without a warning on other people's Macs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
