@@ -24,6 +24,7 @@ pub mod museum_night_2_view;
 pub mod museum_night_3_view;
 pub mod petrel_view;
 pub mod picnic_chess;
+pub mod picnic_chess_view;
 pub mod playground_tag;
 pub mod playground_tag_view;
 pub mod river_hop;
