@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use macroquad::math::Vec2;
+use macroquad::math::{Rect, Vec2};
 
 use super::audio::Audio;
 use super::finish;
@@ -42,6 +42,8 @@ pub trait Act: Sized {
     const MOUSE: bool = false;
     /// Whether letters are part of play. Then only Escape pauses, and M does not mute.
     const TYPING: bool = false;
+    /// A button during play that turns the sound off and on, for a game where M is a letter.
+    const SPEAKER: Option<Rect> = None;
 
     /// Shapes cut once, and whatever is remembered between games.
     type Props;
@@ -325,7 +327,12 @@ impl<A: Act> Shell<A> {
                 ..
             }
         );
-        if keys.mute && !letters_play && !signing && !matches!(self.screen, Screen::Extra { .. }) {
+        let by_key =
+            keys.mute && !letters_play && !signing && !matches!(self.screen, Screen::Extra { .. });
+        let by_button = keys.click
+            && matches!(self.screen, Screen::Play | Screen::Pause { .. })
+            && A::SPEAKER.is_some_and(|place| place.contains(keys.pointer));
+        if by_key || by_button {
             self.muted = !self.muted;
             self.audio.set_muted(self.muted);
         }
@@ -586,6 +593,10 @@ impl<A: Act> run::Show for Shell<A> {
         match &self.screen {
             Screen::Play | Screen::Pause { .. } => {
                 self.act.draw_front(ink, &self.letters, &self.props);
+                if let Some(place) = A::SPEAKER {
+                    let over = place.contains(self.pointer);
+                    self.sheets().speaker(ink, place, self.muted, over);
+                }
                 if let Screen::Pause { item } = self.screen {
                     self.sheets().pause(ink, item);
                 }
@@ -628,6 +639,12 @@ mod tests {
             bright: WHITE,
         };
         const MODES: &'static [&'static str] = if MORE { &["LEARN", "TWO"] } else { &[] };
+        const TYPING: bool = MORE;
+        const SPEAKER: Option<Rect> = if MORE {
+            Some(Rect::new(10.0, 10.0, 20.0, 20.0))
+        } else {
+            None
+        };
         type Props = Option<usize>;
 
         fn props(_: bool) -> Option<usize> {
@@ -702,6 +719,7 @@ mod tests {
         full_screen: false,
         letter: None,
         digit: None,
+        text: [None; 4],
         pointer: Vec2::ZERO,
         click: false,
         button: false,
@@ -837,6 +855,24 @@ mod tests {
         assert_eq!(shell.showing(), "extra");
         shell.answer(&ESCAPE, 1);
         assert!(matches!(shell.screen, Screen::Title { item: 1 }));
+    }
+
+    #[test]
+    fn a_game_that_is_typed_is_muted_by_its_button_and_not_by_m() {
+        let mut shell = shell::<Game<true>>("play");
+        let click = |x: f32| Keys {
+            click: true,
+            pointer: Vec2::splat(x),
+            ..NONE
+        };
+        shell.answer(&Keys { mute: true, ..NONE }, 1);
+        assert!(!shell.muted);
+        shell.answer(&click(50.0), 1);
+        assert!(!shell.muted);
+        shell.answer(&click(20.0), 1);
+        assert!(shell.muted);
+        shell.answer(&click(20.0), 1);
+        assert!(!shell.muted);
     }
 
     #[test]

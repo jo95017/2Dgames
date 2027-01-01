@@ -217,6 +217,40 @@ pub fn start(ink: &mut Ink, picture: &Picture) {
     ink.circle(at, 5.0, SLATE);
 }
 
+/// Where the snail waits, so that he does not stand on the mark of the start or in the way of the
+/// picture: to one side of it, or behind it if the picture is on both sides.
+pub fn waiting_place(picture: &Picture) -> Vec2 {
+    /// In steps, from the start to the middle of his shell.
+    const ASIDE: f32 = 1.35;
+    const BEHIND: f32 = 2.2;
+    /// As much room as he needs.
+    const ENOUGH: f32 = 1.0;
+    let ahead = way(f32::from(picture.facing));
+    let room = |at: &Vec2| {
+        let near = |&(a, b): &Line| {
+            let along = (*at - a).dot(b - a) / (b - a).length_squared();
+            at.distance(a.lerp(b, along.clamp(0.0, 1.0)))
+        };
+        picture.lines.iter().map(near).fold(ENOUGH, f32::min)
+    };
+    let ends = || picture.lines.iter().flat_map(|&(a, b)| [a, b]);
+    let low = ends().fold(Vec2::MAX, Vec2::min);
+    let high = ends().fold(Vec2::MIN, Vec2::max);
+    let side = ahead.perp() * ASIDE;
+    let inwards = side.dot((low + high) / 2.0 - picture.start) > 0.0;
+    let outside = if inwards { -side } else { side };
+    // He may stand on the kerb, but not under the wall or the vegetable bed.
+    let edge = vec2(0.0, 0.6);
+    let clear = |at: &Vec2| at.distance(picture.start) > 0.95;
+    // The last of those with the most room is taken.
+    [-ahead * BEHIND, -outside, outside]
+        .map(|aside| (picture.start + aside).clamp(edge, FIELD - edge))
+        .into_iter()
+        .filter(clear)
+        .max_by(|a, b| room(a).total_cmp(&room(b)))
+        .unwrap_or(picture.start)
+}
+
 /// A dab at a joint, with so many sides.
 fn dab(ink: &mut Ink, at: Vec2, radius: f32, sides: usize, colour: Color) {
     let round: Vec<Vec2> = (0..sides)

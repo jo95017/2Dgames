@@ -53,6 +53,9 @@ pub struct Keys {
     pub letter: Option<u8>,
     /// A digit typed, from 0 to 9.
     pub digit: Option<u8>,
+    /// Everything typed since the last frame, in order, with letters as capitals. It is for a
+    /// game where the order matters, or that reads brackets.
+    pub text: [Option<char>; 4],
 
     /// The mouse's place in the picture, in canvas units.
     pub pointer: Vec2,
@@ -78,19 +81,40 @@ pub fn tapped(keys: &[KeyCode]) -> bool {
     keys.iter().any(|&key| is_key_pressed(key))
 }
 
+#[derive(Debug, Default, PartialEq)]
+struct Typed {
+    letter: Option<u8>,
+    digit: Option<u8>,
+    text: [Option<char>; 4],
+}
+
+/// Sorts out what was typed in one frame. The last letter and the last digit count.
+fn gather(typed: impl Iterator<Item = char>) -> Typed {
+    let mut found = Typed::default();
+    for (k, typed) in typed.filter(char::is_ascii_graphic).enumerate() {
+        let typed = typed.to_ascii_uppercase();
+        if typed.is_ascii_alphabetic() {
+            found.letter = Some(typed as u8);
+        } else if typed.is_ascii_digit() {
+            found.digit = Some(typed as u8 - b'0');
+        }
+        if let Some(place) = found.text.get_mut(k) {
+            *place = Some(typed);
+        }
+    }
+    found
+}
+
 pub fn read(pointer: Vec2) -> Keys {
     let axis = |plus: &[KeyCode], minus: &[KeyCode]| {
         f32::from(u8::from(held(plus))) - f32::from(u8::from(held(minus)))
     };
 
-    let (mut letter, mut digit) = (None, None);
-    while let Some(typed) = get_char_pressed() {
-        if typed.is_ascii_alphabetic() {
-            letter = Some(typed.to_ascii_uppercase() as u8);
-        } else if typed.is_ascii_digit() {
-            digit = Some(typed as u8 - b'0');
-        }
-    }
+    let Typed {
+        letter,
+        digit,
+        text,
+    } = gather(std::iter::from_fn(get_char_pressed));
 
     Keys {
         across: axis(&[KeyCode::Right, KeyCode::D], &[KeyCode::Left, KeyCode::A]),
@@ -118,8 +142,26 @@ pub fn read(pointer: Vec2) -> Keys {
         fresh: get_last_key_pressed().is_some(),
         letter,
         digit,
+        text,
         pointer,
         click: is_mouse_button_pressed(MouseButton::Left),
         button: is_mouse_button_down(MouseButton::Left),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_typed_in_one_frame_is_kept_in_order() {
+        let typed = gather("r4(\r ".chars());
+        assert_eq!(typed.text, [Some('R'), Some('4'), Some('('), None]);
+        assert_eq!((typed.letter, typed.digit), (Some(b'R'), Some(4)));
+        // More than there is room for does no harm, and the last ones still count.
+        let typed = gather("F5RF2".chars());
+        assert_eq!(typed.text, ['F', '5', 'R', 'F'].map(Some));
+        assert_eq!((typed.letter, typed.digit), (Some(b'F'), Some(2)));
+        assert_eq!(gather("".chars()), Typed::default());
     }
 }
