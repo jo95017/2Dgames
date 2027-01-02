@@ -135,10 +135,13 @@
   newer version, and keep the games' icons in a folder on the desktop called `games`.
 - A Mac package is ready to be released: every game as an app of its own, in one folder, from one
   Homebrew command. `packaging/release.sh mac 1.0.0` starts a release, and GitHub builds, checks, signs
-  and publishes it. None has been released yet.
+  and publishes it. 1.0.0 was released on 2 January.
 
 ## 2027-01-02
-Corrections from a review of the rules, the shared code and the scripts. None is released yet.
+The Mac package 1.0.0 is released, with all the corrections below. On the Raspberry Pi they wait for
+each game's next release.
+
+Corrections from a review of the rules, the shared code and the scripts:
 - Gem Drop: a swap asked for just before the board shuffles is forgotten. Holding the button on a
   falling gem swaps nothing, each level begins with the cursor on a gem, and a prism set off by
   another gem clears the commonest colour.
@@ -155,7 +158,7 @@ Corrections from a review of the rules, the shared code and the scripts. None is
 - An update that is cut short leaves the old game in place, and a Raspberry Pi package built by hand
   is never published.
 
-Corrections from the same review of the drawing code. None is released yet.
+Corrections from the same review of the drawing code:
 - Creature Detective: losing the last magnifying glass no longer shows CASE SOLVED for a moment, and
   only Enter ends a name.
 - Storm Petrel: holding B drops one bomb, however slowly the game runs.
@@ -175,3 +178,4 @@ Corrections from the same review of the drawing code. None is released yet.
   broken edge.
 - Clean Plate: the stars for a new plate can be seen.
 - Snail Trail: the dial is right for brackets far too deep to play.
+- Picnic Chess: the chief and the general have eyebrows only when they are cross.
