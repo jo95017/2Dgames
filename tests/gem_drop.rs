@@ -227,6 +227,24 @@ fn a_burst_clears_the_squares_around_it() {
     assert_eq!(cleared(&events), expected);
 }
 
+/// Only a prism that is swapped clears the colour it is swapped with.
+#[test]
+fn a_prism_set_off_by_another_gem_clears_the_commonest_colour() {
+    let mut board = Board::drawn(&STUCK);
+    // One ruby fewer and one topaz more, so that topaz is the commonest.
+    board.set(at(0, 0), Kind::Gem(Colour::Topaz));
+    board.set(at(3, 3), Kind::Burst(Colour::Ruby));
+    board.set(at(4, 3), Kind::Burst(Colour::Topaz));
+    board.set(at(3, 5), Kind::Prism);
+    let swap = Swap {
+        from: at(3, 3),
+        to: at(4, 3),
+    };
+    let (blast, _) = board.outcome(swap, 3);
+    let prism = (at(3, 5), Kind::Prism, Some(Colour::Topaz));
+    assert!(blast.fired.contains(&prism), "{:?}", blast.fired);
+}
+
 #[test]
 fn nothing_clears_a_key() {
     let mut board = Board::drawn(&READY);

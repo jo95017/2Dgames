@@ -187,7 +187,9 @@ impl Board {
             }
 
             let colour = match piece.kind {
-                Kind::Prism => struck.or_else(|| self.commonest()),
+                Kind::Prism => struck
+                    .filter(|_| seeds.contains(&cell))
+                    .or_else(|| self.commonest()),
                 _ => None,
             };
             blast.fired.push((cell, piece.kind, colour));
