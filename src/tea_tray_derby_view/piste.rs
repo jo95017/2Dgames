@@ -19,6 +19,8 @@ const ROW: f32 = 40.0;
 const BANDS: [f32; 3] = [BANK + 44.0, BANK + 230.0, BANK + 430.0];
 /// From one broad stripe of the course to the next.
 const STRIPE: f32 = 190.0;
+/// How far the broken edges of the ice go in and out.
+const JAG: f32 = 11.0;
 
 /// A long shape down the mountain, given its left and right edges at each row.
 fn strip(ink: &mut Ink, rows: &[(Vec2, Vec2)], colour: Color) {
@@ -117,6 +119,11 @@ fn stripes(
     }
 }
 
+/// The rows of a stretch of ice that lie between its broken edges.
+fn between(ice: &Ice) -> Vec<f32> {
+    rows(ice.from + ROW * 1.6, ice.to - ROW * 1.6).collect()
+}
+
 /// Ice from side to side, with a broken edge at each end and hard light across it.
 fn frozen(ink: &mut Ink, view: &View, course: &Course, mountain: &Mountain, ice: &Ice) {
     const TEETH: usize = 12;
@@ -125,12 +132,12 @@ fn frozen(ink: &mut Ink, view: &View, course: &Course, mountain: &Mountain, ice:
         let (left, right) = course.edges(along);
         (0..=TEETH)
             .map(|k| {
-                let jag = way * 11.0 * (k % 2) as f32;
+                let jag = way * JAG * (k % 2) as f32;
                 view.at(left + (right - left) * k as f32 / TEETH as f32, along + jag)
             })
             .collect()
     };
-    let inner: Vec<f32> = rows(ice.from + ROW * 0.6, ice.to - ROW * 1.6).collect();
+    let inner = between(ice);
     let mut body: Vec<(Vec2, Vec2)> = Vec::new();
     let (first, last) = (inner[0], inner[inner.len() - 1]);
     for &along in &inner {
@@ -235,5 +242,25 @@ pub fn pool(ink: &mut Ink, at: Vec2, size: f32) {
             .map(|k| at + Vec2::from_angle(k as f32 / 26.0 * TAU) * radii)
             .collect();
         ink.convex(&ring, colour);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The middle of the ice is painted last, so it must not reach them.
+    #[test]
+    fn both_broken_edges_of_the_ice_show_wherever_it_lies() {
+        for k in 0..40 {
+            let from = 500.0 + k as f32;
+            let ice = Ice {
+                from,
+                to: from + 340.0,
+            };
+            let rows = between(&ice);
+            assert!(rows[0] > ice.from + JAG, "{ice:?}: {rows:?}");
+            assert!(rows[rows.len() - 1] < ice.to - JAG, "{ice:?}: {rows:?}");
+        }
     }
 }
