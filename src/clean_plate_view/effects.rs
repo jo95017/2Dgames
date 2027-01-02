@@ -227,7 +227,7 @@ impl Effects {
                 self.popup(at - vec2(0.0, 40.0), format!("+{points}"), 24.0, SUN);
             }
             Event::PlateMended => {
-                self.spray(vec2(120.0, 330.0), 12, 260.0, |_| Look::Star);
+                self.spray(plate, 12, 260.0, |_| Look::Star);
             }
             Event::CakeHit { at } => self.spray(at, 6, 260.0, |i| {
                 Look::Cream(if i % 2 == 0 { WHITE } else { PINK })
@@ -414,4 +414,21 @@ pub fn puddle(ink: &mut Ink, at: Vec2, age: f32) {
         oval(20.0, 4.0, 5.0, 3.0, CREAM),
         oval(5.0, -12.0, 24.0, 4.0, ROSE),
     ]);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::clean_plate::LANE;
+
+    /// The gauges on either side are drawn over the effects.
+    #[test]
+    fn the_stars_for_a_new_plate_are_not_hidden_by_the_gauges() {
+        let mut effects = Effects::default();
+        effects.react(&Event::PlateMended, &World::new(1, 1), &[]);
+        assert!(!effects.bits.is_empty());
+        for bit in &effects.bits {
+            assert!((LANE.0..LANE.1).contains(&bit.pos.x), "{}", bit.pos);
+        }
+    }
 }
