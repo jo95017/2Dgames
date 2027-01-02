@@ -42,8 +42,13 @@ impl Page<'_> {
     fn solved(&self) -> bool {
         match self.world.phase {
             Phase::Told => self.world.named.is_some(),
-            phase => phase != Phase::Missed,
+            _ => !self.missed(),
         }
+    }
+
+    /// Whether it got away. The page stays up for a moment after the whole game is lost.
+    fn missed(&self) -> bool {
+        matches!(self.world.phase, Phase::Missed | Phase::Lost)
     }
 
     pub fn draw(&self, ink: &mut Ink, letters: &Lettering) {
@@ -144,7 +149,7 @@ impl Page<'_> {
             &gaze(temper, self.pointer, time),
         );
         self.stamp(ink, letters, solved);
-        if world.phase == Phase::Missed {
+        if self.missed() {
             let card = Place::new(middle).turned(tilt);
             let shifty = gaze(Temper::Shifty, self.pointer, time);
             newspaper::hide(ink, self.paper, &card, &shifty, age);
@@ -182,16 +187,16 @@ impl Page<'_> {
             y += 29.0;
         }
         let y = self.verdict(ink, letters, vec2(left, y + 12.0), most);
-        if world.phase != Phase::Missed {
+        if !self.missed() {
             self.excuse(ink, letters, vec2(left, y), most);
         }
         if solved {
             stars(ink, age);
         }
-        let last = world.phase != Phase::Missed && world.number == CASES;
-        let word = match world.phase {
-            Phase::Missed if world.glasses == 0 => "OH DEAR  -  ENTER",
-            Phase::Missed => "TRY ANOTHER  -  ENTER",
+        let last = !self.missed() && world.number == CASES;
+        let word = match (self.missed(), world.glasses) {
+            (true, 0) => "OH DEAR  -  ENTER",
+            (true, _) => "TRY ANOTHER  -  ENTER",
             _ if last => "THE END  -  ENTER",
             _ => "NEXT CASE  -  ENTER",
         };
@@ -206,7 +211,7 @@ impl Page<'_> {
         }
         let world = self.world;
         let (word, colour) = match (world.phase, solved) {
-            (Phase::Missed, _) => ("ESCAPED", RUBY),
+            _ if self.missed() => ("ESCAPED", RUBY),
             (_, true) => ("CLOSED", JADE),
             _ => ("OWNED UP", hex(0x5c38b0)),
         };
@@ -268,7 +273,7 @@ impl Page<'_> {
     /// back where it ends.
     fn verdict(&self, ink: &mut Ink, letters: &Lettering, at: Vec2, most: f32) -> f32 {
         let world = self.world;
-        if world.phase == Phase::Missed {
+        if self.missed() {
             // It has just come apart.
             glass(ink, at + vec2(22.0, 24.0), 16.0, false);
             let left = match world.glasses {

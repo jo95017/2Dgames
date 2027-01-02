@@ -526,6 +526,30 @@ fn a_culprit_behind_the_paper_is_seen_before_the_next_case_opens() {
 }
 
 #[test]
+fn the_page_still_says_that_it_got_away_once_the_last_glass_has_gone() {
+    let props = CreatureDetective::props(true);
+    let letters = Lettering::new();
+    for skill in [1, 3, 5] {
+        let mut game = ready(skill, 1);
+        while game.world().phase != Phase::Missed || game.world().glasses > 0 {
+            let keys = game.give_up();
+            frame(&keys, 1, &mut game);
+        }
+        wait(&mut game, 5.0);
+        let page = |game: &CreatureDetective| {
+            let front = Print::new(1.5, |ink| game.draw_front(ink, &letters, &props));
+            front.colours().map(|it| it.to_vec()).collect::<Vec<_>>()
+        };
+        let before = page(&game);
+        frame(&enter(), 1, &mut game);
+        assert_eq!(game.world().phase, Phase::Lost);
+        let after = page(&game);
+        assert_eq!(before.len(), after.len(), "skill {skill}");
+        assert!(before == after, "skill {skill}: another colour");
+    }
+}
+
+#[test]
 fn every_sound_that_the_code_names_has_its_file() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let code = std::fs::read_to_string(root.join("src/creature_detective_view/sound.rs")).unwrap();
