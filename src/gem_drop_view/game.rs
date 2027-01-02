@@ -71,8 +71,12 @@ impl GemDrop {
     /// Moves the cursor on while an arrow is held. A picked gem is swapped only by a press.
     fn run_on(&mut self) -> Option<Way> {
         let way = self.held.iter().position(|&held| held)?;
+        if self.world.hand.picked.is_some() {
+            self.holding = 0.0;
+            return None;
+        }
         self.holding += STEP;
-        if self.holding < HOLD || self.world.hand.picked.is_some() {
+        if self.holding < HOLD {
             return None;
         }
         self.holding -= RUN;

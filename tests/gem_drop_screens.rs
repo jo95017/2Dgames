@@ -181,6 +181,35 @@ fn a_held_arrow_runs_on_but_never_swaps_by_itself() {
     assert!(player.world().moves >= moves - 1);
 }
 
+/// A gem may be picked up and put down with an arrow held all the while.
+#[test]
+fn the_cursor_does_not_race_off_once_a_gem_is_put_down() {
+    let mut player = Player::ready();
+    let held = Keys {
+        across: -1.0,
+        ..Keys::default()
+    };
+    let held_with_space = Keys {
+        across: -1.0,
+        ..space()
+    };
+    player.give(held, 1);
+    player.give(held_with_space, 1);
+    assert!(player.world().hand.picked.is_some());
+    for _ in 0..120 {
+        player.give(held, 1);
+    }
+    player.give(held_with_space, 1);
+    assert_eq!(player.world().hand.picked, None);
+
+    let cursor = player.world().hand.cursor;
+    assert!(cursor.col > 0, "there is nowhere for it to go");
+    for _ in 0..3 {
+        player.give(held, 1);
+    }
+    assert_eq!(player.world().hand.cursor, cursor);
+}
+
 #[test]
 fn a_click_outside_the_board_does_nothing() {
     let mut player = Player::ready();
