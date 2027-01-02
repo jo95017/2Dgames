@@ -185,6 +185,7 @@ impl World {
         self.queued = None;
         self.hint = None;
         self.hand.put_down();
+        self.hand.leave_rock(&self.board);
         self.events.push(Event::LevelBegun { level: self.level });
     }
 

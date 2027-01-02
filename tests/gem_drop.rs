@@ -355,6 +355,22 @@ fn a_kept_swap_is_forgotten_when_the_board_shuffles() {
     }
 }
 
+/// A level may have rock where the cursor was.
+#[test]
+fn the_cursor_is_never_left_on_rock_when_a_level_begins() {
+    let space = Input {
+        pick: true,
+        ..Input::default()
+    };
+    for level in 0..LEVELS.len() {
+        let mut world = World::at_level(1, 1, level);
+        step(&mut world, &space);
+        let cursor = world.hand.cursor;
+        assert!(world.board.is_open(cursor), "level {level}: {cursor:?}");
+        assert_eq!(world.hand.picked, Some(cursor), "level {level}");
+    }
+}
+
 // --- scores ----------------------------------------------------------------------
 
 #[test]

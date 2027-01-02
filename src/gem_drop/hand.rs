@@ -76,6 +76,15 @@ impl Hand {
         self.dragging = false;
     }
 
+    /// Moves the cursor to the nearest open square, if it is not on one.
+    pub fn leave_rock(&mut self, board: &Board) {
+        let Cell { col, row } = self.cursor;
+        let nearest = Cell::all()
+            .filter(|&cell| board.is_open(cell))
+            .min_by_key(|cell| cell.col.abs_diff(col) + cell.row.abs_diff(row));
+        self.cursor = nearest.unwrap_or(self.cursor);
+    }
+
     fn pick_up(&mut self, cell: Cell, board: &Board, events: &mut Vec<Event>) {
         if let Some(piece) = board.at(cell) {
             self.picked = Some(cell);
