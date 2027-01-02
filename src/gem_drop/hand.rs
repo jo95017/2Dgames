@@ -23,6 +23,8 @@ pub struct Hand {
     pub by_keys: bool,
     serial: u32,
     dragging: bool,
+    /// Where the mouse went down. The gem may have fallen from there since.
+    pressed: Cell,
     /// The gem pressed was already picked, so letting go puts it down.
     again: bool,
 }
@@ -35,6 +37,7 @@ impl Default for Hand {
             by_keys: false,
             serial: 0,
             dragging: false,
+            pressed: Cell { col: 3, row: 3 },
             again: false,
         }
     }
@@ -95,6 +98,7 @@ impl Hand {
             }
             self.again = self.picked == Some(cell);
             self.dragging = true;
+            self.pressed = cell;
             if !self.again {
                 self.pick_up(cell, board, events);
             }
@@ -110,12 +114,12 @@ impl Hand {
             }
             return None;
         };
-        if over == from {
+        if over == self.pressed {
             return None;
         }
         self.dragging = false;
         let to = from
-            .next(from.towards(over))
+            .next(self.pressed.towards(over))
             .filter(|&to| board.is_open(to))?;
         self.cursor = to;
         Some(Swap { from, to })

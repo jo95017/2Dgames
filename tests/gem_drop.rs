@@ -290,6 +290,28 @@ fn a_picked_gem_is_held_as_it_falls() {
     assert_ne!(world.hand.picked, Some(at(0, 3)));
 }
 
+/// The mouse has not moved, so nothing was dragged, though the gem is no longer under it.
+#[test]
+fn a_gem_that_falls_while_the_button_is_held_is_not_swapped() {
+    let mut world = game(3, Board::drawn(&READY));
+    let serial = world.board.at(at(0, 3)).unwrap().serial;
+    for input in [press(at(2, 5)), Input::default(), press(at(2, 6))] {
+        step(&mut world, &input);
+    }
+    step(&mut world, &Input::default());
+    step(&mut world, &press(at(0, 3)));
+    let held = Input {
+        drag: Some(at(0, 3)),
+        ..Input::default()
+    };
+    for _ in 0..40 {
+        step(&mut world, &held);
+        assert_eq!(world.queued(), None);
+    }
+    assert_ne!(world.board.find(serial), Some(at(0, 3)), "it never fell");
+    assert_eq!(world.hand.picked, world.board.find(serial));
+}
+
 #[test]
 fn a_kept_swap_is_forgotten_if_one_of_its_gems_goes() {
     let mut world = game(1, Board::drawn(&READY));
