@@ -143,6 +143,27 @@ fn bricks_never_start_on_top_of_one_another() {
 }
 
 #[test]
+fn bricks_never_slide_through_one_another() {
+    for wall in 1..=WALLS {
+        let mut world = World::at_wall(1, 1, wall);
+        for _ in 0..60 * 30 {
+            world.step(&Input::default(), DT);
+            for (i, a) in world.bricks.iter().enumerate() {
+                for b in &world.bricks[i + 1..] {
+                    let gap = (a.at - b.at).abs() - a.half - b.half;
+                    assert!(
+                        gap.x > -0.1 || gap.y > -0.1 || a.at.distance(b.at) > a.half.x + b.half.x,
+                        "wall {wall}: {} and {}",
+                        a.at,
+                        b.at
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn nothing_the_player_sends_can_break_the_game() {
     let odd = [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 1e30, -1e30];
     let mut world = World::new(9, 0);

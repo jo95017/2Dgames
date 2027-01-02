@@ -232,7 +232,7 @@ fn lift_shafts(skill: &Skill) -> Vec<Brick> {
     }
     for (x, phase) in [(420.0, 0.0), (860.0, 0.5)] {
         let shutter = Brick::new(vec2(x, 438.0), vec2(62.0, 10.0), 0).kind(Kind::Solid, 1);
-        bricks.push(shutter.sliding(vec2(170.0, 0.0), 11.0, phase));
+        bricks.push(shutter.sliding(vec2(150.0, 0.0), 11.0, phase));
     }
     bricks
 }
