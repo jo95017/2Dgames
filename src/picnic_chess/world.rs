@@ -362,6 +362,11 @@ impl World {
             Some(Kind::Rook) => straight,
             Some(Kind::Bishop) => slanting,
             Some(Kind::Queen) => straight || slanting,
+            Some(Kind::Pawn) if dx == 0 => {
+                let onward = board.turn.onward();
+                let first = board.turn.home() + onward;
+                dy == onward || (dy == 2 * onward && row(next.from) == first)
+            }
             _ => false,
         };
         if blocked {

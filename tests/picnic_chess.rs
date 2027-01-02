@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use retro2d::picnic_chess::autopilot::Player;
 use retro2d::picnic_chess::{
-    Board, Ending, Event, Input, Kind, LESSONS, Phase, Side, World, opponent,
+    Board, Ending, Event, Input, Kind, LESSONS, Phase, Side, Why, World, opponent,
 };
 
 const DT: f32 = 1.0 / 60.0;
@@ -207,4 +207,36 @@ fn lessons_take_a_few_minutes_at_most() {
         println!("{kind:?}: {seconds:.0} s, tried again {again} times in 10 lessons");
         assert!(seconds < 240.0, "{kind:?}: {seconds}");
     }
+}
+
+#[test]
+fn a_blocked_pawn_says_that_somebody_is_in_the_way() {
+    // From one square to another, both counted from a1 along each row.
+    let why = |fen: &str, from: u8, to: u8| {
+        let mut world = World::two_from_board(board(fen));
+        wait(&mut world);
+        world.step(&click(from), DT);
+        world.take_events();
+        world.step(&click(to), DT);
+        world
+            .take_events()
+            .into_iter()
+            .find_map(|event| match event {
+                Event::NotAllowed { why, .. } => Some(why),
+                _ => None,
+            })
+    };
+    let facing = "4k3/8/8/4p3/4P3/8/8/4K3 w - - 0 1";
+    assert_eq!(why(facing, 28, 36), Some(Why::InTheWay));
+    assert_eq!(why(facing, 28, 27), Some(Why::NotItsWay));
+    assert_eq!(why(facing, 28, 20), Some(Why::NotItsWay));
+    assert_eq!(why(facing, 28, 44), Some(Why::NotItsWay));
+    let theirs = facing.replace(" w ", " b ");
+    assert_eq!(why(&theirs, 36, 28), Some(Why::InTheWay));
+
+    // Two squares at once, with somebody on the first or on the second.
+    let near = "4k3/8/8/8/8/4p3/4P3/4K3 w - - 0 1";
+    let far = "4k3/8/8/8/4p3/8/4P3/4K3 w - - 0 1";
+    assert_eq!(why(near, 12, 28), Some(Why::InTheWay));
+    assert_eq!(why(far, 12, 28), Some(Why::InTheWay));
 }

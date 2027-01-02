@@ -56,7 +56,7 @@ impl Side {
     }
 
     /// Which way its pawns go.
-    fn onward(self) -> i32 {
+    pub(super) fn onward(self) -> i32 {
         match self {
             Side::Romans => 1,
             Side::Barbarians => -1,
@@ -64,7 +64,7 @@ impl Side {
     }
 
     /// The row that its king begins on.
-    fn home(self) -> i32 {
+    pub(super) fn home(self) -> i32 {
         match self {
             Side::Romans => 0,
             Side::Barbarians => 7,
