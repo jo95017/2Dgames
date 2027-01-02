@@ -162,6 +162,41 @@ fn a_bomb_key_tapped_between_steps_is_not_lost() {
     assert_eq!(player.game.world().bombs.len(), 1);
 }
 
+/// However many steps a frame runs, a bomb key held down is pressed only once.
+#[test]
+fn a_bomb_key_held_down_drops_one_bomb() {
+    for steps in 1..=3 {
+        let options = Options {
+            screen: Some("mission".into()),
+            skill: Some(3),
+            ..Options::default()
+        };
+        let mut player = Player {
+            game: Game::new(&options).unwrap(),
+            sound: Sound::new(Audio::silent()),
+        };
+        let flying = |bomb: bool| Keys {
+            flying: Input {
+                climb: 1.0,
+                bomb,
+                ..NONE.flying
+            },
+            ..NONE
+        };
+        for _ in 0..60 {
+            player.press(flying(false));
+        }
+        assert_eq!(player.game.world().phase, Phase::Flying);
+        let full = player.game.world().aircraft.bombs.unwrap();
+
+        for _ in 0..15 {
+            player.game.update(&flying(true), steps, &mut player.sound);
+        }
+        let left = player.game.world().aircraft.bombs;
+        assert_eq!(left, Some(full - 1), "{steps} steps a frame");
+    }
+}
+
 #[test]
 fn a_high_score_is_signed_and_then_the_title_returns() {
     let mut player = Player::on("debrief");

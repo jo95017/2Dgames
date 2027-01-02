@@ -376,9 +376,10 @@ impl Game {
             let input = if self.autopilot {
                 self.world.autopilot()
             } else {
+                // A held key goes on; a tap that is already over counts for one step.
                 Input {
-                    cannon: self.tapped.cannon,
-                    bomb: self.tapped.bomb,
+                    cannon: self.tapped.cannon || keys.flying.cannon,
+                    bomb: self.tapped.bomb || keys.flying.bomb,
                     ..keys.flying
                 }
             };
