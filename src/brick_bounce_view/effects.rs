@@ -57,11 +57,22 @@ struct Bolt {
 }
 
 /// What a ball has left behind it, and how it is squashed.
-#[derive(Default, Clone)]
+#[derive(Clone)]
 pub struct Tail {
     pub places: Vec<Vec2>,
     pub squash: f32,
+    /// Which way the surface it last met faces. The ball is drawn along it, so it is never zero.
     pub normal: Vec2,
+}
+
+impl Default for Tail {
+    fn default() -> Self {
+        Self {
+            places: Vec::new(),
+            squash: 0.0,
+            normal: Vec2::NEG_Y,
+        }
+    }
 }
 
 pub struct Effects {
@@ -364,4 +375,17 @@ pub fn shard(ink: &mut Ink, at: Vec2, turn: f32, size: f32, colour: Color) {
         &[corner(0.0, 1.1), corner(2.1, 0.6), at],
         mix(colour, WHITE, 0.45),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::shared::stage::STEP;
+
+    #[test]
+    fn a_ball_that_has_yet_to_bounce_has_a_shape() {
+        let mut effects = Effects::new();
+        effects.step(&World::new(1, 1), STEP);
+        assert!(effects.tails[0].normal.is_normalized());
+    }
 }
