@@ -240,3 +240,15 @@ fn a_blocked_pawn_says_that_somebody_is_in_the_way() {
     assert_eq!(why(near, 12, 28), Some(Why::InTheWay));
     assert_eq!(why(far, 12, 28), Some(Why::InTheWay));
 }
+
+#[test]
+fn a_move_that_there_was_no_time_to_look_at_is_not_played() {
+    // So much can be taken here that the first look does not reach every move.
+    let now = board("r2qkb1r/3np3/1p2bp2/pBppP1pp/P1PP2P1/1P2P2P/4N3/R1BQK1R1 b Qkq - 0 1");
+    let next = opponent::choose(&now, std::slice::from_ref(&now), 4, 1);
+    assert_eq!(
+        (next.from, next.to),
+        (45, 36),
+        "the pawn on f6 takes the one on e5"
+    );
+}

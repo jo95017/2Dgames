@@ -69,12 +69,13 @@ pub fn choose(board: &Board, past: &[Board], level: u8, seed: u64) -> Move {
         looked: 0,
         follows: strength.follows,
     };
-    // Each way is judged with the same mistake at every depth.
+    // Each way is judged with the same mistake at every depth. One that there is no time to
+    // look at stays below every other.
     let mut choices: Vec<(Move, Board, i32, i32)> = moves
         .iter()
         .map(|&next| {
             let blur = random.spread(strength.blur) as i32;
-            (next, board.after(next), blur, 0)
+            (next, board.after(next), blur, -MATE * 4)
         })
         .collect();
     for depth in 1..=strength.depth {
