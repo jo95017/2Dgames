@@ -649,6 +649,21 @@ fn backspace_goes_back_to_the_card_that_was_looked_at() {
 }
 
 #[test]
+fn space_does_not_end_a_name() {
+    let mut badge = Badge::kept_in(None);
+    let audio = &mut Audio::silent();
+    let space = Keys {
+        confirm: true,
+        ..Keys::default()
+    };
+    assert!(badge.write(&letter(b'A'), audio));
+    assert!(badge.write(&space, audio));
+    assert!(badge.write(&letter(b'B'), audio));
+    assert_eq!(badge.name(), Some("AB"));
+    assert!(!badge.write(&enter(), audio));
+}
+
+#[test]
 fn escape_leaves_the_name_as_it_was() {
     let mut badge = Badge::kept_in(None);
     let audio = &mut Audio::silent();

@@ -85,7 +85,7 @@ impl Badge {
         } else if keys.backspace {
             self.name.pop();
             audio.play("ui_move", 0.5, 0.0, 0.8);
-        } else if keys.confirm || keys.escape {
+        } else if keys.enter || keys.escape {
             audio.play("ui_select", 0.7, 0.0, 1.0);
             let before = self.before.take().unwrap_or_default();
             if keys.escape {
