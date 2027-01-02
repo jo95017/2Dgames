@@ -2,7 +2,7 @@
 
 use macroquad::math::vec2;
 use retro2d::castle_cannon::autopilot::Player;
-use retro2d::castle_cannon::{Aim, CASTLES, Event, Input, Phase, World};
+use retro2d::castle_cannon::{Aim, CASTLES, Event, Input, Phase, Pumpkin, World};
 
 const DT: f32 = 1.0 / 60.0;
 
@@ -122,6 +122,41 @@ fn every_shot_ends_and_nothing_is_ever_out_of_range() {
                         world.step(&Input::default(), DT);
                     }
                 }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_bouncing_pumpkin_never_bounces_twice_from_one_touch() {
+    for angle in (5..=85).step_by(5) {
+        for power in (20..=100).step_by(10) {
+            let mut world = ready(1, 1, 1);
+            // Nothing but level ground to bounce on.
+            for column in &mut world.fort.columns {
+                column.boxes = 0;
+            }
+            world.waiting[0] = Pumpkin::Bouncing;
+            let aim = Aim {
+                angle: angle as f32,
+                power: power as f32,
+            };
+            let fire = Input {
+                aim: Some(aim),
+                fire: true,
+                ..Input::default()
+            };
+            world.step(&fire, DT);
+            let mut bounced = false;
+            while world.phase == Phase::Flying {
+                world.take_events();
+                world.step(&Input::default(), DT);
+                let bounces = world
+                    .take_events()
+                    .iter()
+                    .any(|event| matches!(event, Event::Bounced { .. }));
+                assert!(!(bounced && bounces), "{angle} degrees, power {power}");
+                bounced = bounces;
             }
         }
     }

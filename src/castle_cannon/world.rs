@@ -505,6 +505,12 @@ impl World {
                 still.push(ball);
                 continue;
             };
+            // For a moment after a bounce it may still touch what it bounced off.
+            let leaves = |normal: Vec2| ball.bounces > 0 && ball.vel.dot(normal) >= 0.0;
+            if met.normal().is_some_and(leaves) {
+                still.push(ball);
+                continue;
+            }
             let normal = match met {
                 Meets::Flag => {
                     struck = true;

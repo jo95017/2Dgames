@@ -96,6 +96,18 @@ pub enum Meets {
     },
 }
 
+impl Meets {
+    /// The way out of it. None for the flag.
+    pub fn normal(self) -> Option<Vec2> {
+        match self {
+            Self::Flag => None,
+            Self::Box { normal, .. } | Self::Wall { normal } | Self::Ground { normal } => {
+                Some(normal)
+            }
+        }
+    }
+}
+
 impl Scene<'_> {
     pub fn meets(&self, at: Vec2) -> Option<Meets> {
         if at.distance(self.flag) < self.reach + PUMPKIN {
