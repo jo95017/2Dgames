@@ -44,6 +44,13 @@ impl Pose {
     }
 }
 
+/// An eye screwed up tight: > where `side` is 1, and < where it is -1.
+pub fn wince(pen: &mut Pen, at: Vec2, radii: Vec2, side: f32) {
+    let tip = at + vec2(radii.x * 0.8 * side, 0.0);
+    let far = |up: f32| at + vec2(-radii.x * 0.9 * side, radii.y * up);
+    pen.ribbon(&[far(0.75), tip, far(-0.75)], |_| radii.y * 0.36, EYE);
+}
+
 /// An eye. `lid` is the colour of what comes down over it.
 pub fn eye(pen: &mut Pen, at: Vec2, radii: Vec2, pose: &Pose, lid: Color) {
     let thick = radii.y * 0.36;
@@ -57,13 +64,7 @@ pub fn eye(pen: &mut Pen, at: Vec2, radii: Vec2, pose: &Pose, lid: Color) {
     };
     match pose.mood {
         Mood::Glad | Mood::Laugh => pen.ribbon(&bow(radii.y * 1.9), |_| thick, EYE),
-        Mood::Wince => {
-            // Screwed up tight, as > and <.
-            let side = if at.x < 8.0 { 1.0 } else { -1.0 };
-            let tip = at + vec2(radii.x * 0.8 * side, 0.0);
-            let far = |up: f32| at + vec2(-radii.x * 0.9 * side, radii.y * up);
-            pen.ribbon(&[far(0.75), tip, far(-0.75)], |_| thick, EYE);
-        }
+        Mood::Wince => wince(pen, at, radii, if at.x < 8.0 { 1.0 } else { -1.0 }),
         _ if pose.blinks() => pen.ribbon(&bow(-radii.y * 0.8), |_| thick, EYE),
         _ => {
             let wide = match pose.mood {

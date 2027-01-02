@@ -7,7 +7,7 @@ use super::palette::{
     AMBER, CORAL, CREAM, EMERALD, GOLD, LIME, MOUTH, Nest, RUBY, SAPPHIRE, SKIN, SKY, SLATE, SOOT,
     WHITE, flesh,
 };
-use crate::shared::face::{Mood, Pose, eye, mouth};
+use crate::shared::face::{Mood, Pose, eye, mouth, wince};
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::model::{Pen, curve, joint, limb};
 
@@ -407,7 +407,14 @@ fn plan_parts(pen: &mut Pen, plan: &Plan, turn: f32) {
             };
             // Seen when his eyes are shut.
             pen.dot(Vec2::ZERO, Vec2::splat(11.4), mix(SKIN, WHITE, 0.45));
-            eye(pen, Vec2::ZERO, Vec2::splat(11.0), &pose, lids());
+            let radii = Vec2::splat(11.0);
+            if plan.mood == Mood::Wince {
+                // Each points at the other. Going down the screen, his right eye is on the left.
+                let left = (side < 0.0) == (turn.cos() >= 0.0);
+                wince(pen, Vec2::ZERO, radii, if left { 1.0 } else { -1.0 });
+            } else {
+                eye(pen, Vec2::ZERO, radii, &pose, lids());
+            }
         });
     }
     // The ends of his moustache show on either side.
