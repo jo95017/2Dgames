@@ -661,7 +661,7 @@ works the same way. They share the instruments in `tools/synth.py`.
 The map and the flags of The Stamp Mystery are cut into shapes by `tools/stamp_mystery_map.py` and
 `tools/stamp_mystery_flags.py`, from [Natural Earth](https://www.naturalearthdata.com) and
 [country-flags](https://github.com/hampusborgos/country-flags), both in the public domain. The
-letters of its title are cut by `tools/stamp_mystery_title.py` from
+letters of its title are cut by `tools/title_lettering.py` from
 [Caveat Brush](https://github.com/google/fonts/tree/main/ofl/caveatbrush), a font by Google under the
 SIL Open Font License. Each script says how to run it.
 

@@ -93,6 +93,21 @@ impl Shape {
         let triangles = cut_ears(&points);
         Self { points, triangles }
     }
+
+    /// The area inside the outline, and that of the triangles. They differ if the outline
+    /// crosses or touches itself, and then the shape is filled wrongly.
+    #[cfg(test)]
+    pub(super) fn areas(&self) -> (f32, f32) {
+        let count = self.points.len();
+        let twice: f32 = (0..count)
+            .map(|i| self.points[i].perp_dot(self.points[(i + 1) % count]))
+            .sum();
+        let filled = self.triangles.as_chunks::<3>().0.iter().map(|corners| {
+            let [a, b, c] = corners.map(|i| self.points[usize::from(i)]);
+            ((b - a).perp_dot(c - a) / 2.0).abs()
+        });
+        (twice.abs() / 2.0, filled.sum())
+    }
 }
 
 /// A drawing made once and shown many times, such as a landscape that keeps still.
@@ -856,16 +871,9 @@ mod tests {
         // An L shape, with an area of 3.
         let outline = [(0., 0.), (2., 0.), (2., 1.), (1., 1.), (1., 2.), (0., 2.)];
         for points in [outline.to_vec(), outline.iter().rev().copied().collect()] {
-            let shape = Shape::new(&points);
-            let area: f32 = shape
-                .triangles
-                .chunks(3)
-                .map(|t| {
-                    let [a, b, c] = [t[0], t[1], t[2]].map(|i| shape.points[usize::from(i)]);
-                    ((b - a).perp_dot(c - a) / 2.0).abs()
-                })
-                .sum();
+            let (area, filled) = Shape::new(&points).areas();
             assert!((area - 3.0).abs() < 1e-5, "{area}");
+            assert!((filled - 3.0).abs() < 1e-5, "{filled}");
         }
     }
 

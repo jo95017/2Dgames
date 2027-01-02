@@ -21,6 +21,7 @@ pub mod screens;
 pub mod skill;
 pub mod stage;
 pub mod stats;
+pub mod title;
 
 use std::path::{Path, PathBuf};
 
