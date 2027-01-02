@@ -120,7 +120,7 @@ jobs:
           path: shots
 
   publish:
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push'
     needs: [build, try, desktop]
     runs-on: ubuntu-24.04
     permissions:

@@ -277,3 +277,12 @@ fn a_failing_check_or_push_is_refused() {
         "could not be pushed",
     );
 }
+
+#[test]
+fn a_raspberry_pi_package_built_by_hand_is_never_published() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/.github/workflows/release.yml");
+    let workflow = fs::read_to_string(path).unwrap();
+    let (_, publish) = workflow.split_once("\n  publish:\n").unwrap();
+    let first = publish.lines().next().unwrap().trim();
+    assert_eq!(first, "if: github.event_name == 'push'");
+}
