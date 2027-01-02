@@ -154,3 +154,24 @@ Corrections from a review of the rules, the shared code and the scripts. None is
 - Snail Trail: the snail winces with both eyes pointing inwards.
 - An update that is cut short leaves the old game in place, and a Raspberry Pi package built by hand
   is never published.
+
+Corrections from the same review of the drawing code. None is released yet.
+- Creature Detective: losing the last magnifying glass no longer shows CASE SOLVED for a moment, and
+  only Enter ends a name.
+- Storm Petrel: holding B drops one bomb, however slowly the game runs.
+- Playground Tag: a letter held down is typed once in a name.
+- Gem Drop: what meets a goal sends its light, and the cursor does not race off after a gem is put
+  down.
+- Brick Bounce: a ball has its colour before its first bounce, and the lift cables meet their weights.
+- Castle Cannon: pumpkins keep their shape as they turn, and the wheel stays on the ground.
+- Legion Bridge: the eagle bearer marches with open eyes and every cloak moves. RUB and GO go down
+  when pressed.
+- Fairy Lights: leaves and moss stay where they grow when a village lights.
+- Robot Orders: the band of a Repeat with no End holds its last order too.
+- Museum Night I and III: SPACE is not asked for once the game is won. In III the goose's arrows run
+  smoothly.
+- River Hop: hearts keep their colour.
+- Tea Tray Derby: the first count has three knocks like the others, and every patch of ice shows its
+  broken edge.
+- Clean Plate: the stars for a new plate can be seen.
+- Snail Trail: the dial is right for brackets far too deep to play.
