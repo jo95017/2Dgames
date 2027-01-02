@@ -47,7 +47,7 @@ impl Naming {
 
     /// Answers the keys. Returns false once the player is done.
     pub fn update(&mut self, keys: &Keys, audio: &mut Audio) -> bool {
-        if let Some(letter) = keys.letter {
+        if let Some(letter) = keys.letter.filter(|_| keys.fresh) {
             if self.whole {
                 self.names.clear(self.row);
             }

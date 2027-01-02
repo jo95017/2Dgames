@@ -33,6 +33,7 @@ fn enter() -> Keys {
 fn typed(letter: u8) -> Keys {
     Keys {
         letter: Some(letter),
+        fresh: true,
         // The same key means something else on other screens.
         mute: letter == b'M',
         pause: letter == b'P',
@@ -116,6 +117,20 @@ fn every_letter_can_be_typed_in_a_name() {
         // Leaving and coming back starts the name afresh.
         assert!(!naming.update(&enter(), &mut silence));
     }
+}
+
+#[test]
+fn a_letter_held_down_is_typed_once() {
+    let mut naming = Naming::new(None);
+    naming.update(&typed(b'T'), &mut Audio::silent());
+    let held = Keys {
+        fresh: false,
+        ..typed(b'T')
+    };
+    for _ in 0..10 {
+        assert!(naming.update(&held, &mut Audio::silent()));
+    }
+    assert_eq!(naming.names.of(PLAYER), "T");
 }
 
 #[test]
