@@ -220,6 +220,8 @@ pub struct Page<'a> {
     pub age: f32,
     pub time: f32,
     pub points: u32,
+    /// Whether a key goes on from here, once it is ready.
+    pub goes_on: bool,
     pub skeleton: &'a Skeleton,
     pub back: &'a Print,
 }
@@ -377,7 +379,7 @@ pub fn words(ink: &mut Ink, letters: &Lettering, page: &Page) {
         vec2(1_250.0, SHEET + 19.0),
         &points,
     );
-    if page.age > 1.0 {
+    if page.goes_on && page.age > 1.0 {
         let beat = 0.5 + 0.5 * (page.time * TAU * 0.8).sin();
         let at = vec2(1_092.0, SHEET + 66.0);
         ink.rect(at.x, at.y, 82.0, 30.0, mix(PINK, CREAM, 0.25 * beat));

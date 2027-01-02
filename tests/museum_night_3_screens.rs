@@ -191,6 +191,26 @@ fn a_key_that_is_held_does_not_go_on() {
     assert_eq!((game.world().phase, game.world().hall), (Phase::Showing, 1));
 }
 
+/// The way on is shown at the lower right, while a key would go there and no longer.
+#[test]
+fn the_last_dinosaur_asks_for_no_key_once_the_game_is_won() {
+    let kit = Kit::new();
+    let mut game = finished(1, HALLS);
+    press(&mut game, &none(), 2.0);
+    assert_eq!(game.world().phase, Phase::Showing);
+
+    let asks = |game: &MuseumNight| {
+        let front = Print::new(1.5, |ink| game.draw_front(ink, &kit.letters, &kit.props));
+        let corner = front.piece(Vec2::new(1_092.0, 666.0), Vec2::new(82.0, 30.0));
+        let paper = corner.colours().next().unwrap();
+        corner.colours().any(|colour| colour != paper)
+    };
+    assert!(asks(&game), "nothing says how to go on");
+    game.play(&space(), 1, &mut Audio::silent());
+    assert!(game.is_won());
+    assert!(!asks(&game), "SPACE does nothing now");
+}
+
 // --- whole games ----------------------------------------------------------------------
 
 #[test]

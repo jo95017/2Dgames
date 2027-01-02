@@ -355,6 +355,7 @@ impl MuseumNight {
             age: self.page_age(),
             time: self.time,
             points: self.points,
+            goes_on: self.world.phase == Phase::Showing,
             skeleton: &props.skeletons[self.world.hall - 1],
             back: &props.backs[self.world.hall - 1],
         }
@@ -556,6 +557,7 @@ impl Act for MuseumNight {
             age: time % SHOWN,
             time,
             points: 150,
+            goes_on: true,
             skeleton: &props.skeletons[which],
             back: &props.backs[which],
         };
