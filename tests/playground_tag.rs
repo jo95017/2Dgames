@@ -322,6 +322,35 @@ fn the_last_star_ends_the_game() {
 }
 
 #[test]
+fn a_player_is_not_noticed_at_once_in_the_next_playground() {
+    for seed in 1..=10 {
+        let mut world = World::on_playground(1, seed, 1);
+        while world.phase != Phase::Playing {
+            world.step(&Input::default(), DT);
+        }
+        // They stand about for longer than it takes to be noticed, until the bell rings.
+        world.children[PLAYER].put(Cell::new(12, 9));
+        world.make_it(1);
+        for _ in 0..480 {
+            world.children[PLAYER].safe = 1.0;
+            world.step(&Input::default(), DT);
+        }
+        world.clock = DT / 2.0;
+        world.step(&Input::default(), DT);
+        assert_eq!(world.phase, Phase::Rest(Outcome::Free), "seed {seed}");
+
+        while world.round != 2 || world.phase != Phase::Playing || world.counting().is_some() {
+            world.step(&Input::default(), DT);
+        }
+        for _ in 0..60 {
+            world.step(&Input::default(), DT);
+            let target = world.children[world.it].mind.target;
+            assert_ne!(target, Some(PLAYER), "seed {seed}");
+        }
+    }
+}
+
+#[test]
 fn the_last_marble_ends_a_playtime_early() {
     let mut world = playing(1, 1);
     world.make_it(1);

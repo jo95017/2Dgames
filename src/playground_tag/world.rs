@@ -142,6 +142,7 @@ impl World {
         self.treats_come = 0;
         self.it_time = 0.0;
         self.mercy = self.skill.mercy;
+        self.hanging = 0.0;
         self.dash = 0.0;
         self.dash_rest = 0.0;
         self.boost = 0.0;
