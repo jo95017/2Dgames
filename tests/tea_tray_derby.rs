@@ -102,6 +102,15 @@ fn points_for_flags_are_not_earned_twice_by_trying_again() {
         world.step(&Input::default(), DT);
     }
     assert_eq!((world.phase, world.score), (Phase::Short, 1_000));
+
+    // The tray slides on for a moment, and the flags it passes then earn nothing.
+    let gate = world.course.gates[1];
+    world.player.along = gate.along - 5.0;
+    world.player.x = gate.x;
+    world.player.speed = 300.0;
+    world.step(&Input::default(), DT);
+    world.step(&Input::default(), DT);
+    assert_eq!((world.phase, world.score), (Phase::Short, 1_000));
 }
 
 #[test]

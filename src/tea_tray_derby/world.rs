@@ -248,7 +248,7 @@ impl World {
         self.run_time += dt;
         let last = self.player.along;
         self.slide_one(None, input, dt);
-        if self.place.is_none() {
+        if self.phase == Phase::Racing {
             self.pass_gates(last);
         }
         for who in 0..RIVALS {
