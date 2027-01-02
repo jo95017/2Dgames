@@ -88,14 +88,19 @@ pub fn gabble(audio: &mut Audio, pitch: f32) {
     audio.play("gabble", 0.3, 0.1, 0.9 + 0.25 * pitch);
 }
 
+/// Whether there is a knock now for a number of the count before the off.
+fn counts(world: &World, dt: f32) -> bool {
+    // Half a step late, as the first count of a game begins a step after the others.
+    let passed = |time: f32| (time - dt / 2.0).floor();
+    let next = passed(world.phase_time - dt) < passed(world.phase_time);
+    world.phase == Phase::Ready && next && world.phase_time < 2.9
+}
+
 /// What goes on all the time, and the knocks that the rules do not speak of. `dt` is the
 /// length of a step.
 pub fn steady(world: &World, audio: &mut Audio, dt: f32) {
-    if world.phase == Phase::Ready {
-        let left = (world.phase_time - dt).floor() < world.phase_time.floor();
-        if left && world.phase_time < 2.9 {
-            audio.play("count", 0.55, 0.0, 1.0);
-        }
+    if counts(world, dt) {
+        audio.play("count", 0.55, 0.0, 1.0);
     }
     for who in 0..=RIVALS {
         let sled = riders::sled(world, who);
@@ -133,4 +138,26 @@ pub fn steady(world: &World, audio: &mut Audio, dt: f32) {
         0.0
     };
     audio.set_loop("whoosh", wind, pan(sled.x), 1.0);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::shared::stage::STEP;
+    use crate::tea_tray_derby::Input;
+
+    /// The first time and on every other try. Nobody steers, so each try falls short.
+    #[test]
+    fn every_count_before_the_off_has_three_knocks() {
+        let mut world = World::new(5, 1);
+        let mut knocks = Vec::new();
+        while world.phase != Phase::Lost && world.time < 400.0 {
+            world.step(&Input::default(), STEP);
+            if world.take_events().contains(&Event::RunStarted) {
+                knocks.push(0);
+            }
+            *knocks.last_mut().unwrap() += usize::from(counts(&world, STEP));
+        }
+        assert_eq!(knocks, [3, 3, 3]);
+    }
 }
