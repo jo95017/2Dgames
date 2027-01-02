@@ -1,5 +1,7 @@
 //! Brick Bounce's screens, worked with the keys and the mouse. No window is needed.
 
+use std::path::Path;
+
 use macroquad::math::{Vec2, vec2};
 use retro2d::brick_bounce::Phase;
 use retro2d::brick_bounce_view::BrickBounce;
@@ -164,4 +166,17 @@ fn carrying_on_after_a_pause_does_not_launch_the_ball() {
 fn both_endings_can_be_reached() {
     assert_eq!(on("won").showing(), "won");
     assert_eq!(on("lost").showing(), "lost");
+}
+
+#[test]
+fn every_sound_that_the_code_names_has_its_file() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let code = std::fs::read_to_string(root.join("src/brick_bounce_view/sound.rs")).unwrap();
+    // Every second piece lies between quotation marks.
+    let names: Vec<&str> = code.split('"').skip(1).step_by(2).collect();
+    assert!(names.len() >= 17, "{names:?}");
+    for name in names {
+        let file = root.join(format!("assets/brick-bounce/audio/{name}.ogg"));
+        assert!(file.is_file(), "{name}");
+    }
 }

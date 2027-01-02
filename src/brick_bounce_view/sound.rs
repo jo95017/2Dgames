@@ -36,9 +36,8 @@ impl Ringing {
                 audio.play("bat", 0.55, pan(at), 1.0 + 0.12 * off.abs());
             }
             Event::Stuck { at } => audio.play("stick", 0.5, pan(at), 1.0),
-            Event::BrickHit { at, kind, run, .. } => {
-                let name = if kind == Kind::Core { "core" } else { "crack" };
-                audio.play(name, 0.55, pan(at), 1.0);
+            Event::BrickHit { at, run, .. } => {
+                audio.play("crack", 0.55, pan(at), 1.0);
                 self.ring(run, 0.3, at, audio);
             }
             Event::Clang { at, .. } => audio.play("clang", 0.35, pan(at), 1.0),
