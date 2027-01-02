@@ -19,6 +19,8 @@ pub struct Pose {
     pub walks: bool,
     pub cheers: bool,
     pub time: f32,
+    /// How far through a stride he is when he walks, besides how far he has come.
+    pub phase: f32,
 }
 
 impl Pose {
@@ -28,6 +30,7 @@ impl Pose {
             walks: false,
             cheers: false,
             time,
+            phase: time,
         }
     }
 
@@ -72,7 +75,7 @@ impl Gait {
     }
 
     /// The feet keep to the ground, however fast he goes. `apart` is how he stands.
-    fn new(x: f32, pose: &Pose, stride: f32, apart: f32) -> Self {
+    pub fn new(x: f32, pose: &Pose, stride: f32, apart: f32) -> Self {
         if !pose.walks {
             return Self {
                 feet: [vec2(apart, 0.0), vec2(-apart, 0.0)],
@@ -80,7 +83,7 @@ impl Gait {
                 swing: 0.0,
             };
         }
-        let along = (x * pose.way / (stride * 2.0) + pose.time).rem_euclid(1.0);
+        let along = (x * pose.way / (stride * 2.0) + pose.phase).rem_euclid(1.0);
         let foot = |along: f32| {
             let along = along.fract();
             if along < 0.5 {

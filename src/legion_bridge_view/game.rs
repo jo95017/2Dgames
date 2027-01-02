@@ -130,23 +130,26 @@ impl LegionBridge {
         self.trodden = now;
     }
 
-    fn draw_legion(&self, ink: &mut Ink, cast: &Cast) {
-        let (over, walks) = self.marched();
+    /// How a soldier stands or marches. They march in step, but cheer, breathe and blink each
+    /// in his own time.
+    fn soldier(&self, k: usize) -> Pose {
+        let (_, walks) = self.marched();
         let glad = matches!(self.world.phase, Phase::Reading) && self.world.was_right()
             || self.world.phase == Phase::Won;
+        Pose {
+            walks,
+            cheers: glad,
+            // Undoes the places between them, so that every left foot falls at once.
+            phase: -(78.0 * k as f32) / (2.0 * STRIDE),
+            ..Pose::standing(self.time + 0.11 * k as f32)
+        }
+    }
+
+    fn draw_legion(&self, ink: &mut Ink, cast: &Cast) {
+        let (over, _) = self.marched();
         for k in 0..LEGION {
             let x = LEADER + 78.0 * k as f32 + over;
-            // They march in step, but cheer and breathe each in his own time.
-            let pose = Pose {
-                walks,
-                cheers: glad,
-                ..Pose::standing(if walks {
-                    // Undoes the places between them, so that every left foot falls at once.
-                    -(78.0 * k as f32) / (2.0 * STRIDE)
-                } else {
-                    self.time + 0.11 * k as f32
-                })
-            };
+            let pose = self.soldier(k);
             let kind = if k == 0 { Kind::Eagle } else { Kind::Legionary };
             cast.roman(ink, vec2(x, GROUND), pose, kind);
         }
@@ -200,7 +203,7 @@ impl LegionBridge {
                 way,
                 walks,
                 cheers: shut_out || !walks && stolen.is_some(),
-                time: self.time + 0.17 * k as f32,
+                ..Pose::standing(self.time + 0.17 * k as f32)
             };
             cast.barbarian(ink, vec2(x, GROUND), k, pose);
         }
@@ -364,6 +367,7 @@ impl Act for LegionBridge {
 
 #[cfg(test)]
 mod tests {
+    use super::super::folk::Gait;
     use super::*;
     use crate::legion_bridge::ARRIVING;
 
@@ -404,6 +408,47 @@ mod tests {
             assert!(
                 gaps.iter().all(|gap| (0.25..0.35).contains(gap)),
                 "{gaps:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn soldiers_march_in_step_with_their_eyes_open_and_their_cloaks_moving() {
+        let mut game = LegionBridge::new(1, 1, &Atlas::new());
+        let mut audio = Audio::silent();
+        let (mut steps, mut open) = (0, [0; LEGION]);
+        let mut times = [(); LEGION].map(|()| Vec::new());
+        while game.world.phase != Phase::Bonus {
+            let keys = game.autopilot();
+            game.play(&keys, 1, &mut audio);
+            let (over, walks) = game.marched();
+            if !walks {
+                continue;
+            }
+            steps += 1;
+            let mut feet = Vec::new();
+            for k in 0..LEGION {
+                let pose = game.soldier(k);
+                open[k] += usize::from(pose.eyes() > 0.5);
+                times[k].push(pose.time);
+                let x = LEADER + 78.0 * k as f32 + over;
+                feet.push(Gait::new(x, &pose, STRIDE, 13.0).feet);
+            }
+            for pair in &feet {
+                for (foot, first) in pair.iter().zip(&feet[0]) {
+                    assert!(foot.distance(*first) < 0.1, "out of step: {feet:?}");
+                }
+            }
+        }
+        for k in 0..LEGION {
+            assert!(
+                open[k] * 10 > steps * 9,
+                "soldier {k} has his eyes open for {} of {steps} steps",
+                open[k]
+            );
+            assert!(
+                times[k].windows(2).all(|two| two[1] > two[0]),
+                "soldier {k}'s cloak hangs still"
             );
         }
     }

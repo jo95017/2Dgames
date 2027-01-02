@@ -44,11 +44,8 @@ pub fn title(ink: &mut Ink, letters: &Lettering, atlas: &Atlas, time: f32) {
         let x = -90.0 - 78.0 * k as f32 + march;
         let pose = Pose {
             walks: march > 0.0,
-            ..Pose::standing(if march > 0.0 {
-                -(78.0 * k as f32) / 112.0
-            } else {
-                time + 0.13 * k as f32
-            })
+            phase: -(78.0 * k as f32) / 112.0,
+            ..Pose::standing(time + 0.13 * k as f32)
         };
         let kind = if k == 2 { Kind::Eagle } else { Kind::Legionary };
         cast.roman(ink, vec2(x, GROUND), pose, kind);
