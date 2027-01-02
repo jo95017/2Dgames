@@ -1,7 +1,7 @@
 //! Gem Drop's rules at their edges, and whole games played by good and bad players.
 
 use retro2d::gem_drop::board::{Board, Cell, Colour, Kind, Line, Swap, Way};
-use retro2d::gem_drop::levels::LEVELS;
+use retro2d::gem_drop::levels::{Goal, LEVELS, Target};
 use retro2d::gem_drop::{Event, Input, Phase, World};
 use retro2d::shared::random::Random;
 
@@ -430,4 +430,26 @@ fn moves_left_over_are_worth_points() {
     assert_eq!(spared.count(), 7);
     assert!(world.score > before + 7 * 100);
     assert_eq!(world.level, 1);
+}
+
+#[test]
+fn the_last_key_is_won_before_its_goal_is_met() {
+    let mut board = Board::drawn(&READY);
+    board.set(at(7, 7), Kind::Key);
+    let mut world = World::laid(1, 1, 0, board);
+    let goal = |target, left| Goal {
+        target,
+        left,
+        total: left,
+    };
+    world.goals = vec![goal(Target::Keys, 1), goal(Target::Ice, 1)];
+    let events = settle(&mut world);
+
+    let won = events
+        .iter()
+        .position(|event| matches!(event, Event::KeyWon { .. }));
+    let met = events
+        .iter()
+        .position(|event| matches!(event, Event::GoalMet { .. }));
+    assert!(won.is_some() && won < met, "{won:?}, {met:?}");
 }

@@ -68,6 +68,8 @@ pub struct Effects {
     cleared: Vec<Vec2>,
     /// How brightly each goal has just been lit.
     pub lit: [f32; 4],
+    /// Goals already met, which want no more.
+    met: [bool; 4],
     pub shake: f32,
     random: Random,
 }
@@ -81,6 +83,7 @@ impl Effects {
             popups: Vec::new(),
             cleared: Vec::new(),
             lit: [0.0; 4],
+            met: [false; 4],
             shake: 0.0,
             random: Random::new(7),
         }
@@ -134,8 +137,14 @@ impl Effects {
                     self.shake = (gems as f32 / 64.0).clamp(0.4, 0.8);
                 }
             }
+            Event::GoalMet { target } => {
+                for (met, goal) in self.met.iter_mut().zip(&world.goals) {
+                    *met |= goal.target == target;
+                }
+            }
             Event::LevelBegun { .. } => {
                 self.lit = [0.0; 4];
+                self.met = [false; 4];
                 self.motes.clear();
             }
             Event::LevelWon { .. } | Event::GameWon => {
@@ -185,8 +194,8 @@ impl Effects {
         let Some(i) = world.goals.iter().position(|goal| goal.target == target) else {
             return;
         };
-        // A goal met some time ago wants no more.
-        if world.goals[i].left == 0 && self.lit.get(i).is_none_or(|&lit| lit == 0.0) {
+        // By now the rules have counted the whole blow, so `left` is no guide to this gem.
+        if self.met.get(i).is_none_or(|&met| met) {
             return;
         }
         if self.motes.len() < MOST_MOTES {
@@ -370,4 +379,49 @@ fn draw_popup(ink: &mut Ink, letters: &Lettering, popup: &Popup) {
         .weight(0.19)
         .centred();
     words::edged(ink, letters, &popup.text, at, &style);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gem_drop::levels::Goal;
+
+    /// A game whose only goal has just been met.
+    fn met(target: Target) -> World {
+        let mut world = World::new(1, 1);
+        world.goals = vec![Goal {
+            target,
+            left: 0,
+            total: 1,
+        }];
+        world
+    }
+
+    #[test]
+    fn what_meets_a_goal_sends_it_a_light_and_what_comes_after_does_not() {
+        let cell = Cell { col: 2, row: 2 };
+        let kind = Kind::Gem(Colour::Ruby);
+        let gem = Event::Cleared {
+            cell,
+            kind,
+            chain: 1,
+        };
+        let ice = Event::IceBroken { cell, left: 0 };
+        let key = Event::KeyWon { cell };
+        for (target, last) in [
+            (Target::Gems(Colour::Ruby), gem),
+            (Target::Ice, ice),
+            (Target::Keys, key),
+        ] {
+            let world = met(target);
+            let mut effects = Effects::new();
+            effects.react(&last, &world);
+            effects.react(&Event::GoalMet { target }, &world);
+            assert_eq!(effects.motes.len(), 1, "{target:?}");
+            assert_eq!(effects.lit[0], 1.0, "{target:?}");
+
+            effects.react(&last, &world);
+            assert_eq!(effects.motes.len(), 1, "{target:?} once it is met");
+        }
+    }
 }

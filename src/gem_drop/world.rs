@@ -412,8 +412,8 @@ impl World {
         if !home.is_empty() {
             for cell in home {
                 self.board.remove(cell);
-                self.count(Target::Keys);
                 self.events.push(Event::KeyWon { cell });
+                self.count(Target::Keys);
             }
             self.fall();
             return;
