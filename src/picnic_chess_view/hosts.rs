@@ -76,28 +76,18 @@ fn cutlery(pen: &mut Pen, hand: Vec2, side: f32) {
 }
 
 fn eyes(pen: &mut Pen, at: Vec2, apart: f32, radii: Vec2, pose: &Pose, skin: Color, hair: Color) {
-    let (lift, tilt) = match pose.mood {
-        Mood::Shock => (1.9, -0.2),
-        Mood::Keen | Mood::Glad | Mood::Laugh => (1.6, 0.05),
-        Mood::Cross => (1.05, 0.5),
-        Mood::Wince => (1.3, -0.4),
-        Mood::Calm => (1.35, 0.1),
-    };
     for side in [-1.0, 1.0] {
         let place = at + vec2(apart * side, 0.0);
         eye(pen, place, radii, pose, skin);
-        // One brow does the thinking.
-        let raised = if side > 0.0 && pose.mood == Mood::Calm {
-            radii.y * 0.5 * (0.5 + 0.5 * (pose.time * 1.1).sin())
-        } else {
-            0.0
-        };
-        let brow = [
-            place + vec2(-radii.x * 1.1 * side, radii.y * (lift - tilt) + raised),
-            place + vec2(radii.x * 0.3 * side, radii.y * (lift + 0.25) + raised),
-            place + vec2(radii.x * 1.3 * side, radii.y * (lift + tilt) + raised),
-        ];
-        pen.cord(&brow, |t| radii.y * (0.85 - 0.3 * t), hair);
+        // At any other time the helmet would hide his brows.
+        if pose.mood == Mood::Cross {
+            let brow = [
+                place + vec2(-radii.x * 1.1 * side, radii.y * 0.55),
+                place + vec2(radii.x * 0.3 * side, radii.y * 1.3),
+                place + vec2(radii.x * 1.3 * side, radii.y * 1.55),
+            ];
+            pen.cord(&brow, |t| radii.y * (0.85 - 0.3 * t), hair);
+        }
     }
 }
 
