@@ -335,7 +335,8 @@ impl World {
         }
 
         let jolt = self.plate.vel.x - before;
-        if self.plate.rock(jolt, &self.skill, dt) {
+        // A pile that has been counted at the end stays up.
+        if self.plate.rock(jolt, &self.skill, dt) && !self.is_over() {
             let spilt = self.plate.spill();
             self.events.push(Event::Toppled { spilt });
         }

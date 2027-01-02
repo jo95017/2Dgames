@@ -2,7 +2,8 @@
 
 use std::collections::VecDeque;
 
-use retro2d::clean_plate::{Course, Event, Input, Kind, LANE, PILE_MOST, Phase, World};
+use macroquad::math::vec2;
+use retro2d::clean_plate::{Bin, Course, Event, Input, Kind, LANE, PILE_MOST, Phase, World};
 use retro2d::shared::random::Random;
 
 const DT: f32 = 1.0 / 60.0;
@@ -306,4 +307,25 @@ fn a_bin_cannot_waste_a_vegetable_that_the_cake_still_hides() {
     events.extend(run(&mut world, STILL, 0.45));
     assert!(events.iter().any(|e| matches!(e, Event::CakeHit { .. })));
     assert!(!events.iter().any(|e| matches!(e, Event::Wasted { .. })));
+}
+
+#[test]
+fn a_pile_cannot_topple_once_the_game_is_won() {
+    let mut world = World::bare(3);
+    world.put_cake();
+    run(&mut world, STILL, 4.0);
+    world.plate.pile = vec![Kind::Carrot; PILE_MOST];
+    let cake = world.cake.as_mut().unwrap();
+    cake.tiers = vec![1];
+    let pos = cake.pos - vec2(0.0, 10.0);
+    world.bins.push(Bin { pos, age: 0.0 });
+    world.step(&STILL, DT);
+    assert_eq!(world.phase, Phase::Won);
+
+    for across in [1.0, -1.0, 1.0, -1.0, 1.0, -1.0] {
+        let input = Input { across, ..STILL };
+        let events = run(&mut world, input, 0.45);
+        assert!(!events.iter().any(|e| matches!(e, Event::Toppled { .. })));
+    }
+    assert_eq!(world.plate.pile.len(), PILE_MOST);
 }
