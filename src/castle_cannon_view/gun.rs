@@ -96,6 +96,7 @@ pub fn face(ink: &mut Ink, at: Vec2, size: f32) {
 /// The cannon, with its barrel turned up by `angle` degrees. `kick` is 1 as it fires.
 pub fn cannon(ink: &mut Ink, hinge: Vec2, angle: f32, kick: f32, size: f32) {
     let turn = -angle.to_radians();
+    let axle = hinge + vec2(-6.0, 14.0) * size;
     let hinge = hinge - Vec2::from_angle(turn) * 12.0 * kick * size;
     let spot = |x: f32, y: f32| turned(hinge, turn, vec2(x, y) * size);
 
@@ -142,7 +143,6 @@ pub fn cannon(ink: &mut Ink, hinge: Vec2, angle: f32, kick: f32, size: f32) {
     );
 
     // The carriage and its wheel stay put.
-    let axle = hinge + vec2(-6.0, 14.0) * size;
     cut(
         ink,
         &[
@@ -249,5 +249,15 @@ mod tests {
             (upright - vec2(aside.y, aside.x)).length() < 3.0,
             "{upright}, {aside}"
         );
+    }
+
+    #[test]
+    fn the_wheel_stays_on_the_ground_as_the_cannon_fires() {
+        // With the barrel this low, the wheel is the lowest part of it.
+        let foot = |kick: f32| {
+            let print = Print::new(1.5, |ink| cannon(ink, Vec2::ZERO, 20.0, kick, 1.0));
+            print.bounds().1.y
+        };
+        assert_eq!(foot(1.0), foot(0.0));
     }
 }
