@@ -276,13 +276,13 @@ fn shafts(ink: &mut Ink, palette: &Palette, time: f32) {
                 fade(palette.motif, 0.35),
             );
         }
-        for side in [-6.0, 6.0] {
-            let cable = x + side;
-            let ends = [vec2(cable, TOP), vec2(cable, 560.0)];
-            ink.line(ends[0], ends[1], 2.0, fade(NIGHT, 0.5));
-        }
         let turn = (time / 6.5 + shaft as f32 / 3.5) * TAU;
         let y = 560.0 - 46.0 * turn.sin();
+        for side in [-6.0, 6.0] {
+            let cable = x + side;
+            let ends = [vec2(cable, TOP), vec2(cable, y - 26.0)];
+            ink.line(ends[0], ends[1], 2.0, fade(NIGHT, 0.5));
+        }
         ink.rect(
             x - 24.0,
             y - 26.0,
