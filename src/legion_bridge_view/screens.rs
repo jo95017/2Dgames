@@ -5,9 +5,10 @@ use macroquad::prelude::Color;
 
 use super::folk::{Cast, Gait, Pose};
 use super::land::{Atlas, GROUND};
-use super::palette::{CORAL, GOLD, LEAF, NIGHT, PAPER, RED, SKY, SOOT, TEAL, WHITE, palette};
+use super::palette::{CORAL, GOLD, LEAF, NIGHT, PAPER, RED, SKY, TEAL, WHITE, palette};
 use super::romans::{self, Kind};
 use super::tablet::wall;
+use super::title::name;
 use super::{barbarians, bridge};
 use crate::legion_bridge::{BRIDGES, RIVERS, STONES, World};
 use crate::shared::ink::Ink;
@@ -22,7 +23,7 @@ const ROLL: Vec2 = vec2(36.0, 40.0);
 const ROLL_SIZE: Vec2 = vec2(507.0, 500.0);
 const ROLL_MIDDLE: f32 = ROLL.x + ROLL_SIZE.x / 2.0;
 
-pub fn title(ink: &mut Ink, letters: &Lettering, atlas: &Atlas, time: f32) {
+pub fn title(ink: &mut Ink, atlas: &Atlas, time: f32) {
     let colours = palette(1);
     let cast = Cast::of(colours);
     atlas.draw(ink, 1, time);
@@ -68,10 +69,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, atlas: &Atlas, time: f32) {
     });
     cast.lunch(ink, vec2(1_190.0, 628.0), 2.1);
 
-    for (text, y, colour) in [("LEGION", 44.0, GOLD), ("BRIDGE", 166.0, WHITE)] {
-        let style = Style::new(104.0, colour).weight(0.215).spread(0.02);
-        raised(ink, letters, text, vec2(54.0, y), &style, SOOT);
-    }
+    name(ink);
 }
 
 fn lines(ink: &mut Ink, letters: &Lettering, middle: f32, lines: &[(&str, f32, f32, Color)]) {

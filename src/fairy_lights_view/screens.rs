@@ -13,6 +13,7 @@ use super::lamp::{Cable, Humour, Lamp, cable, chosen, glove, hint, knot, lamp};
 use super::palette::{
     CORAL, GOLD, LINEN, MINT, NIGHT, Nest, PAPER, ROSE, SKY, SOOT, WARM, WHITE, pen,
 };
+use super::title::name;
 use super::villages::{BEAT, Glow};
 use crate::fairy_lights::{VILLAGES, World};
 use crate::shared::face::{Mood, Pose};
@@ -35,7 +36,7 @@ fn shadow(ink: &mut Ink, at: Vec2, wide: f32) {
     ink.ellipse(at, vec2(wide, 11.0), fade(SOOT, 0.45));
 }
 
-pub fn title(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
+pub fn title(ink: &mut Ink, props: &Props, time: f32) {
     let now = time % ROUND;
     let alight = (PLACED..BLOWS).contains(&now);
     let (bad, good) = (vec2(936.0, 420.0), vec2(606.0, 436.0));
@@ -175,10 +176,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
         }
     }
 
-    for (text, y, colour) in [("FAIRY", 44.0, GOLD), ("LIGHTS", 166.0, WHITE)] {
-        let style = Style::new(100.0, colour).weight(0.215).spread(0.02);
-        raised(ink, letters, text, vec2(54.0, y), &style, SOOT);
-    }
+    name(ink);
 }
 
 /// The panel of results at the ends, and its middle.

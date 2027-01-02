@@ -101,7 +101,7 @@ mod tests {
                 assert!(area > 0.0 && off < 0.5, "{file:?}, line {}: {off}", k + 1);
             }
         }
-        assert!(names >= 1, "only {names} names");
+        assert!(names >= 12, "only {names} names");
     }
 
     #[test]

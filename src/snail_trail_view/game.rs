@@ -814,8 +814,8 @@ impl Act for SnailTrail {
         self.world.score
     }
 
-    fn draw_title(ink: &mut Ink, letters: &Lettering, _props: &Props, time: f32) {
-        screens::title(ink, letters, time);
+    fn draw_title(ink: &mut Ink, _: &Lettering, _props: &Props, time: f32) {
+        screens::title(ink, time);
     }
 
     fn draw_scene(&self, ink: &mut Ink, letters: &Lettering, props: &Props) {

@@ -732,8 +732,8 @@ impl Act for FairyLights {
         vec2(noise(1, self.time * 24.0), noise(2, self.time * 24.0)) * size
     }
 
-    fn draw_title(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
-        screens::title(ink, letters, props, time);
+    fn draw_title(ink: &mut Ink, _: &Lettering, props: &Props, time: f32) {
+        screens::title(ink, props, time);
     }
 
     fn draw_scene(&self, ink: &mut Ink, letters: &Lettering, props: &Props) {

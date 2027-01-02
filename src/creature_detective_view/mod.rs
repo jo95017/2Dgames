@@ -14,6 +14,7 @@ mod page;
 pub mod pictures;
 mod screens;
 mod sound;
+pub mod title;
 mod wall;
 
 pub use badge::Badge;

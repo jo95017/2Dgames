@@ -17,6 +17,7 @@ mod riders;
 mod screens;
 mod sound;
 mod things;
+pub mod title;
 mod view;
 
 pub use game::TeaTrayDerby;

@@ -13,5 +13,6 @@ mod romans;
 mod screens;
 mod sound;
 mod tablet;
+pub mod title;
 
 pub use game::LegionBridge;

@@ -179,3 +179,8 @@ Corrections from the same review of the drawing code:
 - Clean Plate: the stars for a new plate can be seen.
 - Snail Trail: the dial is right for brackets far too deep to play.
 - Picnic Chess: the chief and the general have eyebrows only when they are cross.
+
+New lettering:
+- Creature Detective, Fairy Lights, Legion Bridge, Moon Cheese, Picnic Chess, River Hop, Robot Orders,
+  Snail Trail, Storm Petrel, Tea Tray Derby and Tile Palace each have their name in lettering of its
+  own on the title screen. Snail Trail's is written by a snail.

@@ -660,10 +660,22 @@ works the same way. They share the instruments in `tools/synth.py`.
 
 The map and the flags of The Stamp Mystery are cut into shapes by `tools/stamp_mystery_map.py` and
 `tools/stamp_mystery_flags.py`, from [Natural Earth](https://www.naturalearthdata.com) and
-[country-flags](https://github.com/hampusborgos/country-flags), both in the public domain. The
-letters of its title are cut by `tools/title_lettering.py` from
-[Caveat Brush](https://github.com/google/fonts/tree/main/ofl/caveatbrush), a font by Google under the
-SIL Open Font License. Each script says how to run it.
+[country-flags](https://github.com/hampusborgos/country-flags), both in the public domain.
+
+Twelve games have their names in lettering of their own on the title screen. `tools/title_lettering.py`
+cuts it into shapes from these fonts, all in [Google Fonts](https://github.com/google/fonts) and, but
+for one, under the SIL Open Font License:
+
+| Game | Font | Game | Font |
+|---|---|---|---|
+| Creature Detective | Limelight | River Hop | Galindo |
+| Fairy Lights | Griffy | Robot Orders | Audiowide |
+| Legion Bridge | Caesar Dressing | Snail Trail | Playwrite FR Moderne |
+| Moon Cheese | Luckiest Guy (Apache License 2.0) | Storm Petrel | Racing Sans One |
+| Picnic Chess | Spicy Rice | Tea Tray Derby | Sancreek |
+| The Stamp Mystery | Caveat Brush | Tile Palace | Cinzel Decorative |
+
+Each script says how to run it.
 
 ## Licence
 

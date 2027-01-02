@@ -10,5 +10,6 @@ mod room;
 mod screens;
 mod sound;
 mod tiles;
+pub mod title;
 
 pub use game::RobotOrders;

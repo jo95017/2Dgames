@@ -13,6 +13,7 @@ mod palette;
 mod plants;
 mod screens;
 mod sound;
+pub mod title;
 mod villages;
 
 pub use game::{FairyLights, Props};

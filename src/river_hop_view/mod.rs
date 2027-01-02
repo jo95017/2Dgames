@@ -11,5 +11,6 @@ mod panel;
 mod river;
 mod screens;
 mod sound;
+pub mod title;
 
 pub use game::RiverHop;

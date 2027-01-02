@@ -12,6 +12,7 @@ pub mod palette;
 pub mod petrel;
 pub mod screens;
 pub mod sound;
+pub mod title;
 
 use macroquad::math::{Vec2, vec2};
 

@@ -12,6 +12,7 @@ use super::palette::{
 use super::pictures::{SIDE, rings, star};
 use super::queen::{self, Holds, head, queen, ruff};
 use super::room;
+use super::title::name;
 use super::wall::{self, Look, Tiles, Wall, frame, plaque, tile, tray};
 use crate::shared::face::{Mood, Pose};
 use crate::shared::ink::{Ink, Print, fade, hex, mix};
@@ -125,10 +126,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
         Kit::Trowel,
     );
 
-    for (text, y, colour) in [("TILE", 44.0, GOLD), ("PALACE", 166.0, WHITE)] {
-        let style = Style::new(100.0, colour).weight(0.215).spread(0.02);
-        raised(ink, letters, text, vec2(54.0, y), &style, SOOT);
-    }
+    name(ink);
 }
 
 /// The panel of results at the ends, and its middle.

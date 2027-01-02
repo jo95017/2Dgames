@@ -13,6 +13,7 @@ mod queen;
 mod room;
 mod screens;
 mod sound;
+pub mod title;
 mod wall;
 
 pub use game::{Props, TilePalace};

@@ -331,8 +331,8 @@ impl Act for RiverHop {
         vec2(noise(1, self.time * 24.0), noise(2, self.time * 24.0)) * size
     }
 
-    fn draw_title(ink: &mut Ink, letters: &Lettering, _: &Atlas, time: f32) {
-        screens::title(ink, letters, time);
+    fn draw_title(ink: &mut Ink, _: &Lettering, _: &Atlas, time: f32) {
+        screens::title(ink, time);
     }
 
     fn draw_scene(&self, ink: &mut Ink, letters: &Lettering, atlas: &Atlas) {

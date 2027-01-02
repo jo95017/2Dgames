@@ -11,6 +11,7 @@ use super::gauges::PAPER;
 use super::horizon;
 use super::lands::{LANDS, brush, limelight};
 use super::rocket::{parked, rocket, spark};
+use super::title::name;
 use crate::moon_cheese::{PATCHES, World};
 use crate::shared::face::{Mood, Pose};
 use crate::shared::ink::{Ink, Print, fade, hex};
@@ -93,10 +94,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, stages: &Stages, time: f32) {
         Holds::Flag,
     );
 
-    for (text, y, colour) in [("MOON", 44.0, WHITE), ("CHEESE", 164.0, GOLD)] {
-        let style = Style::new(100.0, colour).weight(0.215).spread(0.02);
-        raised(ink, letters, text, vec2(54.0, y), &style, SOOT);
-    }
+    name(ink);
     let small = Style::new(17.0, PAPER).weight(0.2).spread(0.05);
     raised(
         ink,

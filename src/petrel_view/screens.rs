@@ -6,6 +6,7 @@ use super::backdrop;
 use super::machines::Machines;
 use super::palette::{AMBER, INK, PAPER, PAPER_SHADE, Palette, RUST, WHITE_HOT};
 use super::petrel::{Petrel, Pose};
+use super::title::name;
 use super::{LOWEST, SCENE, View};
 use crate::shared::ink::{Ink, mix};
 use crate::shared::lettering::{Lettering, Style};
@@ -93,17 +94,7 @@ impl Kit<'_> {
     }
 
     fn name(&self, ink: &mut Ink) {
-        let shadow = Style::new(108.0, INK).weight(0.215).spread(0.02);
-        let face = Style {
-            colour: PAPER,
-            ..shadow
-        };
-        for (style, off) in [(shadow, 6.0), (face, 0.0)] {
-            self.letters
-                .write(ink, "STORM", vec2(54.0 + off, 56.0 + off), &style);
-            self.letters
-                .write(ink, "PETREL", vec2(54.0 + off, 184.0 + off), &style);
-        }
+        name(ink);
         let line = Style::new(17.0, INK).weight(0.2).spread(0.14);
         let width = self.letters.width("OVER THE CINDER ISLES", &line);
         ink.rect(54.0, 314.0, width + 28.0, 33.0, PAPER);

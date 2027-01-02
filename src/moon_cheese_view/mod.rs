@@ -13,5 +13,6 @@ mod lands;
 mod rocket;
 mod screens;
 mod sound;
+pub mod title;
 
 pub use game::{MoonCheese, Props};

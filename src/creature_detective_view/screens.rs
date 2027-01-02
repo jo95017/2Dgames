@@ -8,6 +8,7 @@ use super::detective::{Droop, Feel, droop, figure, wren};
 use super::game::Props;
 use super::office::{GOLD, NIGHT, desk, glass, lamp, night, window};
 use super::pictures::kit::{CREAM, DARK, Temper, iris};
+use super::title::name;
 use super::wall::{framed, gaze};
 use crate::creature_detective::{CASES, World, facts};
 use crate::shared::ink::{Ink, Print, fade, hex, mix};
@@ -99,10 +100,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, props: &Props, time: f32) {
     let feel = if thinks { Feel::Yes } else { Feel::Calm };
     wren(ink, vec2(1_010.0, 580.0), 1.5, feel, watched, time);
     glass(ink, vec2(600.0, 570.0), 22.0, true);
-    for (text, y, colour) in [("CREATURE", 40.0, CREAM), ("DETECTIVE", 142.0, GOLD)] {
-        let style = Style::new(86.0, colour).weight(0.215).narrow(0.9);
-        raised(ink, letters, text, vec2(54.0, y), &style, DARK);
-    }
+    name(ink);
     let style = Style::new(15.5, CREAM)
         .weight(0.19)
         .spread(0.05)

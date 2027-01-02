@@ -14,6 +14,7 @@ use super::palette::{
 use super::panel::{block, words};
 use super::pieces::{Cuts, Figure, outline, piece};
 use super::table::{DISHES, dish, goose};
+use super::title::name;
 use crate::picnic_chess::{Ending, Kind, Piece, Side};
 use crate::shared::face::{Mood, Pose};
 use crate::shared::ink::{Ink, fade, mix};
@@ -191,10 +192,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, cuts: &Cuts, time: f32) {
         CRIMSON,
     );
 
-    let style = Style::new(88.0, CREAM).weight(0.21).spread(0.02);
-    raised(ink, letters, "PICNIC", vec2(54.0, 54.0), &style, CRIMSON);
-    let style = Style::new(118.0, GOLD).weight(0.21).spread(0.02);
-    raised(ink, letters, "CHESS", vec2(54.0, 164.0), &style, CRIMSON);
+    name(ink);
     let style = words(17.0, CREAM);
     letters.write(
         ink,

@@ -15,6 +15,7 @@ mod patio;
 mod quips;
 mod screens;
 mod sound;
+pub mod title;
 mod tokens;
 
 pub use game::{Props, SnailTrail};

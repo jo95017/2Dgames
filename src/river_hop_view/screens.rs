@@ -10,6 +10,7 @@ use super::palette::{
     CORAL, GOLD, LEAF, NIGHT, PAPER, Palette, RUBY, SKY, SOOT, TEAL, WHITE, palette,
 };
 use super::river::{basket, dash, log, pad, turtle};
+use super::title::name;
 use crate::river_hop::{BASKETS, FARM_NAMES, FARMS, Hop, World};
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
@@ -104,7 +105,7 @@ fn barn(ink: &mut Ink, colours: &Palette, at: Vec2, night: f32) {
     );
 }
 
-pub fn title(ink: &mut Ink, letters: &Lettering, time: f32) {
+pub fn title(ink: &mut Ink, time: f32) {
     let colours = palette(1);
     view(ink, &SUNRISE, colours, 0.0, time);
 
@@ -144,10 +145,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, time: f32) {
     let at = vec2(1_186.0, 612.0 + 4.0 * (time * 1.5).sin());
     turtle(&mut pen(ink, colours, at, -1.0, 2.7), 0.0, SKY, time);
 
-    for (text, y, colour) in [("RIVER", 44.0, GOLD), ("HOP", 168.0, WHITE)] {
-        let style = Style::new(106.0, colour).weight(0.215).spread(0.02);
-        raised(ink, letters, text, vec2(54.0, y), &style, SOOT);
-    }
+    name(ink);
 }
 
 /// The panel of results at the ends, and its middle.

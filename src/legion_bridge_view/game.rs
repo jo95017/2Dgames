@@ -331,8 +331,8 @@ impl Act for LegionBridge {
         vec2(noise(1, self.time * 24.0), noise(2, self.time * 24.0)) * size
     }
 
-    fn draw_title(ink: &mut Ink, letters: &Lettering, atlas: &Atlas, time: f32) {
-        screens::title(ink, letters, atlas, time);
+    fn draw_title(ink: &mut Ink, _: &Lettering, atlas: &Atlas, time: f32) {
+        screens::title(ink, atlas, time);
     }
 
     fn draw_scene(&self, ink: &mut Ink, letters: &Lettering, atlas: &Atlas) {

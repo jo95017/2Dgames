@@ -11,6 +11,7 @@ use super::palette::{
     COCOA, CORAL, GOLD, MINT, Mountain, NIGHT, PAPER, RUBY, SKY, SOOT, WHITE, WOOD, mountain, pen,
 };
 use super::riders::{order, star};
+use super::title::name;
 use super::{crowd, props, things};
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
@@ -134,7 +135,7 @@ fn slope(ink: &mut Ink, mountain: &Mountain, far: Vec2, near: [f32; 2]) {
     band(ink, 0.0, mountain.piste[0]);
 }
 
-pub fn title(ink: &mut Ink, letters: &Lettering, time: f32) {
+pub fn title(ink: &mut Ink, time: f32) {
     let hill = mountain(1);
     rings(ink, vec2(930.0, 190.0), &DAWN);
     peak(
@@ -245,13 +246,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, time: f32) {
         &hill.bunting,
         time,
     );
-    for (text, y, size, colour) in [
-        ("TEA TRAY", 62.0, 86.0, GOLD),
-        ("DERBY", 172.0, 122.0, WHITE),
-    ] {
-        let style = Style::new(size, colour).weight(0.22).spread(0.02);
-        raised(ink, letters, text, vec2(52.0, y), &style, SOOT);
-    }
+    name(ink);
 }
 
 fn fan(ink: &mut Ink, hill: &Mountain, at: Vec2, size: f32, k: usize, time: f32) {

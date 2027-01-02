@@ -7,6 +7,7 @@ use super::palette::{CORAL, GOLD, MINT, NIGHT, PAPER, Palette, SKY, SOOT, TEAL, 
 use super::robot::{Mood, Pose, bolt, robot};
 use super::room::{pen, sky, star};
 use super::tiles::{plate, tile};
+use super::title::name;
 use crate::robot_orders::{Order, ROOMS, Way, World};
 use crate::shared::ink::{Ink, fade, mix};
 use crate::shared::lettering::{Lettering, Style};
@@ -105,10 +106,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, time: f32) {
         tile(ink, letters, order, corner, vec2(78.0, 64.0), k == beat);
     }
 
-    for (text, y, colour) in [("ROBOT", 44.0, GOLD), ("ORDERS", 166.0, WHITE)] {
-        let style = Style::new(100.0, colour).weight(0.215).spread(0.02);
-        raised(ink, letters, text, vec2(54.0, y), &style, SOOT);
-    }
+    name(ink);
 }
 
 /// The panel of results at the ends, and its middle.

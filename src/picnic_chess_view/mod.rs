@@ -14,6 +14,7 @@ mod pieces;
 mod screens;
 mod sound;
 mod table;
+pub mod title;
 
 pub use cloth::middle;
 pub use game::{PicnicChess, Props};

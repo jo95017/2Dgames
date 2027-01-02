@@ -14,6 +14,7 @@ use super::palette::{
     RUBY, SILVER, SKY, SLATE, SOOT, TEAL, VIOLET, WHITE, pen,
 };
 use super::patio::Line;
+use super::title::name;
 use crate::shared::face::{Mood, Pose};
 use crate::shared::ink::{Ink, fade, hex, mix};
 use crate::shared::lettering::{Lettering, Style};
@@ -106,7 +107,7 @@ fn part(corners: &[(f32, f32)], share: f32) -> Vec<Line> {
     lines
 }
 
-pub fn title(ink: &mut Ink, letters: &Lettering, time: f32) {
+pub fn title(ink: &mut Ink, time: f32) {
     let now = time % ROUND;
     let cheer = (PAINTED..HUNGRY).contains(&now);
     let hungry = now > HUNGRY;
@@ -208,10 +209,7 @@ pub fn title(ink: &mut Ink, letters: &Lettering, time: f32) {
     shadow(ink, vec2(520.0, FOOT), 50.0);
     critic(&mut pen(ink, vec2(520.0, FOOT + 2.0), 1.3), &pose, 0.0);
 
-    for (text, y, colour) in [("SNAIL", 44.0, GOLD), ("TRAIL", 166.0, WHITE)] {
-        let style = Style::new(100.0, colour).weight(0.215).spread(0.02);
-        raised(ink, letters, text, vec2(54.0, y), &style, SOOT);
-    }
+    name(ink);
 }
 
 /// The panel of results at the ends, and its middle.
