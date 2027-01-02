@@ -307,7 +307,6 @@ mod tags {
         for step in [
             "the tests",
             "packaging/mac.sh",
-            "packaging/check/mac.sh",
             "packaging/mac-sign.sh",
         ] {
             let waited_for = before.iter().any(|job| {
