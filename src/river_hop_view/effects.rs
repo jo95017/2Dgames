@@ -14,6 +14,8 @@ use crate::shared::poster::chip;
 use crate::shared::random::hash;
 
 const FALL: f32 = 620.0;
+/// The colours of hearts, in turn.
+const HEARTS: [Color; 2] = [CORAL, PINK];
 
 struct Bit {
     at: Vec2,
@@ -35,7 +37,7 @@ pub struct Effects {
     bits: Vec<Bit>,
     /// Rings that spread on the water, and how old each is.
     rings: Vec<(Vec2, f32)>,
-    hearts: Vec<(Vec2, f32)>,
+    hearts: Vec<(Vec2, f32, Color)>,
     words: Vec<Words>,
     pub shake: f32,
     count: i64,
@@ -92,13 +94,14 @@ impl Effects {
                 });
                 for k in 0..5 {
                     let off = vec2(-36.0 + 18.0 * k as f32, 20.0 * self.chance());
-                    self.hearts.push((at + off, -0.12 * k as f32));
+                    self.hearts
+                        .push((at + off, -0.12 * k as f32, HEARTS[k % 2]));
                 }
             }
             Event::FarmDone { .. } => {
                 for k in 0..30 {
                     let at = vec2(1_280.0 * self.chance(), 80.0 + 540.0 * self.chance());
-                    self.hearts.push((at, -0.06 * k as f32));
+                    self.hearts.push((at, -0.06 * k as f32, HEARTS[k % 2]));
                 }
             }
             _ => {}
@@ -113,11 +116,14 @@ impl Effects {
             bit.at += bit.vel * dt;
         }
         self.bits.retain(|bit| bit.age < bit.life);
-        for (_, age) in self.rings.iter_mut().chain(&mut self.hearts) {
+        for (_, age) in &mut self.rings {
+            *age += dt;
+        }
+        for (_, age, _) in &mut self.hearts {
             *age += dt;
         }
         self.rings.retain(|(_, age)| *age < 0.9);
-        self.hearts.retain(|(_, age)| *age < 1.6);
+        self.hearts.retain(|(_, age, _)| *age < 1.6);
         for words in &mut self.words {
             words.age += dt;
         }
@@ -142,10 +148,9 @@ impl Effects {
             chip(ink, bit.at, bit.size * (0.4 + 0.6 * left), bit.colour);
         }
         ink.hard = false;
-        for (k, &(at, age)) in self.hearts.iter().enumerate() {
+        for &(at, age, colour) in &self.hearts {
             if age > 0.0 {
                 let size = 11.0 * (age * 6.0).min(1.0) * ((1.6 - age) * 3.0).min(1.0);
-                let colour = if k % 2 == 0 { CORAL } else { PINK };
                 heart(
                     ink,
                     at - vec2(6.0 * (age * 5.0).sin(), 38.0 * age),
@@ -179,4 +184,32 @@ pub fn heart(ink: &mut Ink, at: Vec2, size: f32, colour: Color) {
     };
     ink.convex(&half(1.0), colour);
     ink.convex(&half(-1.0), colour);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::shared::ink::Print;
+
+    #[test]
+    fn a_heart_keeps_its_colour_when_older_ones_go() {
+        let letters = Lettering::new();
+        let mut effects = Effects::default();
+        effects.react(&Event::FarmDone { points: 0 }, &World::new(1, 1));
+        // Until the last of them is in the air.
+        while effects.hearts.last().unwrap().1 <= 0.0 {
+            effects.step(1.0 / 60.0);
+        }
+        // It is drawn last.
+        let colour = |effects: &Effects| {
+            let print = Print::new(1.0, |ink| effects.draw(ink, &letters));
+            print.colours().last().unwrap()
+        };
+        let (first, others) = (colour(&effects), effects.hearts.len());
+        while effects.hearts.len() > 1 {
+            assert_eq!(colour(&effects), first, "{} left", effects.hearts.len());
+            effects.step(1.0 / 60.0);
+        }
+        assert!(others > 10);
+    }
 }
