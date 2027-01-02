@@ -265,6 +265,11 @@ pub fn bird(f: &mut Figure, time: f32, runs: bool) {
     wing(f, 0.15 + 0.75 * flap, FEATHER);
 }
 
+/// How far from the goose's side of the hall an arrow is.
+fn arrow(k: usize, time: f32) -> f32 {
+    70.0 + 72.0 * k as f32 + 72.0 * time.fract()
+}
+
 /// Where the goose will come, and at what height.
 fn lane(ink: &mut Ink, letters: &Lettering, it: &Goose, time: f32) {
     let age = HONKING - it.honking;
@@ -274,7 +279,7 @@ fn lane(ink: &mut Ink, letters: &Lettering, it: &Goose, time: f32) {
     let from = |far: f32, up: f32| vec2(edge + it.way * far, it.at.y - 15.0 - up);
     let reach = 1_280.0 * (age / 0.45).min(1.0);
     for k in 0..18 {
-        let far = 70.0 + 72.0 * k as f32 + 24.0 * (time * 3.0).fract();
+        let far = arrow(k, time);
         if far < reach {
             let tint = fade(DANGER, 0.4 + 0.35 * pulse);
             ink.convex(
@@ -311,4 +316,25 @@ pub fn goose_at(ink: &mut Ink, at: Vec2, size: f32, way: f32, time: f32, runs: b
         thicker(wide),
         if size > 1.6 { 0.7 * wide } else { 0.0 },
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Each arrow either goes on a little, or takes the place of the one ahead of it.
+    #[test]
+    fn the_arrows_run_ahead_of_the_goose_and_never_jerk_back() {
+        let frame = 1.0 / 60.0;
+        for step in 0..180 {
+            let time = step as f32 * frame;
+            let now = arrow(1, time + frame);
+            let on = |from: f32| (0.0..3.0).contains(&(now - from));
+            assert!(
+                on(arrow(1, time)) || on(arrow(0, time)),
+                "at {time} s: from {} to {now}",
+                arrow(1, time)
+            );
+        }
+    }
 }
