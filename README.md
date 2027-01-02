@@ -616,14 +616,16 @@ games:
 packaging/release.sh mac 1.0.0
 ```
 
-After the same checks, this pushes the tag `mac-1.0.0`. GitHub then builds the package, starts every
-game in it, signs it, has Apple notarise it, publishes it, and lists it in the
-[Homebrew tap](https://github.com/jo95017/homebrew-tap). It stops at the first step that fails. The
+This has to be run on a Mac. Its checks start every game from a Mac app built there, because GitHub's
+Macs cannot draw. Then it pushes the tag `mac-1.0.0`, and GitHub builds the package, runs the other
+tests, signs the package, has Apple notarise it, publishes it, and lists it in the
+[Homebrew tap](https://github.com/jo95017/homebrew-tap). It stops at the first step that fails. After
+a release, install the package and open a game or two, since nothing has started those very copies. The
 steps are in `.github/workflows/mac.yml`, and the decisions behind them in
 [ADR-005](docs/adr/ADR-005-one-mac-package.md).
 
 - **To try it without releasing:** on GitHub, choose Actions, **Mac package**, **Run workflow**. This
-  builds and checks the package, and can neither sign nor publish.
+  builds the package and runs the tests that need no picture, and can neither sign nor publish.
 - **If publishing or listing fails:** choose **Re-run failed jobs** in that run, within 30 days. It
   carries on with the same signed package. Don't re-run all jobs: that makes a different package, and
   a published one is never replaced.

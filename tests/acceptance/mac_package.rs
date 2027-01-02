@@ -304,11 +304,7 @@ mod tags {
             "the tests" => line.contains("cargo test") || line.contains("cargo nextest run"),
             _ => line.contains(step),
         };
-        for step in [
-            "the tests",
-            "packaging/mac.sh",
-            "packaging/mac-sign.sh",
-        ] {
+        for step in ["the tests", "packaging/mac.sh", "packaging/mac-sign.sh"] {
             let waited_for = before.iter().any(|job| {
                 steps(job)
                     .lines()
