@@ -25,7 +25,8 @@ fn turned(list: &[Order]) -> i32 {
             Order::Repeat(times) => {
                 let end = end_of(list, at);
                 if end < list.len() {
-                    sum += i32::from(times) * turned(&list[at + 1..end]);
+                    // Whole turns are left out, or brackets inside brackets would soon be too many.
+                    sum += i32::from(times) * (turned(&list[at + 1..end]) % 360);
                     at = end;
                 }
             }
@@ -120,5 +121,25 @@ mod tests {
         // Back beside the first turn.
         assert_eq!(edit(Edit::Pick(2)), (0.0, Some(30)));
         assert_eq!(edit(Edit::Pick(0)), (0.0, None));
+    }
+
+    /// How deep brackets go is only looked into when the programme is played.
+    #[test]
+    fn brackets_far_too_deep_to_play_do_not_upset_it() {
+        let code = "36(36(36(36(36(R)))))";
+        let mut world = (1..=10)
+            .map(|number| World::at_picture(4, 1, number))
+            .find(|world| world.spaces() >= 11)
+            .unwrap();
+        while world.phase != Phase::Writing {
+            world.step(&Input::default(), 0.1);
+        }
+        for key in code.chars() {
+            let edit = Some(Edit::Type(key));
+            world.step(&Input { edit }, 0.01);
+        }
+        assert_eq!(world.code, code);
+        // So many quarter turns come to whole turns.
+        assert_eq!(reading(&world), (0.0, None));
     }
 }
