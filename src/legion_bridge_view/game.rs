@@ -8,10 +8,10 @@ use super::folk::{Cast, Pose};
 use super::land::{Atlas, FLOOR, GROUND};
 use super::palette::{GOLD, PAPER, RED, SOOT, WHITE, palette};
 use super::romans::Kind;
-use super::tablet::{self, Tablet};
+use super::tablet::{self, Key, Tablet};
 use super::{bridge, screens, sound};
 use crate::legion_bridge::autopilot::Player;
-use crate::legion_bridge::{CROSSING, Input, NAMES, Phase, RAID, World};
+use crate::legion_bridge::{CROSSING, Event, Input, NAMES, Phase, RAID, World};
 use crate::shared::arcade::Act;
 use crate::shared::audio::Audio;
 use crate::shared::ink::{Ink, fade, hex};
@@ -26,6 +26,9 @@ use crate::shared::stage::STEP;
 const BASKET: f32 = 262.0;
 const REACHED: f32 = 186.0;
 const DISTANT: f32 = 72.0;
+
+/// Seconds for which a key on the wall stays down.
+const DOWN: f32 = 0.12;
 
 const LEGION: usize = 3;
 const BARBARIANS: usize = 4;
@@ -50,6 +53,8 @@ pub struct LegionBridge {
     /// Keys pressed since the last step.
     waiting: Input,
     pointer: Vec2,
+    /// The last key that did something, and how long ago.
+    pressed: Option<(Key, f32)>,
     /// The barbarians' distance as drawn, which follows the true one.
     gap: f32,
     time: f32,
@@ -80,7 +85,20 @@ impl LegionBridge {
     fn step(&mut self, input: &Input, audio: &mut Audio) {
         self.world.step(input, STEP);
         self.time += STEP;
+        if let Some((_, age)) = &mut self.pressed {
+            *age += STEP;
+        }
         for event in self.world.take_events() {
+            let key = match event {
+                Event::Typed => input.digit.map(Key::Digit),
+                Event::Rubbed => Some(Key::Rub),
+                Event::StoneLaid { .. }
+                | Event::Missed
+                | Event::NumeralRead { .. }
+                | Event::NumeralMissed => Some(Key::Go),
+                _ => None,
+            };
+            self.pressed = key.map(|key| (key, 0.0)).or(self.pressed);
             self.effects.react(&event);
             sound::react(&event, audio);
         }
@@ -88,6 +106,13 @@ impl LegionBridge {
         self.effects.step(STEP);
         let off = self.world.gap() - self.gap;
         self.gap += off * (4.0 * STEP).min(1.0);
+    }
+
+    /// The key on the wall that has just gone down.
+    pub(super) fn key_down(&self) -> Option<Key> {
+        self.pressed
+            .filter(|&(_, age)| age < DOWN)
+            .map(|(key, _)| key)
     }
 
     /// Where the leading barbarian stands with so many steps to go.
@@ -252,6 +277,7 @@ impl Act for LegionBridge {
             effects: Effects::default(),
             waiting: Input::default(),
             pointer: Vec2::ZERO,
+            pressed: None,
             trodden: None,
             time: 0.0,
         }
@@ -346,6 +372,7 @@ impl Act for LegionBridge {
             letters,
             world: &self.world,
             pointer: self.pointer,
+            pressed: self.key_down(),
             flash: self.effects.flash,
             time: self.time,
         }

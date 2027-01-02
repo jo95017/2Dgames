@@ -28,7 +28,7 @@ const KEY: Vec2 = vec2(104.0, 45.0);
 const GAP: Vec2 = vec2(114.0, 54.0);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-enum Key {
+pub enum Key {
     Digit(u8),
     Rub,
     Go,
@@ -76,6 +76,8 @@ pub struct Tablet<'a> {
     pub letters: &'a Lettering,
     pub world: &'a World,
     pub pointer: Vec2,
+    /// The key that has just gone down.
+    pub pressed: Option<Key>,
     /// 1 as an answer is sent, and then less.
     pub flash: f32,
     pub time: f32,
@@ -288,7 +290,6 @@ impl Tablet<'_> {
 
     fn pad(&self, ink: &mut Ink) {
         let over = key_at(self.pointer);
-        let just = self.world.since_key < 0.12;
         for (index, key) in KEYS.iter().enumerate() {
             let at = corner(index);
             let (text, colour) = match key {
@@ -296,8 +297,7 @@ impl Tablet<'_> {
                 Key::Rub => ("RUB".to_owned(), RUBY),
                 Key::Go => ("GO".to_owned(), EMERALD),
             };
-            let last = self.world.typed().bytes().last();
-            let pressed = just && matches!(key, Key::Digit(d) if last == Some(b'0' + d));
+            let pressed = self.pressed == Some(*key);
             let down = if pressed { 4.0 } else { 0.0 };
             let lit = if over == Some(index) {
                 mix(colour, WHITE, 0.3)
@@ -389,4 +389,34 @@ fn small_bridge(ink: &mut Ink, at: Vec2, colour: Color) {
         })
         .collect();
     ink.stroke(&arch, 6.0, colour, false);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::legion_bridge_view::LegionBridge;
+    use crate::legion_bridge_view::land::Atlas;
+    use crate::shared::arcade::Act;
+    use crate::shared::audio::Audio;
+    use crate::shared::keys::Keys;
+
+    #[test]
+    fn the_key_that_goes_down_is_the_one_that_was_pressed() {
+        let mut game = LegionBridge::new(1, 1, &Atlas::new());
+        let mut audio = Audio::silent();
+        while game.world().phase != Phase::Asking {
+            game.play(&Keys::default(), 1, &mut audio);
+        }
+        let click = |index: usize| Keys {
+            pointer: corner(index) + KEY / 2.0,
+            click: true,
+            ..Keys::default()
+        };
+        let (one, two, three) = (Key::Digit(1), Key::Digit(2), Key::Digit(3));
+        for key in [one, two, Key::Rub, three, Key::Go] {
+            let index = KEYS.iter().position(|&one| one == key).unwrap();
+            game.play(&click(index), 1, &mut audio);
+            assert_eq!(game.key_down(), Some(key));
+        }
+    }
 }
