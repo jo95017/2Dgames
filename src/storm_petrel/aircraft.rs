@@ -1,5 +1,7 @@
 //! The Petrel: how it flies, burns fuel, heats its cannon and takes damage.
 
+use std::f32::consts::{PI, TAU};
+
 use macroquad::math::{Vec2, vec2};
 
 use super::Input;
@@ -166,7 +168,8 @@ impl Aircraft {
             self.pos += self.vel * dt;
             let nose = self.vel.y.atan2(self.vel.x.max(80.0));
             self.pitch += (nose - self.pitch) * 2.0 * dt;
-            self.roll += 5.0 * dt;
+            // Over and over, kept within half a turn either way for the picture's sake.
+            self.roll = (self.roll + 5.0 * dt + PI).rem_euclid(TAU) - PI;
             return;
         }
 

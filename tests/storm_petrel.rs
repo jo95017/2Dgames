@@ -461,6 +461,24 @@ fn a_crash_loses_the_pilot_and_restarts_the_stage() {
     assert!(world.aircraft.pos.x < 24_000.0);
 }
 
+/// The picture stretches the fins by how far it has rolled, so more than half a turn either
+/// way would draw them too long.
+#[test]
+fn a_falling_aircraft_rolls_over_and_over() {
+    let mut world = quiet_world(30_000.0);
+    world.aircraft.pos.y = 700.0;
+    world.aircraft.hull = 0.0;
+    let mut turned = 0.0;
+    while world.phase == Phase::Flying {
+        let before = world.aircraft.roll;
+        world.step(&idle(), DT);
+        let roll = world.aircraft.roll;
+        assert!(roll.abs() <= std::f32::consts::PI + 0.001, "rolled {roll}");
+        turned += (roll - before).rem_euclid(std::f32::consts::TAU);
+    }
+    assert!(turned > std::f32::consts::TAU, "only turned {turned}");
+}
+
 #[test]
 fn three_lost_aircraft_end_the_game() {
     let mut world = quiet_world(30_000.0);
