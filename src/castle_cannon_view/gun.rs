@@ -22,6 +22,16 @@ pub fn pumpkin(ink: &mut Ink, at: Vec2, size: f32, angle: f32, kind: Pumpkin) {
     let skin = colour(kind);
     let dark = mix(skin, BARK, 0.3);
     let spot = |x: f32, y: f32| turned(at, angle, vec2(x, y) * size);
+    // An oval that turns with the rest of it.
+    let oval = |x: f32, wide: f32, high: f32| -> Vec<Vec2> {
+        let count = ((wide.max(high) * size).sqrt() * 5.0).clamp(10.0, 80.0) as usize;
+        (0..count)
+            .map(|k| {
+                let way = Vec2::from_angle(k as f32 / count as f32 * TAU);
+                spot(x + way.x * wide, way.y * high)
+            })
+            .collect()
+    };
     cut(
         ink,
         &[
@@ -32,12 +42,10 @@ pub fn pumpkin(ink: &mut Ink, at: Vec2, size: f32, angle: f32, kind: Pumpkin) {
         ],
         LEAF,
     );
-    disc(ink, at, vec2(size * 1.08, size * 0.95), dark);
+    cut(ink, &oval(0.0, 1.08, 0.95), dark);
     for (x, wide) in [(-0.5, 0.42), (0.5, 0.42), (0.0, 0.5)] {
-        let middle = spot(x, 0.0);
-        ink.ellipse(
-            middle,
-            vec2(wide, 0.8) * size,
+        ink.convex(
+            &oval(x, wide, 0.8),
             mix(skin, WHITE, if x == 0.0 { 0.18 } else { 0.0 }),
         );
     }
@@ -216,4 +224,30 @@ pub fn pole(ink: &mut Ink, from: Vec2, to: Vec2) {
     let middle = (from + to) / 2.0;
     let along = (to - from) / 2.0;
     card(ink, middle, vec2(half.length(), along.length()), 0.0, CREAM);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::shared::ink::Print;
+
+    #[test]
+    fn a_pumpkin_keeps_its_shape_as_it_turns() {
+        // How wide and how high it is, give or take a shadow that falls the same way always.
+        let size = |angle: f32| {
+            let print = Print::new(1.5, |ink| {
+                pumpkin(ink, Vec2::ZERO, 100.0, angle, Pumpkin::Plain);
+            });
+            let (low, high) = print.bounds();
+            high - low
+        };
+        let upright = size(0.0);
+        let over = size(PI);
+        let aside = size(PI / 2.0);
+        assert!(upright.distance(over) < 3.0, "{upright}, {over}");
+        assert!(
+            (upright - vec2(aside.y, aside.x)).length() < 3.0,
+            "{upright}, {aside}"
+        );
+    }
 }
