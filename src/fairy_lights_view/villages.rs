@@ -274,9 +274,9 @@ impl Builder {
     }
 
     fn leaf(&mut self, root: Vec2, tip: Vec2, wide: f32, colour: Color) {
-        let (root, tip) = (vec2(root.x, -root.y), vec2(tip.x, -tip.y));
-        self.put_at(Vec2::ZERO, 1.0, |pen, hue| {
-            leaf(pen, hue, root, tip, wide, colour)
+        let along = vec2(tip.x - root.x, root.y - tip.y);
+        self.put_at(root, 1.0, |pen, hue| {
+            leaf(pen, hue, Vec2::ZERO, along, wide, colour)
         });
     }
 }
@@ -561,17 +561,17 @@ fn furnish(b: &mut Builder, number: usize) {
         }
         _ => {
             b.put(640.0, houses::oak);
-            b.put_at(Vec2::ZERO, 1.0, |pen, hue| {
-                for (x, y, wide, high, colour) in [
-                    (150.0, 60.0, 210.0, 120.0, EMERALD),
-                    (1_130.0, 50.0, 220.0, 130.0, EMERALD),
-                    (430.0, 10.0, 210.0, 92.0, LEAF),
-                    (860.0, 6.0, 220.0, 96.0, LEAF),
-                    (650.0, -8.0, 170.0, 70.0, EMERALD),
-                ] {
-                    houses::clump(pen, hue, p(x, -y), p(wide, high), colour);
-                }
-            });
+            for (x, y, wide, high, colour) in [
+                (150.0, 60.0, 210.0, 120.0, EMERALD),
+                (1_130.0, 50.0, 220.0, 130.0, EMERALD),
+                (430.0, 10.0, 210.0, 92.0, LEAF),
+                (860.0, 6.0, 220.0, 96.0, LEAF),
+                (650.0, -8.0, 170.0, 70.0, EMERALD),
+            ] {
+                b.put_at(vec2(x, y), 1.0, |pen, hue| {
+                    houses::clump(pen, hue, Vec2::ZERO, p(wide, high), colour)
+                });
+            }
             for x in [300.0, 980.0] {
                 b.put(x, |pen, hue| houses::acorn(pen, hue));
             }
@@ -599,14 +599,19 @@ fn furnish(b: &mut Builder, number: usize) {
         (GILT, TEAL),
         (MOSS, CORAL),
     ][number];
-    b.put(0.0, |pen, hue| {
-        for k in 0..9 {
-            let chance = |i: i64| hash(40 + number as u64, k * 3 + i);
-            let at = p(150.0 * k as f32 + 60.0 * chance(0), -2.0);
-            let radii = p(46.0 + 56.0 * chance(1), 16.0 + 12.0 * chance(2));
-            mound(pen, hue, at, radii, if k % 3 == 1 { two } else { one });
-        }
-    });
+    for k in 0..9 {
+        let chance = |i: i64| hash(40 + number as u64, k * 3 + i);
+        let radii = p(46.0 + 56.0 * chance(1), 16.0 + 12.0 * chance(2));
+        b.put(150.0 * k as f32 + 60.0 * chance(0), |pen, hue| {
+            mound(
+                pen,
+                hue,
+                p(0.0, -2.0),
+                radii,
+                if k % 3 == 1 { two } else { one },
+            );
+        });
+    }
 }
 
 impl Village {
@@ -666,12 +671,7 @@ impl Village {
 
         for (k, thing) in self.things.iter().enumerate() {
             let foot = thing.foot;
-            let middle = if foot == Vec2::ZERO {
-                vec2(640.0, 300.0)
-            } else {
-                foot - vec2(0.0, 120.0)
-            };
-            let Some(since) = reached(middle) else {
+            let Some(since) = reached(foot - vec2(0.0, 120.0)) else {
                 ink.print(&thing.dark);
                 continue;
             };
@@ -707,6 +707,29 @@ impl Village {
                 let eye = at + vec2(x, 0.0);
                 ink.ellipse(eye, vec2(4.6, 5.2), mix(self.sky.night[0], PAPER, 0.62));
                 ink.ellipse(eye + look, vec2(2.3, 2.6), EYE);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A thing leaps and dances about its foot, so one that is far to the side of its foot, or
+    /// very wide, slides along the ground.
+    #[test]
+    fn whatever_dances_has_its_foot_under_it() {
+        for (number, village) in Village::all().iter().enumerate() {
+            for (k, thing) in village.things.iter().enumerate() {
+                let (low, high) = thing.lit.bounds();
+                let (middle, half) = ((low.x + high.x) / 2.0, (high.x - low.x) / 2.0);
+                assert!(
+                    (thing.foot.x - middle).abs() < half + 60.0 && half < 500.0,
+                    "{}, thing {k}: its foot is at {}, and it goes from {low} to {high}",
+                    NAMES[number],
+                    thing.foot
+                );
             }
         }
     }
