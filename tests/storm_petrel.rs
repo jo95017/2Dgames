@@ -376,6 +376,21 @@ fn a_gentle_landing_ends_the_mission() {
 }
 
 #[test]
+fn a_landing_made_while_climbing_earns_no_more_than_a_soft_one() {
+    // Just below the deck, and on the way up.
+    let mut world = over_the_deck(-20.0);
+    world.aircraft.vel.y = 150.0;
+    world.step(&climb(), DT);
+    assert_eq!(world.phase, Phase::Landed);
+    let soft = world
+        .tally
+        .bonuses
+        .iter()
+        .find(|(name, _)| *name == "SOFT LANDING");
+    assert_eq!(soft, Some(&("SOFT LANDING", 500)));
+}
+
+#[test]
 fn a_hard_landing_is_refused() {
     let mut world = over_the_deck(60.0);
     let plunge = Input {

@@ -214,7 +214,7 @@ impl World {
     }
 
     pub(super) fn finish(&mut self, sink: f32) {
-        let gentle = (500.0 * (1.0 - sink / SOFT_SINK)).max(0.0) as u32;
+        let gentle = (500.0 * (1.0 - sink / SOFT_SINK)).clamp(0.0, 500.0) as u32;
         let mut bonuses = vec![
             ("FUEL LEFT", self.aircraft.fuel as u32 * 25),
             ("AIRFRAME", self.aircraft.hull as u32 * 20),
