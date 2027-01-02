@@ -255,7 +255,7 @@ pub fn draw(ink: &mut Ink, letters: &Lettering, stage: &Print, exhibit: &Exhibit
         letters.write(ink, line, vec2(640.0, top + pitch * k as f32), &style);
     }
     // Which way is on, once a key would go there.
-    if age > 2.6 && (age * 1.6).fract() < 0.72 {
+    if !won && age > 2.6 && (age * 1.6).fract() < 0.72 {
         let style = Style::new(14.0, GOLD).weight(0.2).spread(0.06).centred();
         for (k, word) in ["SPACE:", "GO ON"].into_iter().enumerate() {
             letters.write(ink, word, vec2(1_225.0, 630.0 + 25.0 * k as f32), &style);

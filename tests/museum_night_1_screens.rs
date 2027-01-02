@@ -8,7 +8,7 @@ use retro2d::museum_night::{Footing, Goose, HALLS, Phase, World};
 use retro2d::museum_night_1_view::{MuseumNight, Props};
 use retro2d::shared::arcade::{Act, Shell};
 use retro2d::shared::audio::Audio;
-use retro2d::shared::ink::Print;
+use retro2d::shared::ink::{Print, hex};
 use retro2d::shared::keys::Keys;
 use retro2d::shared::lettering::Lettering;
 use retro2d::shared::options::Options;
@@ -354,4 +354,28 @@ fn the_last_dinosaur_stays_built_when_the_game_is_won() {
     assert!(game.is_won());
     let after = draw(&game);
     assert!(after as f32 > before as f32 * 0.9, "{before}, then {after}");
+}
+
+/// The way on is shown at the lower right, while a key would go there and no longer.
+#[test]
+fn the_last_dinosaur_asks_for_no_key_once_the_game_is_won() {
+    let props = MuseumNight::props(true);
+    let letters = Lettering::new();
+    let mut game = nearly_done(1, HALLS);
+    play(&mut game, &NONE, 300);
+    assert_eq!(game.world().phase, Phase::Showing);
+
+    // It blinks, so a whole second is looked at.
+    let asks = |game: &mut MuseumNight| {
+        (0..60).any(|_| {
+            play(game, &NONE, 1);
+            let scene = Print::new(1.5, |ink| game.draw_scene(ink, &letters, &props));
+            let corner = scene.piece(vec2(1_180.0, 625.0), vec2(90.0, 45.0));
+            corner.colours().any(|colour| colour == hex(0xffc848))
+        })
+    };
+    assert!(asks(&mut game), "nothing says how to go on");
+    play(&mut game, &JUMP, 1);
+    assert!(game.is_won());
+    assert!(!asks(&mut game), "SPACE does nothing now");
 }
