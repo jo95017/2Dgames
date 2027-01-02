@@ -1,6 +1,8 @@
 //! The desk beside the room: the lists, the orders to put in them, and the buttons. It says
 //! what is under the mouse, too.
 
+use std::ops::Range;
+
 use macroquad::math::{Vec2, vec2};
 
 use super::palette::{
@@ -42,6 +44,11 @@ fn top_of(world: &World, list: usize) -> f32 {
 fn space(world: &World, (list, index): Place) -> Vec2 {
     let (row, column) = (index / ACROSS, index % ACROSS);
     vec2(LEFT, top_of(world, list)) + STEP * vec2(column as f32, row as f32)
+}
+
+/// The places from a Repeat to the last order that it does again.
+fn repeated(list: &[Order], repeat: usize) -> Range<usize> {
+    repeat..end_of(list, repeat)
 }
 
 /// The order buttons from left to right: the way the arrow keys lie.
@@ -184,13 +191,10 @@ impl Desk<'_> {
             if !matches!(order, Order::Repeat(_)) {
                 continue;
             }
-            for index in at..end_of(list, at).min(list.len() - 1) {
+            for index in repeated(list, at) {
                 let corner = space(world, (which, index));
-                let far = if index % ACROSS == ACROSS - 1 {
-                    TILE.x
-                } else {
-                    STEP.x
-                };
+                let last = index % ACROSS == ACROSS - 1 || index + 1 == list.len();
+                let far = if last { TILE.x } else { STEP.x };
                 ink.rect(
                     corner.x + 6.0,
                     corner.y - 5.0,
@@ -338,5 +342,18 @@ fn battery(ink: &mut Ink, at: Vec2, full: bool) {
     ink.convex(&plate(at - vec2(10.0, 12.0), vec2(20.0, 27.0), 4.0), colour);
     if full {
         ink.rect(at.x - 10.0, at.y - 3.0, 20.0, 6.0, GOLD);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_band_holds_all_that_a_repeat_does_again() {
+        let (repeat, on) = (Order::Repeat(3), Order::Forward);
+        assert_eq!(repeated(&[on, repeat, on, on, Order::End, on], 1), 1..4);
+        // With its End rubbed out, it goes on to the end of the list.
+        assert_eq!(repeated(&[on, repeat, on, on], 1), 1..4);
     }
 }
