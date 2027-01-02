@@ -136,3 +136,21 @@
 - A Mac package is ready to be released: every game as an app of its own, in one folder, from one
   Homebrew command. `packaging/release.sh mac 1.0.0` starts a release, and GitHub builds, checks, signs
   and publishes it. None has been released yet.
+
+## 2027-01-02
+Corrections from a review of the rules, the shared code and the scripts. None is released yet.
+- Gem Drop: a swap asked for just before the board shuffles is forgotten. Holding the button on a
+  falling gem swaps nothing, each level begins with the cursor on a gem, and a prism set off by
+  another gem clears the commonest colour.
+- Picnic Chess: a blocked pawn says that somebody is in the way. The chief never plays a move he has
+  not looked at, and at skill 3 sees mate in one coming.
+- Storm Petrel: a soft landing pays 500 at most, and a hit jet keeps its shape as it falls.
+- Brick Bounce: hits on the vault's heart are heard, and the shutters in LIFT SHAFTS no longer slide
+  through each other.
+- Castle Cannon: one touch of a bouncing pumpkin counts as one bounce.
+- Tea Tray Derby: flags earn nothing once the tray has fallen short.
+- Playground Tag: whoever is it no longer heads straight for a player at the start of a playground.
+- Clean Plate: a pile stays up once the game is won.
+- Snail Trail: the snail winces with both eyes pointing inwards.
+- An update that is cut short leaves the old game in place, and a Raspberry Pi package built by hand
+  is never published.
