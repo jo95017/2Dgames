@@ -252,3 +252,19 @@ fn a_move_that_there_was_no_time_to_look_at_is_not_played() {
         "the pawn on f6 takes the one on e5"
     );
 }
+
+#[test]
+fn from_skill_three_the_chief_never_walks_into_mate_in_one_that_he_could_avoid() {
+    let now = board("r1bqkb1r/1p1pp1p1/5p2/7p/2P1N2P/4QP2/P3P1P1/1K1R1B1R b k - 0 1");
+    for level in 3..=5 {
+        let allowed = (1..=40).filter(|&seed| {
+            let next = opponent::choose(&now, std::slice::from_ref(&now), level, seed);
+            let after = now.after(next);
+            after.legal_moves().into_iter().any(|reply| {
+                let last = after.after(reply);
+                last.is_in_check(Side::Barbarians) && last.legal_moves().is_empty()
+            })
+        });
+        assert_eq!(allowed.count(), 0, "skill {level}");
+    }
+}

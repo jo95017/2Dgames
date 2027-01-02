@@ -222,10 +222,12 @@ impl Search {
             return 0;
         }
         if depth == 0 || self.is_spent() {
-            return if self.follows {
+            return if is_mate(board) {
+                ended(board, ply)
+            } else if self.follows {
                 self.settle(board, low, high)
             } else {
-                self.judge(board, ply)
+                standing(board)
             };
         }
         let mut any = false;
@@ -246,14 +248,6 @@ impl Search {
         }
     }
 
-    /// The same, when the game may have ended just here.
-    fn judge(&self, board: &Board, ply: i32) -> i32 {
-        if board.is_in_check(board.turn) && board.legal_moves().is_empty() {
-            return ended(board, ply);
-        }
-        standing(board)
-    }
-
     /// Follows exchanges until nothing more is worth taking.
     fn settle(&mut self, board: &Board, mut low: i32, high: i32) -> i32 {
         self.looked += 1;
@@ -269,6 +263,10 @@ impl Search {
         }
         low
     }
+}
+
+fn is_mate(board: &Board) -> bool {
+    board.is_in_check(board.turn) && board.legal_moves().is_empty()
 }
 
 /// No moves: mate, and the sooner the worse, or stalemate.
